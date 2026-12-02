@@ -278,6 +278,19 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .it.mv{flex-wrap:wrap;align-items:flex-start}
 .grp{font:800 13px var(--num);letter-spacing:.4px;color:var(--acc);margin:14px 4px 7px}
 .lnk2{background:none;border:0;color:var(--acc);font:800 14px var(--num);padding:0}
+.dec .bid,.nums .r .px{white-space:nowrap}
+.nums{flex-wrap:wrap;row-gap:6px}
+@media (min-width:1024px){#navState{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (min-width:1024px) and (max-width:1439px){#navState{display:none!important}}
+@media (min-width:1024px) and (max-width:1279px){
+  #vSearch:not([hidden]){grid-template-columns:minmax(0,1fr) 270px!important;column-gap:18px!important;padding:0 18px!important}
+  .card{grid-template-columns:220px minmax(0,1fr)!important;column-gap:22px!important;padding:20px!important}
+  .card>.ch>img,.card>.ch>.noimg{width:220px!important;height:307px!important}
+  .dec .bid{font-size:46px!important}
+  .nums .r .px{font-size:24px!important}
+  #nav>button{padding:9px 10px!important;gap:6px!important}
+  .navBrand{margin-right:10px!important}
+}
 #vInv .srow:has(#iQ){flex-wrap:wrap}#iQ{flex:1 1 100%}#iCl,#iSort{flex:1;min-width:0}
 @media (min-width:1024px){#iQ{flex:2 1 0}}
 .edh{display:flex;gap:14px;align-items:center;margin-bottom:12px}
