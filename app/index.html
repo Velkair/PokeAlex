@@ -257,32 +257,124 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .close{margin-top:14px;width:100%;height:52px;border:1px solid var(--line2);border-radius:17px;background:var(--s2);font-size:16px;font-weight:750}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:10;display:flex;align-items:center;justify-content:center;padding:22px}
 #zoom img{max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
-@media (min-width:860px){
-  /* Barre latérale à gauche au lieu du dock */
-  #app{max-width:1500px;margin:0 auto;left:0;right:0;flex-direction:row-reverse}
-  .view{min-width:0}
-  #nav{flex:none;grid-template-columns:1fr!important;align-content:start;width:96px;max-width:none!important;margin:14px 0 14px 14px!important;gap:6px;padding:10px 8px}
-  #nav button{padding:12px 0 10px;font-size:11px;border-radius:18px}
-  #nav button svg{width:25px;height:25px}
-  .keysHelp{display:block;margin-top:10px;padding:12px 14px;border-radius:20px;background:var(--s1);border:1px solid var(--line);font-size:12.5px;color:var(--mut);line-height:1.9}
-  #vSearch:not([hidden]) .keysHelp{grid-column:2;grid-row:4;align-self:start}
-  /* Listes en plusieurs colonnes */
-  #iList,#sList,#tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:9px;align-content:start}
-  #iList .it,#sList .it,#tList .it{margin:0}
-  #iList .msg,#sList .msg,#tList .msg,#iList .small,#sList .small,#tList .small{grid-column:1/-1}
-  .bar{padding:12px 24px 12px}
-  .bar .srow input{max-width:520px}
-  #toast{bottom:28px}
-  #vSearch:not([hidden]){display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto auto auto 1fr;column-gap:18px;padding:0 18px}
-  #vSearch .brand,#vSearch .top{grid-column:1/-1}
-  #vSearch #res{grid-column:1;grid-row:3}
-  #vSearch #res{grid-row:3/5}
-  #vSearch #pad,#vSearch #padMin{grid-column:2;grid-row:3;align-self:start;margin:6px 0 0}
-  #vSearch #padMin{flex-direction:column}
-  .ph1{width:120px;height:167px}.noimg{width:120px;height:167px}
-  .card .ch .nm{font-size:26px}
-  .scroll{padding-left:24px;padding-right:24px}
+/* Tablette / petite fenêtre : l'app reste centrée */
+@media (min-width:600px) and (max-width:1023px){#app{max-width:560px;margin:0 auto;left:0;right:0}}
+.navBrand,.navRight,#side{display:none}
+/* ===================== VERSION MAC : un vrai site ===================== */
+@media (min-width:1024px){
+  html,body{font-size:15px}
+  body::before{background:radial-gradient(50% 40% at 20% -10%,rgba(255,200,60,.13),transparent 70%),radial-gradient(45% 40% at 95% 0%,rgba(90,120,255,.13),transparent 70%),radial-gradient(60% 40% at 50% 120%,rgba(47,227,138,.06),transparent 70%)}
+  #app{flex-direction:column}
+  /* En-tête */
+  #nav{order:-1;display:flex!important;align-items:center;gap:4px;margin:0!important;padding:14px max(32px,calc((100vw - 1320px)/2 + 32px));border-radius:0;border:0;border-bottom:1px solid var(--line);background:rgba(7,9,14,.72);box-shadow:none;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
+  .navBrand{display:flex;align-items:center;margin-right:30px}
+  .navBrand .lo{font:850 24px/1 var(--num);letter-spacing:-.6px;display:flex;align-items:center;gap:10px}
+  .navBrand .lo i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 22%,#111 23% 30%,transparent 31%),linear-gradient(180deg,#ff4d4d 0 47%,#111 47% 53%,#f4f6fa 53%);box-shadow:0 0 14px rgba(255,80,80,.5)}
+  .navBrand .lo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #nav>button{flex-direction:row;gap:8px;padding:10px 16px;font-size:14px;font-weight:650;border-radius:13px;color:rgba(255,255,255,.62)}
+  #nav>button svg{width:18px;height:18px}
+  #nav>button:hover{background:var(--s1);color:var(--ink)}
+  #nav>button.on{color:#151100;background:var(--grad);box-shadow:0 4px 18px rgba(255,180,30,.3)}
+  .navRight{display:flex;align-items:center;gap:16px;margin-left:auto}
+  .navLang{display:flex;gap:3px;padding:3px;border-radius:13px;background:var(--s1);border:1px solid var(--line)}
+  .navLang button{border:0;background:none;padding:7px 12px;border-radius:10px;font:700 13px var(--num);color:var(--mut)}
+  .navLang button:hover{color:var(--ink)}
+  .navLang button.on{background:var(--s3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+  .navRight .st2{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
+  .navRight .st2 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  /* Pages centrées */
+  .view{width:100%;max-width:1320px;margin:0 auto}
+  .bar{padding:28px 32px 14px}
+  .scroll{padding:6px 32px 40px}
+  h1{font-size:38px;letter-spacing:-1px;margin:0 0 8px}
+  /* Recherche : grande barre + contenu + panneau latéral */
+  #vSearch:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);column-gap:28px;padding:0 32px}
+  #vSearch .brand,#vSearch .keysHelp,#vSearch #padMin{display:none!important}
+  #vSearch .top{grid-column:1/-1;grid-row:1;width:100%;max-width:900px;margin:30px auto 24px;padding:0;gap:12px}
+  #disp{height:74px;border-radius:24px;font-size:38px;padding:0 24px}
+  .sq{width:74px;height:74px;border-radius:24px}
+  .sq.lang .fl{font-size:24px}
+  #langMenu{left:calc(50% - 450px);top:110px}
+  #vSearch #res{grid-column:1;grid-row:2;padding:0 2px 40px}
+  #side{display:flex;flex-direction:column;gap:14px;grid-column:2;grid-row:2;overflow-y:auto;padding-bottom:40px;scrollbar-width:none}
+  #side::-webkit-scrollbar{display:none}
+  #side .panel{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:16px 18px}
+  #side .panel h3{margin:0 0 10px;font:800 15px var(--num);letter-spacing:-.2px;display:flex;justify-content:space-between;align-items:center}
+  #side .panel h3 a{font:600 12.5px -apple-system,system-ui;color:var(--link);text-decoration:none;cursor:pointer}
+  #side .big{font:850 28px/1.1 var(--num);letter-spacing:-.6px}
+  #side .row{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mut);margin-top:5px}
+  #side .row b{color:var(--ink);font-family:var(--num)}
+  #side .ex{justify-content:flex-start;margin:0}
+  #side .ex button{font-size:13px;padding:7px 11px;border-radius:12px}
+  #side .keys2{font-size:12.5px;color:var(--mut);line-height:2}
+  #side #pad{margin:0;border-radius:22px;padding:0 10px 10px;box-shadow:none;background:var(--s1)}
+  #side .keys button{height:46px;font-size:22px}
+  #side .padT{width:100%;margin-top:2px}
+  /* Accueil */
+  .hello{padding:40px 10px 10px}
+  .hello .big{font-size:42px;letter-spacing:-1.2px}
+  .hello .langNow{font-size:15px}
+  .welcome{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px;text-align:left}
+  .welcome .w{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:18px 20px}
+  .welcome .w b{display:block;font:850 30px var(--num);letter-spacing:-.6px;margin:6px 0 2px}
+  .welcome .w .k{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}
+  .welcome .w .sub{font-size:13px}
+  /* Fiche carte : grande photo à gauche */
+  .alt{margin-bottom:14px}
+  .pick{width:290px}
+  .card{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:30px;padding:26px;border-radius:32px;align-items:start}
+  .card>.ch{display:contents}
+  .card>.ch>img,.card>.ch>.noimg{grid-column:1;grid-row:1/span 12;width:300px;height:418px;border-radius:16px;cursor:zoom-in}
+  .card>.ch>.b,.card>*:not(.ch){grid-column:2}
+  .card .ch .nm{font-size:34px;letter-spacing:-1px}
+  .card .st{font-size:15px}
+  .tg{font-size:12px;padding:4px 10px}
+  .dec{padding:18px 22px;border-radius:24px;margin-top:16px}
+  .dec .bid{font-size:64px;letter-spacing:-2.5px}
+  .nums .r .px{font-size:32px}
+  .why{font-size:14px}
+  .shopIn{width:150px;height:50px;font-size:23px}
+  .addInv,.btns a{height:50px;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .btns{margin-top:12px}
+  details.det summary{font-size:14px}
+  .src{grid-template-columns:1fr auto;max-width:620px;font-size:14px;gap:8px 20px}
+  /* Mon stock : tableau */
+  #vInv .bar .srow{max-width:900px}
+  .tot{max-width:900px}
+  .itab{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px}
+  .itab th{position:sticky;top:0;background:#090c13;text-align:left;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);padding:10px 12px;cursor:pointer;white-space:nowrap;user-select:none}
+  .itab th:hover{color:var(--ink)}
+  .itab th.on{color:var(--acc)}
+  .itab td{background:var(--s1);padding:8px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle}
+  .itab td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;width:56px}
+  .itab td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+  .itab tr:hover td{background:var(--s2)}
+  .itab img,.itab .noimg{width:44px;height:61px;border-radius:5px;object-fit:cover;display:block;font-size:8px;padding:2px}
+  .itab .nm{font-size:15px;cursor:pointer}
+  .itab .nm:hover{color:var(--acc)}
+  .itab .num{text-align:right;font-family:var(--num);font-weight:700;white-space:nowrap}
+  .itab .val{color:var(--ok);font-weight:800}
+  .itab .qty{justify-content:center}
+  /* Petits prix et Tendances : galerie */
+  #iList{display:block}
+  #sList,#tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;align-content:start}
+  #sList .it,#tList .it{position:relative;margin:0;flex-direction:column;align-items:stretch;padding:12px;border-radius:22px;transition:transform .15s,border-color .15s}
+  #sList .it:hover,#tList .it:hover{transform:translateY(-3px);border-color:var(--line2)}
+  #sList .lnk,#tList .lnk{flex-direction:column;align-items:stretch;gap:10px}
+  #sList .it img,#tList .it img,#sList .it .noimg,#tList .it .noimg{width:100%;height:auto;aspect-ratio:63/88;border-radius:10px}
+  #sList .it .p,#tList .it .p{text-align:left;display:flex;align-items:baseline;gap:10px}
+  #sList .it .ck{position:absolute;top:18px;right:18px;z-index:2;background:rgba(0,0,0,.55)}
+  #sList .msg,#tList .msg,#sList .small,#tList .small{grid-column:1/-1}
+  #vStock .bar>*,#vTrend .bar>*{max-width:900px}
+  /* Réglages : deux colonnes */
+  #vSet .set{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start;max-width:1100px}
+  #vSet .set>h1,#vSet .set>p{grid-column:1/-1}
+  #vSet .set .box{margin-top:16px}
+  #toast{bottom:34px}
+  .sheet{align-items:center;justify-content:center}
+  .sheet .in{max-width:640px;border-radius:30px;border-bottom:1px solid var(--line2);max-height:84%}
 }
+
 /* Écran de démarrage */
 #splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(70% 50% at 50% 40%,#1a1630 0%,#06080d 70%);transition:opacity .45s ease,visibility .45s}
 #splash.out{opacity:0;visibility:hidden}
@@ -335,6 +427,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
       <button data-lang="ja">🇯🇵 Japonaises<span>prix Cardmarket JAP · nom FR traduit</span></button>
       <button data-lang="en">🇬🇧 Anglaises<span>prix Cardmarket EN · TCGplayer</span></button></div>
     <div id="res" class="scroll"></div>
+    <aside id="side"></aside>
     <div id="pad">
       <button class="grip" id="padHide" aria-label="Replier le clavier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="pre">
@@ -445,11 +538,13 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
   </section>
 
   <nav id="nav">
+    <div class="navBrand"><span class="lo"><i></i><span>Poké<b>Alex</b></span></span></div>
     <button data-t="recherche" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Recherche</button>
     <button data-t="inv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Mon stock</button>
     <button data-t="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Petits prix</button>
     <button data-t="tendances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Tendances</button>
     <button data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
+    <div class="navRight"><div class="navLang"><button data-lang="fr">🇫🇷 FR</button><button data-lang="ja">🇯🇵 JAP</button><button data-lang="en">🇬🇧 EN</button></div><span class="st2" id="navState"><span class="dot"></span>Prix du jour</span></div>
   </nav>
 </div>
 
@@ -484,6 +579,7 @@ const LANGS={fr:{code:'FR',flag:'🇫🇷',adj:'française',adjs:'françaises',c
   en:{code:'EN',flag:'🇬🇧',adj:'anglaise',adjs:'anglaises',cm:1,ex:['199/165','4/102','TG05/TG30','GG44/GG70']}};
 let LANG=LANGS[ls.get('lang','fr')]?ls.get('lang','fr'):'fr';
 const L=()=>LANGS[LANG];
+let DESK=matchMedia('(min-width:1024px)').matches,padDesk=ls.get('padDesk',false); // version Mac
 const lk=k=>LANG==='fr'?k:k+'-'+LANG; // clé de stockage propre à la langue
 const API_=()=>`https://api.tcgdex.net/v2/${LANG}/`;
 /* Noms japonais → noms français (Pokémon), pour comprendre une carte japonaise d'un coup d'œil */
@@ -575,7 +671,7 @@ function loadDB(force){
   dbLoading=p;
   return p;
 }
-function stateUI(){const el=$('#dbState');if(!el||!DB)return;el.innerHTML=`<span class="dot"></span>${DB.cards.length.toLocaleString('fr-FR')} cartes · prix ${ago(DB.updated)}`}
+function stateUI(){if(!DB)return;const h=`<span class="dot"></span>${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().code} · prix ${ago(DB.updated)}`;for(const id of ['#dbState','#navState']){const el=$(id);if(el)el.innerHTML=h}}
 // Change chaque jour : force la lecture des données de la nuit
 function dayKey(){const d=new Date();return d.getUTCFullYear()+''+(d.getUTCMonth()+1)+d.getUTCDate()}
 /* Bascule de langue */
@@ -822,7 +918,7 @@ function cardHTML(st){
     </div></div>
     ${panel}${vers}
     ${st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
-    <details class="det"><summary>Détail des prix et des sources</summary>${src}${notes}</details>
+    <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${src}${notes}</details>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
   </div>`;
@@ -867,7 +963,7 @@ document.addEventListener('click',e=>{
   if(a){const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st||st.shop==null)return;
     const v=st.vs[st.sel],d=decide(v,st);
     buys.push({id:st.c.id,n:st.c.name+(LANG==='ja'&&jpFr(st.c.name)?' ('+jpFr(st.c.name)+')':''),s:(LANG!=='fr'?L().code+' · ':'')+setLabel(st.c.set?.id||'',st.c.set?.name||''),no:printed(st.c.localId,st.c.set?.id).replace(/<[^>]+>/g,''),lab:st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'',shop:st.shop,price:d?.price||null,t:Date.now(),lang:LANG,sid:st.c.set?.id||'',sn:st.c.set?.name||'',lid:st.c.localId,img:st.c.image||null,nm:st.c.name});
-    ls.set('achats',buys);a.textContent='✓ Ajoutée à mes achats';a.disabled=true;refreshCart();return}
+    ls.set('achats',buys);a.textContent='✓ Ajoutée à mes achats';a.disabled=true;refreshCart();sideUI();return}
   if(e.target.closest('#cartBtn'))openCart();
 });
 function openCart(){
@@ -1035,7 +1131,7 @@ function show(label){
   if(!input){d.innerHTML=`<span class="ph">${L().ex[0]}</span><span class="cur"></span>`;return}
   d.innerHTML=esc(input)+(fresh?'':'<span class="cur"></span>');
 }
-function padMode(open){$('#pad').hidden=!open;$('#padMin').hidden=open}
+function padMode(open){if(DESK){$('#pad').hidden=!padDesk;$('#padMin').hidden=true;return}$('#pad').hidden=!open;$('#padMin').hidden=open}
 function canAuto(q){
   const m=q.match(/^([A-Z]*\d+[A-Z]*)\/([A-Z]*)(\d+)$/);if(!m)return false;
   if(m[3].length>=3)return true;
@@ -1060,12 +1156,13 @@ function key(k){
   if(canAuto(input))go();
 }
 function go(){if(!input.trim())return;fresh=true;show();search(input)}
-function addHist(q){hist=[q,...hist.filter(h=>h!==q)].slice(0,8);ls.set(lk('hist'),hist)}
+function addHist(q){hist=[q,...hist.filter(h=>h!==q)].slice(0,8);ls.set(lk('hist'),hist);if(typeof sideUI==='function')sideUI()}
 function idle(){
   padMode(true);
   $('#res').innerHTML=cartBar()+`<div class="hello"><div class="big">Tape le numéro de la carte</div>
     <div class="langNow">${L().flag} Cartes ${L().adjs}</div>
-    <div class="sub">La recherche part toute seule dès que le numéro est complet.</div>
+    <div class="sub">${DESK?'Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.':'La recherche part toute seule dès que le numéro est complet.'}</div>
+    ${DESK?welcomeHTML():''}
     ${hist.length?`<div class="sub" style="margin-top:16px">Dernières recherches</div><div class="ex">${hist.map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:`<div class="sub" style="margin-top:16px">Exemples</div><div class="ex">${L().ex.map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>`}</div>`;
 }
 /* Clavier physique (Mac) : chiffres, lettres, /, Entrée, Effacer, Échap */
@@ -1124,7 +1221,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]'
 
 /* ================= Mon stock (cartes possédées, FR / JAP / EN) ================= */
 let inv=ls.get('inv',[]);const isf={lang:'all',q:'',sort:'t'};
-const saveInv=()=>ls.set('inv',inv);
+const saveInv=()=>{ls.set('inv',inv);if(typeof sideUI==='function')sideUI()};
 const invKey=(id,lang,lab)=>lang+'|'+id+'|'+(lab||'');
 const invCount=id=>inv.filter(i=>i.id===id&&i.lang===LANG).reduce((a,i)=>a+i.q,0);
 const invBadge=id=>{const n=invCount(id);return n?`<span class="tg inv">📦 déjà ${n} en stock</span>`:''};
@@ -1160,12 +1257,13 @@ function invView(){
 function invList(){
   const q=fold(isf.q.trim());
   let it=inv.filter(i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab].join(' ')).includes(q)));
-  const cmp={t:(a,b)=>b.t-a.t,v:(a,b)=>(b.price||0)*b.q-(a.price||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||String(a.no).localeCompare(String(b.no),'fr',{numeric:true})}[isf.sort];
+  const cmp={q:(a,b)=>b.q-a.q,p:(a,b)=>(b.price||0)-(a.price||0),l:(a,b)=>a.lang.localeCompare(b.lang),t:(a,b)=>b.t-a.t,v:(a,b)=>(b.price||0)*b.q-(a.price||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||String(a.no).localeCompare(String(b.no),'fr',{numeric:true})}[isf.sort];
   it.sort(cmp);
   const nb=it.reduce((a,i)=>a+i.q,0),val=it.reduce((a,i)=>a+(i.price||0)*i.q,0),paid=it.reduce((a,i)=>a+(i.paid||0)*i.q,0),hasPaid=it.some(i=>i.paid!=null);
   $('#iTot').innerHTML=`<span>Cartes</span><b>${nb} <span class="sub">(${it.length} différentes)</span></b><span>Valeur marché</span><b class="okc">${eur(val)}</b>${hasPaid?`<span>Payé</span><b>${eur(paid)}</b>`:''}`;
   if(!inv.length){$('#iList').innerHTML=`<div class="msg">Ton stock est vide.<br>Cherche une carte puis touche <b>📦 Ajouter à mon stock</b>.</div>`;return}
   if(!it.length){$('#iList').innerHTML='<div class="msg">Aucune carte ne correspond.</div>';return}
+  if(DESK){$('#iList').innerHTML=invTable(it);return}
   $('#iList').innerHTML=it.slice(0,400).map(i=>`<div class="it" data-k="${esc(i.k)}">
     <button class="lnk" data-open="${esc(i.id)}" data-l="${esc(i.lang)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
@@ -1379,6 +1477,65 @@ document.addEventListener('click',e=>{
 window.__pp={variantsOf,decide,parse,find,loadDB,setOf,nkey,fetchCard,setLang,jpFr,loadJPN,get LANG(){return LANG},get DB(){return DB},get byKey(){return byKey}};
 document.body.dataset.lang=LANG;langUI();
 show();idle();
+/* ---------- Version Mac (grand écran) : un vrai site ---------- */
+const DESKQ=matchMedia('(min-width:1024px)');
+DESK=DESKQ.matches;
+function deskMode(){
+  DESK=DESKQ.matches;document.body.classList.toggle('desk',DESK);
+  const side=$('#side'),pad=$('#pad');
+  if(DESK){if(pad.parentElement!==side)side.appendChild(pad)}
+  else if(pad.parentElement===side)$('#padMin').before(pad);
+  padMode(!$('#pad').hidden||!DESK);sideUI();
+  if(tab==='inv')invList();
+  if(tab==='recherche'&&!input&&!RES)idle();
+}
+function welcomeHTML(){
+  const nb=inv.reduce((a,i)=>a+i.q,0),val=inv.reduce((a,i)=>a+(i.price||0)*i.q,0);
+  const ja=inv.filter(i=>i.lang==='ja').reduce((a,i)=>a+i.q,0);
+  return `<div class="welcome">
+    <div class="w"><span class="k">Mon stock</span><b>${nb} carte${nb>1?'s':''}</b><span class="sub">${ja?ja+' japonaise'+(ja>1?'s':'')+' · ':''}valeur ${eur(val)}</span></div>
+    <div class="w"><span class="k">Base de prix</span><b>${DB?DB.cards.length.toLocaleString('fr-FR'):'…'}</b><span class="sub">cartes ${L().adjs} · prix ${DB?ago(DB.updated):'en chargement'}</span></div>
+    <div class="w"><span class="k">Achats du jour</span><b>${buys.length}</b><span class="sub">${buys.length?'payé '+eur(buys.reduce((a,b)=>a+(b.shop||0),0)):'rien pour l\'instant'}</span></div></div>`;
+}
+function sideUI(){
+  if(!DESK)return;
+  const nb=inv.reduce((a,i)=>a+i.q,0),val=inv.reduce((a,i)=>a+(i.price||0)*i.q,0);
+  const paid=buys.reduce((a,b)=>a+(b.shop||0),0),bval=buys.reduce((a,b)=>a+(b.price||0),0);
+  const side=$('#side'),pad=$('#pad');
+  side.querySelectorAll('.panel').forEach(p=>p.remove());
+  side.insertAdjacentHTML('afterbegin',`
+  <div class="panel"><h3>Mon stock <a data-go="inv">Ouvrir ›</a></h3><div class="big">${eur(val)}</div><div class="row"><span>Cartes</span><b>${nb}</b></div><div class="row"><span>Différentes</span><b>${inv.length}</b></div></div>
+  <div class="panel"><h3>Achats du jour ${buys.length?'<a data-go="cart">Voir ›</a>':''}</h3>${buys.length?`<div class="row"><span>${buys.length} carte${buys.length>1?'s':''}</span><b>${eur(paid)}</b></div><div class="row"><span>Valeur marché</span><b>${eur(bval)}</b></div><div class="row"><span>Marge estimée</span><b class="${bval-paid>=0?'okc':'koc'}">${eur(bval-paid)}</b></div>`:'<div class="row"><span>Aucun achat pour l\'instant</span></div>'}</div>
+  ${hist.length?`<div class="panel"><h3>Dernières recherches</h3><div class="ex">${hist.map(h=>`<button data-h2="${esc(h)}">${esc(h)}</button>`).join('')}</div></div>`:''}
+  <div class="panel"><h3>Raccourcis clavier</h3><div class="keys2">
+    <kbd>0-9</kbd> <kbd>/</kbd> <kbd>A-Z</kbd> taper le numéro<br><kbd>Entrée</kbd> chercher · <kbd>Échap</kbd> effacer<br>
+    <kbd>⌘</kbd> <kbd>Entrée</kbd> ajouter à mon stock<br><kbd>Tab</kbd> changer de langue<br><kbd>⌘</kbd> <kbd>F</kbd> chercher par nom<br><kbd>⌘</kbd> <kbd>1</kbd>…<kbd>5</kbd> changer de page</div>
+    <button class="sec padT" data-padt="1">${padDesk?'Masquer':'Afficher'} le pavé numérique</button></div>`);
+  side.appendChild(pad);
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='cart')openCart();else setTab(g.dataset.go);return}
+  const h=e.target.closest('[data-h2]');if(h){input=h.dataset.h2;go();return}
+  if(e.target.closest('[data-padt]')){padDesk=!padDesk;ls.set('padDesk',padDesk);$('#pad').hidden=!padDesk;sideUI()}
+});
+// Mon stock en tableau (Mac)
+function invTable(it){
+  const th=(k,l,cls)=>`<th data-sort="${k}" class="${isf.sort===k?'on':''} ${cls||''}">${l}${isf.sort===k?' ↓':''}</th>`;
+  return `<table class="itab"><thead><tr><th></th>${th('n','Carte')}${th('l','Langue')}${th('s','Série')}<th>Version</th>${th('q','Qté','')}${th('p','Prix pièce','num')}${th('v','Valeur','num')}<th class="num">Payé</th><th class="num">Marge</th></tr></thead><tbody>`+
+  it.map(i=>{const val=i.price?i.price*i.q:null,mar=i.price!=null&&i.paid!=null?(i.price-i.paid)*i.q:null;
+    return `<tr data-k="${esc(i.k)}"><td>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}</td>
+    <td><div class="nm" data-open="${esc(i.id)}" data-l="${esc(i.lang)}">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}</td>
+    <td><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span></td>
+    <td>${esc(i.lang==='ja'?i.sid:i.sn)}<div class="sub">${esc(i.pr||i.no)}</div></td>
+    <td class="sub">${esc(i.lab||'—')}</td>
+    <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
+    <td class="num">${i.price?eur(i.price):'—'}</td><td class="num val">${val?eur(val):'—'}</td>
+    <td class="num">${i.paid!=null?eur(i.paid):'—'}</td><td class="num ${mar==null?'':mar>=0?'okc':'koc'}">${mar==null?'—':eur(mar)}</td></tr>`}).join('')+'</tbody></table>';
+}
+$('#iList').addEventListener('click',e=>{const t=e.target.closest('th[data-sort]');if(!t)return;isf.sort=t.dataset.sort;$('#iSort').value=['t','v','n','s'].includes(isf.sort)?isf.sort:'v';invList()});
+DESKQ.addEventListener('change',deskMode);
+deskMode();
+
 /* ---------- Écran de démarrage : vérifie les mises à jour puis charge les cartes ---------- */
 const APP_V='__APP_V__';
 (async function boot(){
