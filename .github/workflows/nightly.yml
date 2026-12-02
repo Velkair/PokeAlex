@@ -34,6 +34,8 @@ jobs:
           STATE_DIR: state
           OUT_DIR: state/public
           NTFY_TOPIC: pokealex-1d7f9a47787b
+          STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
+          STOCK_REPO: Velkair/pokealex-stock
         run: node scripts/nightly.mjs
       - name: Sauvegarde l'état (branche data)
         if: github.event_name != 'push'

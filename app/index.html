@@ -268,6 +268,10 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .ichips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .ic{font-size:11px;font-weight:750;padding:3px 7px;border-radius:7px;background:var(--s3);color:var(--ink2,var(--ink));white-space:nowrap}
 .ic.s-vente{background:rgba(255,180,30,.2);color:var(--acc)}.ic.s-garde{background:rgba(180,120,255,.2);color:#c9a2ff}.ic.warn{background:rgba(255,93,93,.14);color:var(--bad)}
+.mvb{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;width:100%;margin:8px 0;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,180,30,.45);background:rgba(255,180,30,.1);color:var(--ink);font:700 14.5px var(--num);text-align:left;cursor:pointer}
+.mvb b{margin-left:auto;color:var(--acc)}
+.ic.s-up{background:rgba(60,200,120,.16);color:var(--ok)}
+.it.mv{flex-wrap:wrap;align-items:flex-start}
 .grp{font:800 13px var(--num);letter-spacing:.4px;color:var(--acc);margin:14px 4px 7px}
 .lnk2{background:none;border:0;color:var(--acc);font:800 14px var(--num);padding:0}
 #vInv .srow:has(#iQ){flex-wrap:wrap}#iQ{flex:1 1 100%}#iCl,#iSort{flex:1;min-width:0}
@@ -527,6 +531,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
     <div class="bar">
       <h1>Mon stock <span id="syncBadge" class="sub" style="font:600 13px -apple-system,system-ui;letter-spacing:0;vertical-align:middle"></span></h1>
       <div class="chips seg" id="iMode"></div>
+      <div id="iMv"></div>
       <div class="tot" id="iTot"></div>
       <div class="chips" id="iLang"></div>
       <div class="chips" id="iSt"></div>
@@ -603,6 +608,10 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
       <div class="box">
         <b>Synchronisation iPhone ↔ Mac</b>
         <div id="syncBox"></div>
+      </div>
+      <div class="box">
+        <b>Alertes de prix de mon stock</b>
+        <div id="mvBox"></div>
       </div>
       <div class="box">
         <b>Sauvegarde de mon stock</b>
@@ -1366,7 +1375,7 @@ function invFromState(st){
   const c=st.c,v=st.vs[st.sel],d=decide(v,st);
   return {id:c.id,lang:LANG,n:c.name,fr:LANG==='ja'?jpFr(c.name):'',sid:c.set?.id||'',sn:c.set?.name||'',no:c.localId,
     pr:printed(c.localId,c.set?.id).replace(/<[^>]+>/g,''),lab:st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'',
-    img:c.image||null,price:d?.price||null,pt:Date.now(),paid:st.shop??null,q:1};
+    img:c.image||null,price:d?.price||null,pt:Date.now(),paid:st.shop??null,q:1,pid:v?.pid||c.pricing?.cardmarket?.idProduct||null};
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-inv]');if(!a)return;
@@ -1386,6 +1395,7 @@ $('#cartToInv').addEventListener('click',()=>{
 /* État PL / PO : la carte perd 70 % de sa valeur de revente */
 const DMG=i=>i.et==='PL'||i.et==='PO';
 const VP=i=>i.price==null?null:DMG(i)?Math.round(i.price*0.3*100)/100:i.price;
+const mvTag=i=>{const m=moves.find(x=>x.k===i.k);return m?` <span class="ic ${m.to>m.from?'s-up':'warn'}">${m.to>m.from?'📈':'📉'} ${pct(m.from,m.to)}</span>`:''};
 const pxTxt=i=>i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">−70 % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
 const STATUS={stock:'📦 À vendre',vente:'🏷️ En vente',garde:'⭐ Collection'};
@@ -1415,6 +1425,7 @@ function invView(){
 function invList(){
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
+  $('#iMv').innerHTML=isf.mode==='sold'?'':movesBar();
   if(isf.mode==='sold')return soldList(SOLD().filter(match));
   let it=STK().filter(i=>match(i)&&(isf.st==='all'||stOf(i)===isf.st)&&(isf.cl==='all'||(isf.cl==='none'?!i.cl:i.cl===isf.cl)));
   const cmp={q:(a,b)=>b.q-a.q,p:(a,b)=>(VP(b)||0)-(VP(a)||0),l:(a,b)=>a.lang.localeCompare(b.lang),t:(a,b)=>b.t-a.t,v:(a,b)=>(VP(b)||0)*b.q-(VP(a)||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||ncmp(a.no,b.no),r:locCmp,e:(a,b)=>ncmp(a.et,b.et),st:(a,b)=>stOf(a).localeCompare(stOf(b))}[isf.sort]||((a,b)=>b.t-a.t);
@@ -1432,7 +1443,7 @@ function invList(){
     <button class="lnk" data-edit="1">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
-    <div class="st">${pxTxt(i)}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
+    <div class="st">${pxTxt(i)}${mvTag(i)}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
     <div class="ichips"><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.et?`<span class="ic">${esc(i.et)}</span>`:''}${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</div></div></button>
     <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></div>`}).join('')
     +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'');
@@ -1560,18 +1571,77 @@ $('#invEd').addEventListener('change',e=>{
   else if(id==='edNote'){i.note=e.target.value.trim()||undefined;touch(i)}
 });
 $('#invSheet').addEventListener('click',e=>{if(e.target.id==='invSheet'){$('#invSheet').hidden=true;invList()}});
-// Mise à jour des prix du stock (Cardmarket du jour, version reverse si c'en est une)
-$('#iRef').addEventListener('click',async()=>{
-  const b=$('#iRef');if(b.disabled||!inv.length)return;b.disabled=true;let done=0;
+/* ---------- Prix du stock : mise à jour automatique + cartes dont le prix a bougé ---------- */
+// « ref » = prix au moment où tu as vu / réglé la carte ; une alerte apparaît dès que le prix
+// du marché s'en éloigne d'au moins 15 % (et 0,30 €). Elle reste jusqu'à ce que tu l'aies traitée.
+let moves=ls.get('moves',[]);
+const MV_PCT=0.15,MV_EUR=0.3;
+const pct=(a,b)=>(b>a?'+':'')+Math.round((b/a-1)*100)+' %';
+function notePrice(i,v,t){
+  v=Math.round(v*100)/100;
+  const ref=i.ref??i.price??v;i.ref=ref;
+  const big=ref>0&&Math.abs(v-ref)>=MV_EUR&&Math.abs(v-ref)/ref>=MV_PCT;
+  moves=moves.filter(m=>m.k!==i.k);
+  if(big)moves.unshift({k:i.k,from:ref,to:v,t:Date.now()});
+  i.price=v;i.pt=t||Date.now();
+}
+const liveMoves=()=>moves.filter(m=>{const i=inv.find(x=>x.k===m.k);return i&&i.st!=='vendu'});
+let refBusy=false;
+async function refreshPrices(btn){
+  const S=STK();if(refBusy||!S.length)return;refBusy=true;let done=0;
+  if(btn)btn.disabled=true;
   const med=(p,s)=>{const xs=['trend','avg7','avg30'].map(k=>p?.[k+s]).filter(x=>x>0).sort((a,b)=>a-b);return xs.length?xs[Math.floor(xs.length/2)]:null};
-  const q=STK();
+  const q=[...S];
   await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift();
     const r=await fetchCard(i.id,i.lang);const p=r?.d?.pricing?.cardmarket;
-    const pr=/reverse/i.test(i.lab)?(med(p,'-holo')||med(p,'')):med(p,'');
-    if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now();i.u=Date.now()}
-    b.textContent=`↻ ${++done}/${STK().length}`}}));
-  saveInv();b.disabled=false;b.textContent='↻ Prix';invList();
+    if(p?.idProduct&&i.pid!==p.idProduct){i.pid=p.idProduct;i.u=Date.now()}
+    const pr=/reverse/i.test(i.lab||'')?(med(p,'-holo')||med(p,'')):med(p,'');
+    if(pr)notePrice(i,pr);
+    if(btn)btn.textContent=`↻ ${++done}/${S.length}`}}));
+  ls.set('iRefT',Date.now());ls.set('moves',moves);saveInv();
+  refBusy=false;if(btn){btn.disabled=false;btn.textContent='↻ Prix'}
+  if(tab==='inv')invList();
+  const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`);else if(btn)toast('✓ Prix du stock à jour');
+}
+$('#iRef').addEventListener('click',()=>refreshPrices($('#iRef')));
+function movesBar(){
+  const L=liveMoves();if(!L.length)return '';
+  const up=L.filter(m=>m.to>m.from).length,dn=L.length-up;
+  return `<button class="mvb" id="mvOpen">${up?`<span class="okc">📈 ${up} en hausse</span>`:''}${dn?`<span class="koc">📉 ${dn} en baisse</span>`:''}<b>Ajuster mes prix ›</b></button>`;
+}
+function openMoves(){
+  const L=liveMoves().sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from));
+  if(!L.length){$('#invSheet').hidden=true;invList();return}
+  edK=null;
+  $('#invEd').innerHTML=`<h2>Prix qui ont bougé</h2><div class="small" style="margin:-6px 0 10px">Depuis la dernière fois que tu as vu ces cartes (écart d'au moins 15 %). Règle ton prix de vente ou marque comme vu.</div>`+
+  L.map(m=>{const i=inv.find(x=>x.k===m.k),up=m.to>m.from,nv=Math.ceil((DMG(i)?m.to*0.3:m.to)*10)/10;
+    return `<div class="it mv" data-mk="${esc(m.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
+    <div class="b"><div class="nm">${esc(i.fr||i.n)}</div><div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.pr||i.no)} · ${STATUS[stOf(i)]}${i.q>1?' · ×'+i.q:''}</div>
+    <div class="st"><s>${eur(m.from)}</s> → <b class="${up?'okc':'koc'}">${eur(m.to)} (${pct(m.from,m.to)})</b>${i.vp!=null?` · ta vente : <b>${eur(i.vp)}</b>`:''}</div>
+    <div class="srow" style="margin-top:6px"><button class="sec" data-mset="${nv}" style="flex:2;margin:0">Prix de vente → ${eur(nv)}</button><button class="sec" data-mok="1" style="flex:1;margin:0">✓ Vu</button></div></div></div>`}).join('')+
+  `<div class="srow"><button class="addInv" id="mvAll" style="flex:2;margin:0">Tout mettre au nouveau prix</button><button class="sec" id="mvSeen" style="flex:1;margin:0">Tout marquer vu</button></div>
+  <button class="close" id="mvClose">Fermer</button>`;
+  $('#invSheet').hidden=false;
+}
+function ackMove(k,setVp){const i=inv.find(x=>x.k===k);moves=moves.filter(m=>m.k!==k);ls.set('moves',moves);if(!i)return;i.ref=i.price;if(setVp!=null){i.vp=setVp}i.u=Date.now()}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#mvOpen')){openMoves();return}
+  if($('#invSheet').hidden||edK)return;
+  const row=e.target.closest('[data-mk]');
+  const s=e.target.closest('[data-mset]');if(s&&row){ackMove(row.dataset.mk,+s.dataset.mset);saveInv();toast('Prix de vente mis à jour');openMoves();return}
+  if(e.target.closest('[data-mok]')&&row){ackMove(row.dataset.mk);saveInv();openMoves();return}
+  if(e.target.closest('#mvAll')){for(const m of liveMoves()){const i=inv.find(x=>x.k===m.k);ackMove(m.k,Math.ceil((DMG(i)?m.to*0.3:m.to)*10)/10)}saveInv();toast('Prix de vente mis à jour');openMoves();return}
+  if(e.target.closest('#mvSeen')){for(const m of liveMoves())ackMove(m.k);saveInv();openMoves();return}
+  if(e.target.closest('#mvClose')){$('#invSheet').hidden=true;invList()}
 });
+// Prix calculés chaque nuit par GitHub (prices.json du dépôt privé), lus au plus toutes les 3 h
+async function pullServerPrices(){
+  if(Date.now()-ls.get('prT',0)<3*36e5)return;
+  try{const r=await ghApi('prices.json');if(!r.ok)return;const j=JSON.parse(b64d((await r.json()).content));ls.set('prT',Date.now());ls.set('prU',j.updated||0);
+    let ch=0;for(const i of STK()){const x=j.p?.[i.k];if(x&&x.t>(i.pt||0)){notePrice(i,x.p,x.t);ch++}}
+    if(ch){ls.set('inv',inv);ls.set('moves',moves);if(tab==='inv')invList();const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`)}
+  }catch(e){}
+}
 // Export Excel (CSV, séparateur ; pour Excel français)
 $('#iCsv').addEventListener('click',()=>{
   if(!inv.length){toast('Ton stock est vide');return}
@@ -1633,7 +1703,9 @@ async function syncNow(){
       else if(r.ok){const j=await r.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content))}catch(e){}}
       else throw new Error('GitHub ne répond pas ('+r.status+')');
       const m=mergeInv(remote);
-      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{}}),after=JSON.stringify({inv:m.inv,del:m.del});
+      if(!sync.ntfy&&remote.cfg?.ntfy){sync.ntfy=remote.cfg.ntfy;ls.set('sync',sync)}
+      m.cfg={...(remote.cfg||{}),...(sync.ntfy?{ntfy:sync.ntfy}:{})};
+      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg});
       inv=m.inv;invDel=m.del;ls.set('inv',inv);ls.set('invDel',invDel);
       if(before!==after){
         const body={message:`Stock : ${STK().reduce((a,i)=>a+i.q,0)} cartes (${navigator.platform||'appareil'})`,content:b64e(JSON.stringify({app:'PokeAlex',v:1,date:new Date().toISOString(),...m},null,1))};
@@ -1643,6 +1715,7 @@ async function syncNow(){
         if(!w.ok)throw new Error('Écriture refusée par GitHub ('+w.status+') : la clé doit avoir le droit « Contents : Read and write ».');
       }
       sync.last=Date.now();ls.set('sync',sync);syncMsg='';
+      pullServerPrices();
       break;
     }
     if(tab==='inv')invList();sideUI&&sideUI();
@@ -1671,6 +1744,7 @@ function syncUI(state){
     <div class="small">${state?esc(state):syncMsg?`<span class="koc">${esc(syncMsg)}</span>`:sync.last?'Dernière synchronisation '+agoShort(sync.last)+'.':'En attente…'}<br>Ton stock est enregistré dans ton dépôt privé <code>${esc(sync.repo)}</code>, avec l'historique de chaque modification.</div>
     <button class="sec" id="syncGo">↻ Synchroniser maintenant</button> <button class="sec" id="syncOff">Désactiver sur cet appareil</button>`;
   if(badge)badge.textContent=state?'↻':syncMsg?'⚠':'☁︎ synchronisé';
+  mvUI();
 }
 const agoShort=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?'il y a '+m+' min':'il y a '+Math.round(m/60)+' h'};
 document.addEventListener('click',e=>{
@@ -1686,7 +1760,26 @@ window.addEventListener('focus',()=>{if(Date.now()-(sync.last||0)>15000)syncNow(
 /* ================= Réglages ================= */
 const sPct=$('#sPct');
 function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · liste mise à jour ${ago(DB.updated)} · prix en direct${DB.partial?' · base simplifiée (la base complète arrive avec le calcul de nuit)':''}`:'Chargement…'}
-function openSettings(){syncUI();pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
+function mvUI(){
+  const el=$('#mvBox');if(!el)return;
+  const u=ls.get('prU',0);
+  el.innerHTML=`<div class="small">Dans l'app : les prix de ton stock se mettent à jour tout seuls à l'ouverture (une fois par jour). Les cartes qui ont monté ou baissé d'au moins 15 % s'affichent en haut de <b>Mon stock</b> pour régler ton prix de vente.</div>
+  <div class="small" style="margin-top:8px"><b>Notification chaque matin</b> (même app fermée) :</div>
+  ${!sync.on?'<div class="small koc">Active d\'abord la synchronisation ci-dessus.</div>':`
+  <ol class="steps">
+   <li>${sync.ntfy?`Ton sujet privé : <code>${esc(sync.ntfy)}</code> <button class="sec" id="mvCopyT" style="height:34px;margin:4px 0 0">Copier</button>`:`<button class="sec" id="mvTopic" style="margin:4px 0 0">Créer mon sujet de notification privé</button>`}</li>
+   <li>Dans l'app <b>ntfy</b> sur l'iPhone : <b>+</b> → colle ce sujet → <b>Subscribe</b>. ${sync.ntfy?'<button class="sec" id="mvTest" style="height:34px;margin:4px 0 0">Envoyer un test</button>':''}</li>
+   <li>Une seule fois : <button class="sec" id="mvCopyK" style="height:34px;margin:4px 0 0">Copier ma clé GitHub</button> puis ouvre <a href="https://github.com/Velkair/PokeAlex/settings/secrets/actions/new" target="_blank" rel="noopener">GitHub → New secret</a> : Name <b>STOCK_TOKEN</b>, colle la clé dans Secret → <b>Add secret</b>.</li>
+  </ol>
+  <div class="small">${u?'Dernier contrôle de nuit : '+new Date(u).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ✓':'Pas encore de contrôle de nuit (il tourne chaque matin vers 5 h 30 une fois la clé ajoutée).'}</div>`}`;
+}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('#mvTopic')){const a=new Uint8Array(6);crypto.getRandomValues(a);sync.ntfy='pokealex-stock-'+[...a].map(x=>x.toString(16).padStart(2,'0')).join('');ls.set('sync',sync);syncNow();mvUI();return}
+  if(e.target.closest('#mvCopyT')){try{await navigator.clipboard.writeText(sync.ntfy);toast('Sujet copié')}catch(_){toast(sync.ntfy)}return}
+  if(e.target.closest('#mvCopyK')){try{await navigator.clipboard.writeText(sync.token);toast('Clé copiée : colle-la dans GitHub')}catch(_){toast('Copie impossible sur cet appareil')}return}
+  if(e.target.closest('#mvTest')){try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:sync.ntfy,title:'PokéAlex',message:'✓ Les alertes de prix de ton stock arriveront ici.',tags:['package']})});toast(r.ok?'Test envoyé : regarde ton iPhone':'Échec de l\'envoi')}catch(_){toast('Échec de l\'envoi')}}
+});
+function openSettings(){syncUI();mvUI();pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
 function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';
   for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
   for(const id of CS.keys())rerender(id);if(stock)sList()}
@@ -1885,7 +1978,7 @@ function invTable(it){
     <td>${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</td>
     <td><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${stOf(i)==='vente'&&(i.vp||i.plat)?`<div class="sub">${i.vp?eur(i.vp):''}${i.plat?' · '+esc(i.plat):''}</div>`:''}</td>
     <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
-    <td class="num">${i.price?eur(VP(i)):'—'}${DMG(i)&&i.price?`<div class="sub"><s>${eur(i.price)}</s> −70 %</div>`:''}</td><td class="num val">${val?eur(val):'—'}</td>
+    <td class="num">${i.price?eur(VP(i)):'—'}${mvTag(i)?`<div>${mvTag(i)}</div>`:''}${DMG(i)&&i.price?`<div class="sub"><s>${eur(i.price)}</s> −70 %</div>`:''}</td><td class="num val">${val?eur(val):'—'}</td>
     <td class="num">${i.paid!=null?eur(i.paid):'—'}</td><td class="num ${mar==null?'':mar>=0?'okc':'koc'}">${mar==null?'—':eur(mar)}</td></tr>`}).join('')+'</tbody></table>';
 }
 $('#iList').addEventListener('click',e=>{const t=e.target.closest('th[data-sort]');if(!t)return;isf.sort=t.dataset.sort;if([...$('#iSort').options].some(o=>o.value===isf.sort))$('#iSort').value=isf.sort;invList()});
@@ -1918,6 +2011,7 @@ const APP_V='__APP_V__';
   await new Promise(r=>setTimeout(r,Math.max(250,1100-(Date.now()-t0))));
   sp.classList.add('out');setTimeout(()=>sp.remove(),600);
   syncUI();syncNow();
+  setTimeout(()=>{if(Date.now()-ls.get('iRefT',0)>20*36e5)refreshPrices()},5000);
 })();
 /* ---------- Thème clair / sombre ---------- */
 let theme=ls.get('theme','auto');

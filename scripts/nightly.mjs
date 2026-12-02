@@ -9,6 +9,7 @@ import { step, resultKey, STOCK_LANGS } from "./lib/stock.mjs";
 import { buildIndex } from "./lib/langidx.mjs";
 import { messageFor } from "./lib/message.mjs";
 import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
+import { stockWatch } from "./lib/stockwatch.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
 const OUT = process.env.OUT_DIR || "out/data";
@@ -65,6 +66,11 @@ if (!ONLY || ONLY === "jasup") {
     await store.set("w-index-ja", tcg);
     await store.set("w-jasup", { ...sup, updated: Date.now() });
   });
+}
+
+// 5) Alertes de prix sur mon stock (dépôt privé, clé dans le secret STOCK_TOKEN)
+if ((!ONLY || ONLY === "stockwatch") && process.env.STOCK_TOKEN) {
+  await safe("stockwatch", async () => log("stockwatch", JSON.stringify(await stockWatch({ repo: process.env.STOCK_REPO || "Velkair/pokealex-stock", token: process.env.STOCK_TOKEN, log }))));
 }
 
 // Publication des fichiers lus par l'app
