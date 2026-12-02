@@ -1530,7 +1530,9 @@ const pxTxt=i=>i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
 const STATUS={stock:'📦 À vendre',vente:'🏷️ En vente',garde:'⭐ Collection'};
 const ETATS=[['NM','Near Mint'],['EX','Excellent'],['GD','Good'],['LP','Light Played'],['PL','Played'],['PO','Poor']];
-const PLATS=['Vinted','eBay','Main propre','Autre'];
+let useEbay=ls.get('useEbay',false); // pour l'instant : ventes sur Vinted uniquement
+const SELLP=()=>useEbay?['Vinted','eBay']:['Vinted'];
+const PLATS_=()=>[...SELLP(),'Main propre','Autre'];
 /* Frais de vente par plateforme (modifiables dans Réglages) */
 let fees=Object.assign({Vinted:{pct:0,fix:0},eBay:{pct:12,fix:0.35}},ls.get('fees',{}));
 const feeOf=(plat,amount)=>{const f=fees[plat];return f&&amount?Math.round((amount*f.pct/100+f.fix)*100)/100:0};
@@ -1662,11 +1664,11 @@ function drawEd(){
   <div class="edg2"><label>Payé (pièce)<div class="eu"><input id="edPaid" inputmode="decimal" placeholder="—" value="${i.paid!=null?String(i.paid).replace('.',','):''}"><span>€</span></div></label>
   <label>Prix de vente affiché<div class="eu"><input id="edVp" inputmode="decimal" placeholder="${i.price?String(Math.ceil(VP(i)*10)/10).replace('.',','):'—'}" value="${i.vp!=null?String(i.vp).replace('.',','):''}"><span>€</span></div></label></div>
   ${(()=>{const v=i.vp??VP(i);if(!v)return '';const nv=netOf('Vinted',v),ne=netOf('eBay',v);const mv=i.paid!=null?nv-i.paid:null,me=i.paid!=null?ne-i.paid:null;
-    return `<div class="netRow"><span>Net Vinted <b>${eur(nv)}</b>${mv!=null?` <i class="${mv>=0?'okc':'koc'}">(${mv>=0?'+':''}${eur(mv)})</i>`:''}</span><span>Net eBay <b>${eur(ne)}</b>${me!=null?` <i class="${me>=0?'okc':'koc'}">(${me>=0?'+':''}${eur(me)})</i>`:''}</span></div>`})()}
-  ${st==='vente'?`<label class="edl">En vente sur<select id="edPlat"><option value="">—</option>${['Vinted','eBay','Vinted + eBay'].map(p=>`<option ${i.plat===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}
+    return `<div class="netRow"><span>Net Vinted <b>${eur(nv)}</b>${mv!=null?` <i class="${mv>=0?'okc':'koc'}">(${mv>=0?'+':''}${eur(mv)})</i>`:''}</span><span ${useEbay?'':'hidden'}>Net eBay <b>${eur(ne)}</b>${me!=null?` <i class="${me>=0?'okc':'koc'}">(${me>=0?'+':''}${eur(me)})</i>`:''}</span></div>`})()}
+  ${st==='vente'?`<label class="edl">En vente sur<select id="edPlat"><option value="">—</option>${(useEbay?['Vinted','eBay','Vinted + eBay']:['Vinted']).map(p=>`<option ${i.plat===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}
   <label class="edl">Note<input id="edNote" placeholder="ex. petit défaut au dos, toploader…" value="${esc(i.note||'')}"></label>
   ${edSell?sellForm(i):`<button class="addInv" id="edSellBtn">💶 Vendre${i.q>1?' (une partie ou tout)':''}</button>`}
-  <button class="sec" id="edAd" style="width:100%;margin-top:8px">📝 Créer l'annonce Vinted / eBay</button>
+  <button class="sec" id="edAd" style="width:100%;margin-top:8px">📝 Créer l'annonce ${useEbay?'Vinted / eBay':'Vinted'}</button>
   <div class="btns" style="margin-top:10px"><a href="#" class="alt" id="edOpen" onclick="return false">Fiche prix</a><a href="#" class="alt" id="edDel" onclick="return false">Supprimer</a></div>
   <button class="close" id="edClose">Fermer</button>`;
 }
@@ -1675,7 +1677,7 @@ function sellForm(i){
   return `<div class="sellf"><div class="edsec" style="margin-top:0">Enregistrer une vente</div>
   <div class="edg2"><label>Quantité vendue<select id="sQ">${Array.from({length:i.q},(_,n)=>`<option ${n+1===i.q?'selected':''}>${n+1}</option>`).join('')}</select></label>
   <label>Prix de vente (pièce)<div class="eu"><input id="sP" inputmode="decimal" value="${p?String(p).replace('.',','):''}"><span>€</span></div></label>
-  <label>Plateforme<select id="sPl">${PLATS.map(x=>`<option ${(i.plat||'Vinted').startsWith(x)?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Plateforme<select id="sPl">${PLATS_().map(x=>`<option ${(i.plat||'Vinted').startsWith(x)?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Frais plateforme (total)<div class="eu"><input id="sF" inputmode="decimal" value="${String(feeOf((i.plat||'Vinted').split(' ')[0],(p||0)*i.q)).replace('.',',')}"><span>€</span></div></label></div>
   <div class="small" id="sNet"></div>
   <div class="srow"><button class="addInv" id="sOk" style="flex:2">✓ Valider la vente</button><button class="sec" id="sNo" style="flex:1;margin:0">Annuler</button></div></div>`;
@@ -2384,7 +2386,7 @@ function adText(i,plat){
 }
 function adSheet(k,plat){
   const i=inv.find(x=>x.k===k);if(!i)return;plat=plat||'vinted';const a=adText(i,plat);
-  $('#invEd').innerHTML=`<h2>Annonce</h2><div class="chips"><button data-adp="vinted" class="${plat==='vinted'?'on':''}">Vinted</button><button data-adp="ebay" class="${plat==='ebay'?'on':''}">eBay</button></div>
+  $('#invEd').innerHTML=`<h2>Annonce</h2><div class="chips"><button data-adp="vinted" class="${plat==='vinted'?'on':''}">Vinted</button>${useEbay?`<button data-adp="ebay" class="${plat==='ebay'?'on':''}">eBay</button>`:''}</div>
   <label class="edl">Titre<input id="adT" value="${esc(a.title)}"></label>
   <label class="edl">Description<textarea id="adB" rows="11">${esc(a.body)}</textarea></label>
   <div class="srow"><button class="addInv" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
@@ -2413,10 +2415,11 @@ function gridUI(){
   <table class="gridT">${T.map((t,i)=>`<tr><td>Cote sous <b>${eur(t.max)}</b></td><td><div class="eu"><input data-gt="${i}" inputmode="numeric" value="${t.pct}"><span>%</span></div></td></tr>`).join('')}<tr><td>À partir de <b>${eur(T.length?T[T.length-1].max:0)}</b></td><td class="sub" style="text-align:right;padding-right:12px">${buyBase('NM')} % (grille)</td></tr></table>
   <button class="sec" id="gridReset" style="margin-top:8px">Revenir à la grille conseillée</button>
   <div class="edsec">Frais de vente (pour calculer ce que tu touches)</div>
-  <table class="gridT"><tr><th></th><th>Commission</th><th>Fixe / vente</th></tr>${['Vinted','eBay'].map(k=>`<tr><td><b>${k}</b></td><td><div class="eu"><input data-fp="${k}" inputmode="decimal" value="${String(fees[k].pct).replace('.',',')}"><span>%</span></div></td><td><div class="eu"><input data-ff="${k}" inputmode="decimal" value="${String(fees[k].fix).replace('.',',')}"><span>€</span></div></td></tr>`).join('')}</table>
-  <div class="small">Par défaut : Vinted 0 % côté vendeur, eBay 12 % + 0,35 € (ordre de grandeur pour un vendeur pro en cartes). Vérifie tes vrais taux dans ton compte et ajuste.</div>`;
+  <table class="gridT"><tr><th></th><th>Commission</th><th>Fixe / vente</th></tr>${SELLP().map(k=>`<tr><td><b>${k}</b></td><td><div class="eu"><input data-fp="${k}" inputmode="decimal" value="${String(fees[k].pct).replace('.',',')}"><span>%</span></div></td><td><div class="eu"><input data-ff="${k}" inputmode="decimal" value="${String(fees[k].fix).replace('.',',')}"><span>€</span></div></td></tr>`).join('')}</table>
+  <label class="chk"><input type="checkbox" id="useEbay" ${useEbay?'checked':''}> Vendre aussi sur eBay (frais par défaut 12 % + 0,35 €, à vérifier dans ton compte)</label>`;
 }
 document.addEventListener('change',e=>{
+  if(e.target.id==='useEbay'){useEbay=e.target.checked;ls.set('useEbay',useEbay);gridUI();toast(useEbay?'eBay activé':'Ventes sur Vinted uniquement');return}
   const fp=e.target.dataset?.fp,ff=e.target.dataset?.ff;
   if(fp||ff){const v=Math.max(0,parseEur(e.target.value)||0);if(fp)fees[fp].pct=v;else fees[ff].fix=v;ls.set('fees',fees);gridUI();toast('✓ Frais enregistrés');return}
   const b=e.target.dataset?.gb,sv=e.target.dataset?.gs,tv=e.target.dataset?.gt;if(!b&&!sv&&tv==null)return;
