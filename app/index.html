@@ -668,6 +668,7 @@ function prepDB(d){
     byId.set(o.id,o);
     const k=nkey(o.no);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(o);
   }
+  if(typeof stateUI==='function')stateUI();
 }
 // Stockage sur le téléphone : base des cartes + fiches déjà consultées (utile si le réseau est faible)
 let idbP=null;
