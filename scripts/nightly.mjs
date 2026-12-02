@@ -8,6 +8,7 @@ import { extraStep } from "./lib/extra.mjs";
 import { step, resultKey, STOCK_LANGS } from "./lib/stock.mjs";
 import { buildIndex } from "./lib/langidx.mjs";
 import { messageFor } from "./lib/message.mjs";
+import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
 const OUT = process.env.OUT_DIR || "out/data";
@@ -48,10 +49,33 @@ if (!ONLY || ONLY === "stock") {
   for (const l of STOCK_LANGS) await safe("stock " + l, () => loop(() => step(store, 120000, l), "stock " + l, 15 * 60e3));
 }
 
+// 4) Complément japonais (Limitless + catalogue / prix publics Cardmarket) : cartes absentes de TCGdex
+const readOut = (name) => { try { return JSON.parse(fs.readFileSync(path.join(OUT, name), "utf8")); } catch { return null; } };
+if (!ONLY || ONLY === "jasup") {
+  await safe("limitless", async () => log("limitless", JSON.stringify(await limStep(store, 12 * 60e3))));
+  await safe("jasup", async () => {
+    const lim = await store.get("w-lim");
+    let tcg = (await store.get("w-index-ja")) || readOut("index-ja.json");
+    if (!lim || !tcg) throw new Error("données manquantes");
+    tcg = { ...tcg, cards: tcg.cards.filter((c) => c[6] !== 1), sets: Object.fromEntries(Object.entries(tcg.sets).filter(([, s]) => !s.lim)) };
+    const items = async (l) => ((await store.get(resultKey(l))) || readOut(`stock-${l}.json`) || {}).items || [];
+    const anchors = { ja: (await items("ja")).filter((x) => x.pid).map((x) => [x.sid, x.pid]), fr: (await items("fr")).map((x) => x.pid).filter(Boolean) };
+    const sup = await buildJaSupplement(lim, tcg, anchors);
+    log("jasup", JSON.stringify(sup.stats));
+    await store.set("w-index-ja", tcg);
+    await store.set("w-jasup", { ...sup, updated: Date.now() });
+  });
+}
+
 // Publication des fichiers lus par l'app
 const idx = await store.get("w-index");
 if (idx) out("index.json", { ...idx, extra: (await store.get("w-extra")) || {} });
-for (const l of ["ja", "en"]) out(`index-${l}.json`, await store.get("w-index-" + l));
+for (const l of ["ja", "en"]) {
+  const ix = await store.get("w-index-" + l), sup = l === "ja" ? await store.get("w-jasup") : null;
+  if (ix && sup) out("index-ja.json", { ...ix, cards: ix.cards.concat(sup.cards), sets: { ...ix.sets, ...sup.sets }, sup: sup.updated });
+  else out(`index-${l}.json`, ix);
+}
+{ const sup = await store.get("w-jasup"); if (sup) out("ja-prices.json", { updated: sup.updated, prices: sup.prices }); }
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
 out("meta.json", { updated: Date.now() });

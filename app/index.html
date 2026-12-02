@@ -667,12 +667,26 @@ function bid(v){const r=+cfg.rnd||0.01;return Math.max(0,Math.floor(v*cfg.pct/10
 /* ================= Base des cartes ================= */
 let DB=null,byId=new Map(),byKey=new Map(),dbLoading=null,dbLang=null;
 const MEM={}; // bases déjà chargées (bascule de langue instantanée)
+/* Cartes japonaises absentes de TCGdex : liste Limitless + prix du guide public Cardmarket (data/ja-prices.json, chaque nuit) */
+const LIMO=new Map();let JAP=null;
+async function loadJaP(){
+  if(JAP)return JAP;
+  const c=await idbGetK('kv','japrices');
+  if(c&&Date.now()-c.got<12*36e5){JAP=c.m;return JAP}
+  try{const m=await getJSON('data/ja-prices.json?d='+dayKey(),2,20000);JAP=m.prices||{};idbPutK('kv','japrices',{got:Date.now(),m:JAP})}catch(e){if(c)JAP=c.m}
+  return JAP;
+}
+function limCard(id){
+  const o=LIMO.get(id),x=JAP?.[id],S=MEM.ja?.sets?.[o.sid]||{},p=x?.p;
+  return {id,localId:o.no,name:o.n,set:{id:o.sid,name:S.n},rarity:x?.r||'',image:null,lim:x||{none:1},cmName:x?.en||'',
+    pricing:p?{cardmarket:{idProduct:x.pid,...p}}:null,variants:{normal:true,reverse:!!(p&&(p['trend-holo']||p['avg30-holo']))}};
+}
 function prepDB(d){
   DB=d;byId=new Map();byKey=new Map();MEM[d.lang||'fr']=d;
   for(const c of d.cards){
     const sid=c[0].slice(0,c[0].length-c[1].length-1);
     const o={id:c[0],no:c[1],n:c[2],img:c[3],hp:c[4],il:c[5],sid};
-    if(d.lang==='ja')o.fr=jpFr(o.n);
+    if(d.lang==='ja'){o.fr=jpFr(o.n);if(c[6]===1){o.lim=1;LIMO.set(o.id,o)}}
     byId.set(o.id,o);
     const k=nkey(o.no);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(o);
   }
@@ -687,6 +701,7 @@ const idbGet=()=>idbGetK('kv',lk('db')),idbSet=v=>idbPutK('kv',lk('db'),v);
 const CC=new Map(),FRESH=6*36e5;
 async function fetchCard(id,lang){
   lang=lang||LANG;const key=lang==='fr'?id:lang+':'+id;
+  if(lang==='ja'&&LIMO.has(id)){await loadJaP();return {t:Date.now(),d:limCard(id)}}
   const m=CC.get(key);if(m&&!m.stale&&Date.now()-m.t<FRESH)return m;
   const c=m||await idbGetK('cards',key);
   if(c&&!c.stale&&Date.now()-c.t<FRESH){CC.set(key,c);return c}
@@ -703,7 +718,7 @@ function loadDB(force){
   if(dbLoading&&dbLang===LANG)return dbLoading;
   const lang=LANG;dbLang=lang;
   const p=(async()=>{
-    if(lang==='ja')await loadJPN();else await loadImgMap();
+    if(lang==='ja'){await loadJPN();await loadJaP()}else await loadImgMap();
     if(!force&&MEM[lang]&&DB!==MEM[lang])prepDB(MEM[lang]);
     if(!force&&!DB){const c=await idbGet();if(c&&lang===LANG){c.lang=c.lang||lang;prepDB(c)}}
     if(DB&&(DB.lang||'fr')===lang&&!DB.partial&&!force&&Date.now()-DB.got<12*36e5)return DB;
@@ -882,6 +897,11 @@ const CONF={elevee:'Fiabilité élevée',bonne:'Fiabilité bonne',moyenne:'Fiabi
 function tpCheck(price,us){if(!us||!price)return null;const e=us*FX;return !((price<e/3&&e-price>0.5)||(price>e*3&&price-e>0.5))}
 function decide(v,st){
   if(!v)return null;
+  if(st.c.lim&&v.cm){const d=decide0(v,st);if(st.c.lim.amb)return{price:d.price,conf:'faible',why:"Plusieurs fiches Cardmarket portent ce nom dans cette série (version normale / alternative) : l'app a pris la plus probable d'après le numéro. Vérifie la photo sur Cardmarket avant d'acheter."};return{...d,why:d.why+' Carte absente de la base TCGdex : prix du guide officiel Cardmarket du jour.'}}
+  return decide0(v,st);
+}
+function decide0(v,st){
+  if(!v)return null;
   if(v.est!=null)return{price:v.est,conf:'faible',why:"Aucune vente sur Cardmarket : estimation d'après le prix américain TCGplayer. À prendre avec prudence."};
   const pc=v.base?st.pcx:null;
   if(!v.cm){
@@ -943,7 +963,7 @@ function cardHTML(st){
       <div class="why">${esc(d.why)}</div>
       <div class="shop"><label for="sh-${esc(c.id)}">Prix en boutique</label><input id="sh-${esc(c.id)}" class="shopIn" data-id="${esc(c.id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="ex. 4,50" value="${st.shop!=null?String(st.shop).replace('.',','):''}"><span class="eu">€</span></div>
       <div class="shopV" id="sv-${esc(c.id)}">${shopVerdict(st.shop,d)}</div>
-    </div>`:`<div class="dec c-aucun"><div class="k">AUCUN PRIX</div><div class="why">${st.vs.length?'Pas encore de vente enregistrée pour cette version.':'Aucune vente enregistrée, ni sur Cardmarket ni sur TCGplayer.'}${v?.base&&st.pcx===undefined?' Vérification Pokécardex en cours…':''}</div></div>`;
+    </div>`:`<div class="dec c-aucun"><div class="k">AUCUN PRIX</div><div class="why">${c.lim&&!c.pricing?'Carte bien répertoriée, mais sa fiche Cardmarket n\'a pas pu être reliée automatiquement : touche « Vendeurs JAP Cardmarket » ci-dessous pour voir les prix.':st.vs.length?'Pas encore de vente enregistrée pour cette version.':'Aucune vente enregistrée, ni sur Cardmarket ni sur TCGplayer.'}${v?.base&&st.pcx===undefined?' Vérification Pokécardex en cours…':''}</div></div>`;
   // Détails des sources
   let src='';
   if(v){
@@ -956,6 +976,7 @@ function cardHTML(st){
   }
   const notes=[
     st.dupe?`⚠ Fiche Cardmarket partagée avec : ${esc(dupeNames)}.`:'',
+    c.lim?`Fiche complétée automatiquement (liste Limitless TCG + catalogue Cardmarket) car TCGdex n'a pas cette carte.${c.cmName?` Nom anglais : ${esc(c.cmName)}.`:''}`:'',
     v?.shared?`Cardmarket ne sépare pas « ${esc(v.shared.join(' » et « '))} » : un seul prix. Sur Cardmarket, filtre la version dans les offres.`:'',
     st.vs.others?.length?`Autres versions sans prix séparé : ${esc(st.vs.others.join(' ; '))}.`:''
   ].filter(Boolean).map(t=>`<div class="note">${t}</div>`).join('');
@@ -970,7 +991,7 @@ function cardHTML(st){
     ${st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
     <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${src}${notes}</details>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
-    <div class="btns"><a href="${esc(cmLink(v?.pid,c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
+    <div class="btns"><a href="${esc(cmLink(v?.pid,c.cmName||c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
   </div>`;
 }
 const frName=n=>{const f=LANG==='ja'?jpFr(n):'';return f?`<div class="fr">≈ ${esc(f)}</div>`:''};
@@ -1150,11 +1171,13 @@ async function search(q){
   try{
     await loadDB();
     const hits=find(qp);
-    if(!hits.length){$('#res').innerHTML=`<div class="msg">Aucune carte ${L().adj} pour <b>${esc(qp.label)}</b>.<br>Vérifie le numéro ou cherche par nom (🔍).${LANG==='ja'?'<br><span class="sub">La base japonaise ne contient pas encore toutes les séries.</span>':''}</div>${otherLangHint(qp)}`;return}
+    if(!hits.length){$('#res').innerHTML=`<div class="msg">Aucune carte ${L().adj} pour <b>${esc(qp.label)}</b>.<br>Vérifie le numéro ou cherche par nom (🔍).${LANG==='ja'?'<br><span class="sub">La base japonaise ne contient pas encore toutes les séries.</span>':''}</div><div id="olh">${otherLangHint(qp)}</div>`;
+      Promise.all(Object.keys(LANGS).filter(l=>l!==LANG).map(peekLang)).then(()=>{const el=$('#olh');if(el&&seq===searchSeq)el.innerHTML=otherLangHint(qp)});return}
     await renderHits([...hits].sort(newest),qp.label,'',seq);
     addHist(qp.label);
   }catch(e){if(seq===searchSeq)$('#res').innerHTML='<div class="msg">Pas de connexion.<br>Vérifie ton réseau puis réessaie (OK).</div>'}
 }
+async function peekLang(l){if(MEM[l])return MEM[l];try{const d=await getJSON('data/index'+(l==='fr'?'':'-'+l)+'.json?d='+dayKey(),2,25000);if(!d||d.pending)return null;d.lang=l;d.got=Date.now();MEM[l]=d;return d}catch(e){return null}}
 // Le numéro existe-t-il dans une autre langue déjà chargée ? (évite de chercher dans la mauvaise langue)
 function otherLangHint(qp){
   const out=[];
