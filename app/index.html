@@ -227,7 +227,10 @@ details.det[open] summary::after{content:' ▴'}
 /* Réglages */
 .set label.f{display:block;margin:18px 0 7px;color:var(--mut);font-size:13px;font-weight:650}
 .set select{width:100%;font-size:16px;padding:13px;border-radius:16px;border:1px solid var(--line2);background:var(--s1);color:var(--ink)}
-.set input[type=range]{width:100%;accent-color:var(--acc)}
+.set input[type=range]{flex:1;width:100%;accent-color:var(--acc);height:34px}
+.pctRow{display:flex;align-items:center;gap:10px}
+.pm{flex:none;width:46px;height:46px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font:800 24px var(--num)}
+.pm:active{transform:scale(.95)}
 .pct{font:850 24px var(--num);color:var(--ok)}
 .steps{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.45}
 .steps li{margin-bottom:6px}
@@ -331,7 +334,8 @@ details.det[open] summary::after{content:' ▴'}
     <div class="scroll set">
       <h1>Réglages</h1>
       <label class="f" for="sPct">Prix de rachat : <span id="sPv" class="pct"></span> du prix retenu</label>
-      <input type="range" id="sPct" min="20" max="100" step="5">
+      <div class="pctRow"><button class="pm" data-pm="-1" aria-label="Moins 1 %">−</button><input type="range" id="sPct" min="20" max="100" step="1"><button class="pm" data-pm="1" aria-label="Plus 1 %">+</button></div>
+      <div class="chips" id="pctChips"></div>
       <label class="f" for="sRnd">Arrondir ton max à l'inférieur</label>
       <select id="sRnd"><option value="0.01">0,01 €</option><option value="0.1">0,10 €</option><option value="0.5">0,50 €</option><option value="1">1 €</option></select>
       <label class="f" for="sRef">Prix Cardmarket utilisé</label>
@@ -344,10 +348,9 @@ details.det[open] summary::after{content:' ▴'}
       </select>
       <div class="box">
         <b>Comment le prix est vérifié</b>
-        Pour chaque carte, l'app croise <b style="display:inline">Cardmarket</b>, <b style="display:inline">Pokécardex</b> et <b style="display:inline">TCGplayer</b> (marché US) :
+        Pour chaque carte, l'app croise <b style="display:inline">Cardmarket</b> et <b style="display:inline">TCGplayer</b> (marché US) :
         <div class="legend">
-          <span class="pill p-elevee" style="margin:0"><i></i>Élevée</span><span>Cardmarket et Pokécardex donnent le même prix.</span>
-          <span class="pill p-bonne" style="margin:0"><i></i>Bonne</span><span>Prix confirmé par une 2ᵉ source, ou corrigé par Pokécardex.</span>
+                    <span class="pill p-bonne" style="margin:0"><i></i>Bonne</span><span>Prix Cardmarket confirmé par TCGplayer, ou stable sur 7 et 30 jours.</span>
           <span class="pill p-moyenne" style="margin:0"><i></i>Moyenne</span><span>Une seule source disponible.</span>
           <span class="pill p-faible" style="margin:0"><i></i>Faible</span><span>Les sources ne sont pas d'accord : l'app retient le prix le plus bas, par prudence. Vérifie avant d'enchérir.</span>
         </div>
@@ -361,7 +364,7 @@ details.det[open] summary::after{content:' ▴'}
         <div id="dbInfo" class="small"></div>
         <button id="dbRefresh" class="sec">Mettre à jour maintenant</button>
       </div>
-      <p class="small" style="text-align:center;margin-top:16px">Prix Cardmarket mis à jour chaque jour (TCGdex) · 2ᵉ avis Pokécardex · contrôle TCGplayer · photos vérifiées carte par carte (TCGdex, Limitless, pokemontcg.io)</p>
+      <p class="small" style="text-align:center;margin-top:16px">Prix Cardmarket mis à jour chaque jour (TCGdex) · contrôle TCGplayer · photos vérifiées carte par carte (TCGdex, Limitless, pokemontcg.io)</p>
     </div>
   </section>
 
@@ -1042,11 +1045,19 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]'
 /* ================= Réglages ================= */
 const sPct=$('#sPct');
 function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · mise à jour ${ago(DB.updated)}${DB.partial?' · base simplifiée (la base complète arrive dans l\'heure)':''}`:'Chargement…'}
-function openSettings(){$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
+function openSettings(){pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
 function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';
   for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
   for(const id of CS.keys())rerender(id);if(stock)sList()}
-sPct.addEventListener('input',saveCfg);$('#sRnd').addEventListener('change',saveCfg);$('#sRef').addEventListener('change',saveCfg);
+sPct.addEventListener('input',saveCfg);sPct.addEventListener('change',saveCfg);
+// Boutons − / + et choix rapides (plus simple que le curseur, surtout sur Mac)
+function pctChips(){$('#pctChips').innerHTML=[50,55,60,65,70,75,80].map(v=>`<button data-pv="${v}" class="${v===cfg.pct?'on':''}">${v} %</button>`).join('')}
+document.addEventListener('click',e=>{
+  const pm=e.target.closest('[data-pm]'),pv=e.target.closest('[data-pv]');
+  if(!pm&&!pv)return;
+  sPct.value=pv?pv.dataset.pv:Math.min(100,Math.max(20,+sPct.value+ +pm.dataset.pm));
+  saveCfg();pctChips();
+});$('#sRnd').addEventListener('change',saveCfg);$('#sRef').addEventListener('change',saveCfg);
 $('#dbRefresh').addEventListener('click',async e=>{e.target.textContent='Mise à jour…';await loadDB(true);dbInfo();e.target.textContent='Base à jour ✓'});
 
 
