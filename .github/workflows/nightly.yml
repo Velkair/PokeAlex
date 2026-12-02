@@ -1,0 +1,66 @@
+name: Calcul de nuit et mise en ligne
+
+on:
+  schedule:
+    - cron: "30 4 * * *"   # 5 h 30 heure de Paris (hiver) : notification vers 6 h–7 h
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupère l'état de la nuit précédente (branche data)
+        run: |
+          if git fetch origin data --depth=1; then git worktree add -B data state FETCH_HEAD; else git worktree add --orphan -b data state; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Calcul (prix, tendances, stock)
+        if: github.event_name != 'push'
+        env:
+          STATE_DIR: state
+          OUT_DIR: state/public
+          NTFY_TOPIC: pokealex-1d7f9a47787b
+        run: node scripts/nightly.mjs
+      - name: Sauvegarde l'état (branche data)
+        if: github.event_name != 'push'
+        run: |
+          cd state
+          git config user.name "pokealex-bot"
+          git config user.email "pokealex-bot@users.noreply.github.com"
+          git checkout -q --orphan data-new
+          git add -A
+          git commit -qm "Données du $(date -u +%F)"
+          git push -f origin data-new:data
+      - name: Assemble le site
+        run: |
+          mkdir -p _site/data
+          cp -r app/. _site/
+          cp state/public/*.json _site/data/ 2>/dev/null || echo "pas encore de données"
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

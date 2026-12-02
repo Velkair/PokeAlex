@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PokéAlex">
+<meta name="theme-color" content="#06080d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>PokéAlex</title>
+<style>
+/* DESIGN 2 — « vitrine de nuit »
+   Fond noir profond avec halos de couleur, surfaces en verre dépoli, chiffres arrondis (SF Rounded),
+   jaune Pokémon en dégradé pour l'action, vert émeraude pour l'argent. Dock flottant en bas. */
+:root{--bg:#06080d;--s1:rgba(255,255,255,.045);--s2:rgba(255,255,255,.07);--s3:rgba(255,255,255,.11);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+--ink:#f4f6fa;--mut:#8b93a3;--acc:#ffd23f;--acc2:#ffae1a;--grad:linear-gradient(135deg,#ffe070 0%,#ffc12e 55%,#ff9f1a 100%);
+--ok:#2fe38a;--okbg:rgba(47,227,138,.10);--warn:#ffb547;--wbg:rgba(255,181,71,.10);--bad:#ff6b6b;--bbg:rgba(255,107,107,.1);--link:#8cc2ff;--hot:#ff7a45;
+--num:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;--r:22px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background:
+ radial-gradient(60% 40% at 15% -5%,rgba(255,200,60,.16),transparent 70%),
+ radial-gradient(55% 35% at 100% 10%,rgba(90,120,255,.14),transparent 70%),
+ radial-gradient(70% 40% at 50% 110%,rgba(47,227,138,.07),transparent 70%)}
+body[data-lang=ja]::before{background:radial-gradient(60% 40% at 15% -5%,rgba(255,80,140,.18),transparent 70%),radial-gradient(55% 35% at 100% 10%,rgba(90,120,255,.12),transparent 70%)}
+body[data-lang=en]::before{background:radial-gradient(60% 40% at 15% -5%,rgba(80,150,255,.2),transparent 70%),radial-gradient(55% 35% at 100% 10%,rgba(255,200,60,.1),transparent 70%)}
+[hidden]{display:none!important}
+button{font-family:inherit;cursor:pointer;color:inherit}
+a{color:var(--link)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.view{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 18px}
+h1{font:800 30px/1.05 var(--num);margin:8px 0 6px;letter-spacing:-.6px}
+.sub{color:var(--mut);font-size:13px}
+.glass{background:var(--s1);border:1px solid var(--line);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
+
+/* Dock flottant */
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 12px calc(6px + env(safe-area-inset-bottom));padding:6px;border-radius:26px;background:rgba(20,24,34,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 10px 40px rgba(0,0,0,.55)}
+#nav button{background:none;border:0;padding:7px 0 5px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);font-size:10.5px;font-weight:650;transition:background .2s,color .2s}
+#nav button svg{width:23px;height:23px}
+#nav button.on{color:#151100;background:var(--grad);box-shadow:0 4px 18px rgba(255,190,40,.35)}
+
+/* En-tête : marque + barre de saisie */
+.brand{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 2px}
+.brand .lo{font:850 22px/1 var(--num);letter-spacing:-.6px;display:flex;align-items:center;gap:8px}
+.brand .lo i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 22%,#111 23% 30%,transparent 31%),linear-gradient(180deg,#ff4d4d 0 47%,#111 47% 53%,#f4f6fa 53%);box-shadow:0 0 14px rgba(255,80,80,.5)}
+.brand .lo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand .st2{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.brand .st2 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 10px}
+#disp{flex:1;height:60px;display:flex;align-items:center;padding:0 16px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));border:1px solid var(--line2);font:750 min(34px,8.4vw)/1 var(--num);letter-spacing:.3px;white-space:nowrap;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 30px rgba(0,0,0,.35)}
+#disp .ph{color:rgba(255,255,255,.22);font-weight:700}
+#disp .cur{display:inline-block;width:3px;height:30px;border-radius:2px;background:var(--acc);margin-left:3px;animation:bl 1s steps(1) infinite;box-shadow:0 0 10px var(--acc)}
+@keyframes bl{50%{opacity:0}}
+.sq{flex:none;width:60px;height:60px;border-radius:20px;border:1px solid var(--line2);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.sq svg{width:24px;height:24px}
+.sq:active{transform:scale(.96)}
+.sq.lang{flex-direction:column;gap:2px;color:var(--ink);font:800 11.5px/1 var(--num);letter-spacing:.4px}
+.sq.lang .fl{font-size:21px;line-height:1}
+body[data-lang=ja] .sq.lang{border-color:rgba(255,93,143,.6);background:linear-gradient(180deg,rgba(255,93,143,.22),rgba(255,93,143,.08));color:#ffb3cb}
+body[data-lang=en] .sq.lang{border-color:rgba(93,155,255,.6);background:linear-gradient(180deg,rgba(93,155,255,.22),rgba(93,155,255,.08));color:#b5d2ff}
+body[data-lang=ja] #disp{border-color:rgba(255,93,143,.45)}body[data-lang=en] #disp{border-color:rgba(93,155,255,.45)}
+#langMenu{position:absolute;z-index:30;left:12px;top:116px;width:min(330px,calc(100% - 24px));background:rgba(22,26,36,.92);border:1px solid var(--line2);border-radius:22px;padding:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+#langMenu .lt{font-size:11px;color:var(--mut);padding:6px 10px 6px;font-weight:750;letter-spacing:.6px;text-transform:uppercase}
+#langMenu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:1px solid transparent;background:transparent;color:var(--ink);font-size:17px;font-weight:750;padding:11px 12px;border-radius:16px;text-align:left}
+#langMenu button span{font-size:12px;font-weight:500;color:var(--mut);margin-top:2px}
+#langMenu button.on{border-color:rgba(255,210,63,.5);background:rgba(255,210,63,.09)}
+.fr{color:#ffa3c2;font-size:13px;font-weight:650;margin-top:2px}
+.lg{color:#ffa3c2}
+
+/* Clavier */
+#pad{margin:0 8px;padding:0 10px 10px;border-radius:28px;background:rgba(20,24,34,.7);border:1px solid var(--line);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+.grip{display:flex;align-items:center;justify-content:center;width:100%;height:30px;border:0;background:none;color:var(--mut);padding:0}
+.grip svg{width:34px;height:20px}
+.grip:active{color:var(--ink)}
+.pre{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:7px}
+.pre button{height:32px;border:1px solid rgba(255,210,63,.18);border-radius:11px;background:rgba(255,210,63,.07);color:var(--acc);font:750 12.5px var(--num);padding:0;letter-spacing:-.2px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.keys button{height:52px;border:1px solid rgba(255,255,255,.06);border-radius:17px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));font:650 26px var(--num);touch-action:manipulation;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.keys button:active,.pre button:active{background:rgba(255,255,255,.18);transform:scale(.97)}
+.keys .sl{color:var(--acc)}
+.keys .go{background:var(--grad);color:#1a1300;grid-row:span 2;height:auto;font:850 22px var(--num);border:0;box-shadow:0 8px 24px rgba(255,180,30,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.keys .del{font-size:21px;color:var(--mut)}
+#padMin{display:flex;gap:8px;padding:6px 12px 2px}
+#padMin button{flex:1;height:54px;border-radius:20px;border:1px solid var(--line2);background:var(--s2);font-weight:750;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#padMin #openPad{flex:2;background:var(--grad);color:#1a1300;border:0;box-shadow:0 8px 24px rgba(255,180,30,.3)}
+#padMin svg{width:22px;height:22px}
+
+/* Accueil */
+.hello{padding:34px 6px 8px;text-align:center}
+.hello .big{font:800 26px/1.1 var(--num);letter-spacing:-.5px;margin-bottom:4px}
+.langNow{display:inline-block;margin:12px 0 10px;font-weight:700;font-size:14px;padding:7px 14px;border-radius:20px;background:var(--s2);border:1px solid var(--line)}
+.ex{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.ex button,.chip{border:1px solid var(--line2);background:var(--s1);border-radius:16px;padding:9px 14px;font:650 15px var(--num)}
+.hint{color:var(--mut);font-size:13px;margin:2px 2px 10px}
+.msg{color:var(--mut);text-align:center;padding:30px 12px;font-size:15px}
+.msg b{color:var(--ink)}
+
+/* Fiche carte */
+.card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid var(--line2);border-radius:26px;padding:12px;margin-bottom:12px;box-shadow:0 16px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.ch{display:flex;gap:13px;align-items:flex-start}
+.ph1{width:70px;height:98px;border-radius:7px;object-fit:cover;background:#151a24;flex:none;box-shadow:0 8px 22px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
+.noimg{width:70px;height:98px;border-radius:7px;background:rgba(255,255,255,.04);flex:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:11px;padding:6px;border:1px dashed rgba(255,255,255,.15)}
+.ch .b{flex:1;display:flex;flex-direction:column;padding-top:2px}
+.nm{font-weight:780;font-size:17px;line-height:1.15;letter-spacing:-.2px}
+.card .ch .nm{font:800 21px/1.1 var(--num);letter-spacing:-.4px}
+.st{color:var(--mut);font-size:13px;margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tg{font-size:11px;font-weight:750;padding:3px 8px;border-radius:8px;background:var(--s3);letter-spacing:.1px}
+.tg.re{background:rgba(170,90,255,.22);color:#dcc0ff}.tg.seen{background:rgba(255,210,63,.15);color:var(--acc)}
+/* Panneau de décision */
+.dec{margin-top:10px;border-radius:20px;padding:12px 14px;background:radial-gradient(120% 140% at 0% 0%,rgba(47,227,138,.22),rgba(47,227,138,.05) 60%);border:1px solid rgba(47,227,138,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.dec.c-moyenne{background:radial-gradient(120% 140% at 0% 0%,rgba(120,150,255,.2),rgba(120,150,255,.04) 60%);border-color:rgba(130,160,255,.3)}
+.dec.c-moyenne .bid{color:#b9caff}
+.dec.c-faible{background:radial-gradient(120% 140% at 0% 0%,rgba(255,181,71,.22),rgba(255,181,71,.05) 60%);border-color:rgba(255,181,71,.4)}
+.dec.c-aucun{background:var(--s1);border-color:var(--line)}
+.dec .k{font-size:11px;font-weight:800;letter-spacing:.7px;color:rgba(255,255,255,.6);text-transform:uppercase}
+.dec .bid{font:850 46px/1 var(--num);color:var(--ok);margin:4px 0 0;letter-spacing:-1.5px;text-shadow:0 0 30px rgba(47,227,138,.35)}
+.dec.c-faible .bid{color:var(--warn);text-shadow:0 0 30px rgba(255,181,71,.3)}
+.nums{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.nums .r{text-align:right}
+.nums .r .px{display:block;font:800 24px/1.1 var(--num);margin-top:4px;letter-spacing:-.4px}
+.dec .k .lg{font-weight:800}
+.dec .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px}
+.dec .px{font-size:20px;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:750;padding:4px 10px;border-radius:20px;margin-top:8px;align-self:flex-start}
+.pill i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.p-elevee{background:rgba(47,227,138,.16);color:#7ff5b6}.p-elevee i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.p-bonne{background:rgba(47,227,138,.12);color:#a8ecc6}.p-bonne i{background:#7fd9a8}
+.p-moyenne{background:rgba(130,160,255,.15);color:#c3d1f2}.p-moyenne i{background:#91a9e0}
+.p-faible{background:rgba(255,181,71,.16);color:#ffd28e}.p-faible i{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.why{font-size:13px;color:rgba(255,255,255,.72);margin-top:7px;line-height:1.38}
+.vers{display:flex;gap:6px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.vers::-webkit-scrollbar{display:none}
+.vers button{flex:none;max-width:220px;text-align:left;border:1px solid var(--line2);background:var(--s1);border-radius:15px;padding:8px 12px;font-size:12.5px;line-height:1.2;color:var(--mut)}
+.vers button b{display:block;font:800 16px var(--num);color:var(--ink);margin-top:1px}
+.vers button.on{border-color:rgba(255,210,63,.65);background:rgba(255,210,63,.1);color:#ffe9a6}
+details.det{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+details.det summary{list-style:none;color:var(--mut);font-size:13px;font-weight:650;cursor:pointer}
+details.det summary::-webkit-details-marker{display:none}
+details.det summary::after{content:' ▾'}
+details.det[open] summary::after{content:' ▴'}
+.src{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;margin-top:8px}
+.src span:nth-child(even){text-align:right;font-weight:650;white-space:nowrap;font-family:var(--num)}
+.src .ok{color:var(--ok)}.src .wa{color:var(--warn)}.src .mu{color:var(--mut);font-weight:400}
+.note{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.35}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns a{flex:1;text-align:center;padding:13px 8px;border-radius:16px;background:rgba(110,170,255,.14);border:1px solid rgba(110,170,255,.25);color:#cfe3ff;font-size:14px;font-weight:700;text-decoration:none}
+.btns a.alt{background:var(--s2);border-color:var(--line);color:var(--ink)}
+.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.1);border-top-color:var(--acc);border-radius:50%;margin:28px auto;animation:sp .7s linear infinite}
+.spin.sm{width:14px;height:14px;border-width:2px;margin:0;display:inline-block;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* Prix boutique */
+.shop{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09)}
+.shop label{flex:1;font-size:13px;font-weight:750;color:rgba(255,255,255,.65)}
+.shopIn{width:118px;height:46px;border-radius:14px;border:1px solid var(--line2);background:rgba(0,0,0,.35);color:var(--ink);font:800 21px var(--num);text-align:right;padding:0 12px;-webkit-user-select:text;user-select:text}
+.shopIn:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,210,63,.2)}
+.shop .eu{font-weight:800;color:var(--mut)}
+.shopV .v{font-size:14px;font-weight:700;margin-top:9px;line-height:1.35;padding:9px 11px;border-radius:13px}
+.shopV .v.ok{color:#8ff5bd;background:rgba(47,227,138,.12)}.shopV .v.mid{color:#ffd88e;background:rgba(255,181,71,.12)}.shopV .v.ko{color:#ffa3a3;background:rgba(255,107,107,.12)}
+.addBuy{margin-top:8px;width:100%;height:44px;border-radius:14px;border:1px dashed rgba(47,227,138,.5);background:transparent;color:#a6f5c9;font-weight:750;font-size:14px}
+.cart{display:block;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px;border-radius:18px;border:1px solid rgba(255,210,63,.3);background:rgba(255,210,63,.08);color:#ffe49a;font-size:14px}
+.tot{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:15px;padding:12px 14px;border-radius:16px;background:var(--s2);margin-bottom:8px}
+.tot b{font-family:var(--num)}
+.koc{color:var(--bad)}
+.it .del{flex:none;width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:var(--s2);color:var(--mut)}
+/* Autres cartes au même numéro */
+.alt{margin-bottom:10px}
+.altH{font-size:12.5px;font-weight:750;color:var(--warn);margin:0 4px 7px;display:flex;align-items:center;gap:6px}
+.picks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.picks::-webkit-scrollbar{display:none}
+.pick{flex:none;width:250px;display:flex;align-items:center;gap:9px;text-align:left;border:1px solid rgba(255,181,71,.3);background:rgba(255,181,71,.06);border-radius:18px;padding:7px}
+.pick img,.pick .noimg{width:36px;height:50px;border-radius:5px;object-fit:cover;background:#151a24;flex:none;font-size:8px;padding:2px}
+.pick .b{flex:1;display:flex;flex-direction:column;font-size:14px;line-height:1.2;overflow:hidden}
+.pick .b b,.pick .b .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .b .sub{font-size:11px}
+.pick .pp{flex:none;text-align:right;display:flex;flex-direction:column;font:13px var(--num)}
+.pick .pp b{font-weight:800}
+.pick .pp .sub{font-size:12px;color:var(--ok)}
+/* Listes */
+.bar{padding:6px 14px 10px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:9px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);font:650 14px var(--num)}
+.chips button.on{background:var(--grad);border-color:transparent;color:#1a1300;font-weight:800;box-shadow:0 4px 14px rgba(255,180,30,.25)}
+.srow{display:flex;gap:6px;margin-top:9px}
+.srow input,.srow select{height:44px;border-radius:15px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font-size:16px;padding:0 12px}
+.srow input{flex:1}
+.tog{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;margin-top:9px}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+.it{display:flex;gap:10px;align-items:center;padding:9px 10px;margin-bottom:7px;border-radius:18px;background:var(--s1);border:1px solid var(--line)}
+.it.done{opacity:.45}
+.it .lnk{display:flex;gap:11px;align-items:center;flex:1;color:inherit;text-decoration:none;background:none;border:0;padding:0;text-align:left;font:inherit}
+.it img,.it .noimg{width:46px;height:64px;border-radius:5px;font-size:9px;padding:2px}
+.it img{object-fit:cover;background:#151a24;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.it .b{flex:1}
+.it .nm{font-size:15.5px}
+.it .p{text-align:right;flex:none}
+.it .p b{display:block;font:800 18px var(--num)}
+.it .p span{color:var(--ok);font-size:12.5px;font-weight:700;font-family:var(--num)}
+.it .go{color:var(--mut);font-size:22px;flex:none}
+.warn{color:var(--warn);font-size:12px;margin-top:3px}
+.rt{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--s3);margin-right:5px;letter-spacing:.2px}
+.rt.AR{background:rgba(70,150,255,.25);color:#bcd9ff}.rt.SAR{background:rgba(170,90,255,.28);color:#e1c8ff}.rt.Gold,.rt.UR{background:rgba(255,190,40,.25);color:#ffe08a}.rt.FA,.rt.SR{background:rgba(255,255,255,.12)}
+.up{display:inline-block;font:800 12.5px var(--num);color:#04140b;background:var(--ok);border-radius:7px;padding:2px 7px;margin-top:4px}
+.up.hot{background:var(--hot);color:#1b0800}
+.bell{font-size:10.5px;font-weight:850;color:var(--hot);margin-left:6px;letter-spacing:.4px}
+.ck{flex:none;width:44px;height:44px;border-radius:14px;border:2px solid var(--line2);background:transparent;color:transparent;font-size:22px;font-weight:800}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#04140b}
+.wlbtn{width:100%;height:46px;margin-top:10px;border-radius:16px;border:1px solid rgba(255,210,63,.5);background:rgba(255,210,63,.06);color:var(--acc);font-size:15px;font-weight:750}
+.wlbtn.on{background:var(--grad);color:#1a1300;border:0}
+.wlbar{height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+#wlFill{height:100%;width:0;background:var(--ok);transition:width .3s}
+.wlrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:14px;font-weight:650}
+.small{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.4}
+.btn2{margin-top:8px;height:38px;padding:0 14px;border-radius:13px;border:1px solid var(--line2);background:var(--s1);color:var(--mut);font-size:13px}
+.btn2.arm{border-color:var(--bad);color:var(--bad)}
+.box{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:14px;margin-top:12px;font-size:14px}
+.box b{display:block;margin-bottom:5px;font-size:15px}
+.box button.primary{margin-top:10px;height:46px;padding:0 18px;border-radius:15px;border:0;background:var(--grad);color:#1a1300;font-weight:800;font-size:15px;margin-right:6px}
+.box button.sec{margin-top:10px;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px}
+.okc{color:var(--ok)}
+/* Réglages */
+.set label.f{display:block;margin:18px 0 7px;color:var(--mut);font-size:13px;font-weight:650}
+.set select{width:100%;font-size:16px;padding:13px;border-radius:16px;border:1px solid var(--line2);background:var(--s1);color:var(--ink)}
+.set input[type=range]{width:100%;accent-color:var(--acc)}
+.pct{font:850 24px var(--num);color:var(--ok)}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.45}
+.steps li{margin-bottom:6px}
+.box .steps b,.box .small b,.box details b{display:inline;margin:0}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:start;font-size:13px;margin-top:8px}
+/* Fenêtres */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:flex-end;z-index:9}
+.sheet .in{background:rgba(22,26,36,.96);border:1px solid var(--line2);border-bottom:0;width:100%;max-height:92%;overflow-y:auto;border-radius:30px 30px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+.sheet h2{margin:0 0 12px;font:800 24px var(--num);letter-spacing:-.4px}
+#nameIn{width:100%;height:52px;font-size:18px;border-radius:16px;border:1px solid var(--line2);background:rgba(0,0,0,.35);color:var(--ink);padding:0 14px;-webkit-user-select:text;user-select:text}
+#nameIn:focus{outline:none;border-color:var(--acc)}
+.close{margin-top:14px;width:100%;height:52px;border:1px solid var(--line2);border-radius:17px;background:var(--s2);font-size:16px;font-weight:750}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:10;display:flex;align-items:center;justify-content:center;padding:22px}
+#zoom img{max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+@media (min-width:860px){
+  #app{max-width:1100px;margin:0 auto;left:0;right:0}
+  #vSearch:not([hidden]){display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto auto 1fr;column-gap:18px;padding:0 18px}
+  #vSearch .brand,#vSearch .top{grid-column:1/-1}
+  #vSearch #res{grid-column:1;grid-row:3}
+  #vSearch #pad,#vSearch #padMin{grid-column:2;grid-row:3;align-self:start;margin:6px 0 0}
+  #vSearch #padMin{flex-direction:column}
+  .ph1{width:120px;height:167px}.noimg{width:120px;height:167px}
+  .card .ch .nm{font-size:26px}
+  #nav{max-width:560px;margin-left:auto;margin-right:auto;width:100%}
+  .scroll{padding-left:24px;padding-right:24px}
+}
+@media (prefers-reduced-motion:reduce){.spin,#disp .cur{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ RECHERCHE ============ -->
+  <section id="vSearch" class="view">
+    <div class="brand"><span class="lo"><i></i><span>Poké<b>Alex</b></span></span><span class="st2" id="dbState"><span class="dot"></span>Prix du jour</span></div>
+    <div class="top">
+      <button class="sq lang" id="langBtn" aria-label="Langue des cartes"></button>
+      <div id="disp" role="button" aria-label="Numéro tapé"></div>
+      <button class="sq" id="nameBtn" aria-label="Chercher par nom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    </div>
+    <div id="langMenu" hidden><div class="lt">Langue des cartes</div>
+      <button data-lang="fr">🇫🇷 Françaises<span>prix Cardmarket FR · TCGplayer</span></button>
+      <button data-lang="ja">🇯🇵 Japonaises<span>prix Cardmarket JAP · nom FR traduit</span></button>
+      <button data-lang="en">🇬🇧 Anglaises<span>prix Cardmarket EN · TCGplayer</span></button></div>
+    <div id="res" class="scroll"></div>
+    <div id="pad">
+      <button class="grip" id="padHide" aria-label="Replier le clavier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="pre">
+        <button data-k="TG">TG</button><button data-k="GG">GG</button><button data-k="SV">SV</button><button data-k="SWSH">SWSH</button><button data-k="SM">SM</button><button data-k="XY">XY</button><button data-k="RC">RC</button><button data-k="BW">BW</button>
+      </div>
+      <div class="keys">
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="del" data-k="del" aria-label="Effacer">⌫</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="sl" data-k="/">/</button>
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="go" data-k="go">OK</button>
+        <button class="del" data-k="C">C</button><button data-k="0">0</button><button data-k="00">00</button>
+      </div>
+    </div>
+    <div id="padMin" hidden>
+      <button id="openPad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Clavier</button>
+      <button id="openName"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Nom</button>
+    </div>
+  </section>
+
+  <!-- ============ STOCK ============ -->
+  <section id="vStock" class="view" hidden>
+    <div class="bar">
+      <h1>Stock à petit prix</h1>
+      <div class="chips" id="sLang"></div>
+      <div class="sub" id="sSub">AR, SAR, Full Art et Gold françaises les moins chères, vérifiées chaque jour.</div>
+      <div class="chips" id="fMax"></div>
+      <div class="chips" id="fRar"></div>
+      <div class="srow"><input id="fTxt" type="search" placeholder="Filtrer : nom ou série" autocomplete="off"><select id="fSort"><option value="p">Prix ↑</option><option value="pd">Prix ↓</option><option value="n">Nom</option><option value="s">Série</option></select></div>
+      <div id="sInfo" class="small"></div>
+      <label class="tog"><input type="checkbox" id="fWarn"> Afficher aussi les prix douteux <span id="wN"></span></label>
+      <button id="wlBtn" class="wlbtn">Mode liste de souhaits</button>
+      <div id="wlBox" hidden>
+        <div class="wlbar"><div id="wlFill"></div></div>
+        <div class="wlrow"><span id="wlTxt"></span><label class="tog" style="margin:0"><input type="checkbox" id="wlHide"> Masquer les ajoutées</label></div>
+        <div class="small">Touche une carte → fiche Cardmarket → « Ajouter à la liste de souhaits » → reviens et coche ✓. À la fin : Assistant d'achat → « Réduire les envois ».</div>
+        <button id="wlReset" class="btn2">Tout décocher</button>
+      </div>
+    </div>
+    <div id="sList" class="scroll"></div>
+  </section>
+
+  <!-- ============ TENDANCES ============ -->
+  <section id="vTrend" class="view" hidden>
+    <div class="bar">
+      <h1>Cartes qui montent</h1>
+      <div class="sub">Moyenne des 7 derniers jours comparée aux 30 derniers jours, sur toutes les cartes françaises (cartes FR uniquement).</div>
+      <div class="chips" id="tMin"></div>
+      <div class="chips" id="tMode"></div>
+      <div id="tInfo" class="small"></div>
+      <label class="tog"><input type="checkbox" id="tWarn"> Afficher aussi les prix douteux</label>
+    </div>
+    <div id="tList" class="scroll"></div>
+  </section>
+
+  <!-- ============ RÉGLAGES ============ -->
+  <section id="vSet" class="view" hidden>
+    <div class="scroll set">
+      <h1>Réglages</h1>
+      <label class="f" for="sPct">Prix de rachat : <span id="sPv" class="pct"></span> du prix retenu</label>
+      <input type="range" id="sPct" min="20" max="100" step="5">
+      <label class="f" for="sRnd">Arrondir ton max à l'inférieur</label>
+      <select id="sRnd"><option value="0.01">0,01 €</option><option value="0.1">0,10 €</option><option value="0.5">0,50 €</option><option value="1">1 €</option></select>
+      <label class="f" for="sRef">Prix Cardmarket utilisé</label>
+      <select id="sRef">
+        <option value="med">Prix fiable : médiane tendance / 7 j / 30 j (conseillé)</option>
+        <option value="trend">Prix tendance</option>
+        <option value="avg30">Moyenne 30 jours</option>
+        <option value="avg7">Moyenne 7 jours</option>
+        <option value="low">Offre la moins chère</option>
+      </select>
+      <div class="box">
+        <b>Comment le prix est vérifié</b>
+        Pour chaque carte, l'app croise <b style="display:inline">Cardmarket</b>, <b style="display:inline">Pokécardex</b> et <b style="display:inline">TCGplayer</b> (marché US) :
+        <div class="legend">
+          <span class="pill p-elevee" style="margin:0"><i></i>Élevée</span><span>Cardmarket et Pokécardex donnent le même prix.</span>
+          <span class="pill p-bonne" style="margin:0"><i></i>Bonne</span><span>Prix confirmé par une 2ᵉ source, ou corrigé par Pokécardex.</span>
+          <span class="pill p-moyenne" style="margin:0"><i></i>Moyenne</span><span>Une seule source disponible.</span>
+          <span class="pill p-faible" style="margin:0"><i></i>Faible</span><span>Les sources ne sont pas d'accord : l'app retient le prix le plus bas, par prudence. Vérifie avant d'enchérir.</span>
+        </div>
+      </div>
+      <div class="box">
+        <b>Alertes « une carte s'envole »</b>
+        <div id="pushBox"></div>
+      </div>
+      <div class="box">
+        <b>Base des cartes françaises</b>
+        <div id="dbInfo" class="small"></div>
+        <button id="dbRefresh" class="sec">Mettre à jour maintenant</button>
+      </div>
+      <p class="small" style="text-align:center;margin-top:16px">Prix Cardmarket mis à jour chaque jour (TCGdex) · 2ᵉ avis Pokécardex · contrôle TCGplayer · photos vérifiées carte par carte (TCGdex, Limitless, pokemontcg.io)</p>
+    </div>
+  </section>
+
+  <nav id="nav">
+    <button data-t="recherche" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Recherche</button>
+    <button data-t="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Stock</button>
+    <button data-t="tendances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Tendances</button>
+    <button data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
+  </nav>
+</div>
+
+<!-- Recherche par nom -->
+<div id="nameSheet" class="sheet" hidden><div class="in">
+  <h2>Chercher par nom</h2>
+  <input id="nameIn" type="search" placeholder="ex. Dracaufeu, Pikachu, Timmy…" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div id="nameRes" style="margin-top:8px"></div>
+  <button class="close" id="nameClose">Fermer</button>
+</div></div>
+<div id="cartSheet" class="sheet" hidden><div class="in">
+  <h2>Mes achats</h2>
+  <div id="cartList"></div>
+  <div class="btns" style="margin-top:12px"><a href="#" id="cartCopy" class="alt" onclick="return false">Copier la liste</a><a href="#" id="cartClear" class="alt" onclick="return false">Tout effacer</a></div>
+  <button class="close" id="cartClose">Fermer</button>
+</div></div>
+<div id="zoom" hidden></div>
+
+<script>
+{
+/* ================= Outils ================= */
+const LIM='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/';
+const IMGV=1; // version de la table des photos vérifiées
+const LIMJ='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* Langue des cartes : FR / JAP / EN (Cardmarket : 2 = français, 7 = japonais, 1 = anglais) */
+const LANGS={fr:{code:'FR',flag:'🇫🇷',adj:'française',adjs:'françaises',cm:2,ex:['159/086','4/102','TG05/TG30','SV107/SV122','GG44/GG70']},
+  ja:{code:'JAP',flag:'🇯🇵',adj:'japonaise',adjs:'japonaises',cm:7,ex:['201/165','238/172','110/100','001']},
+  en:{code:'EN',flag:'🇬🇧',adj:'anglaise',adjs:'anglaises',cm:1,ex:['199/165','4/102','TG05/TG30','GG44/GG70']}};
+let LANG=LANGS[ls.get('lang','fr')]?ls.get('lang','fr'):'fr';
+const L=()=>LANGS[LANG];
+const lk=k=>LANG==='fr'?k:k+'-'+LANG; // clé de stockage propre à la langue
+const API_=()=>`https://api.tcgdex.net/v2/${LANG}/`;
+/* Noms japonais → noms français (Pokémon), pour comprendre une carte japonaise d'un coup d'œil */
+let JPN=null,JPK=[];
+const JP_EXTRA={'リーリエ':'Lilie','ナンジャモ':'Mashynn','ボスの指令':'Ordres du Boss','博士の研究':'Recherches Professorales','ハイパーボール':'Hyper Ball','ふしぎなアメ':'Super Bonbon'};
+const JP_REG=[['アローラ',"d'Alola"],['ガラル','de Galar'],['ヒスイ','de Hisui'],['パルデア','de Paldea'],['ロケット団の','de la Team Rocket'],['ダーク','Obscur']];
+async function loadJPN(){
+  if(JPN)return JPN;
+  let d=await idbGetK('kv','jpn');
+  if(!d){try{d=await getJSON('jpnames.json',2,15000);idbPutK('kv','jpn',d)}catch(e){return null}}
+  JPN=Object.assign({},d,JP_EXTRA);JPK=Object.keys(JPN).sort((a,b)=>b.length-a.length);return JPN;
+}
+function jpFr(n){
+  if(!JPN||!n||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(n))return '';
+  const k=JPK.find(x=>n.includes(x));if(!k)return '';
+  const i=n.indexOf(k);let pre=n.slice(0,i),post=n.slice(i+k.length).trim().replace(/^([XY])(ex|EX)$/,'$1 $2');
+  let out=JPN[k],reg='';
+  if(pre.endsWith('メガ')){out='Méga-'+out;pre=pre.slice(0,-2)}
+  for(const [j,f] of JP_REG)if(pre.includes(j)){reg+=' '+f;pre=pre.replace(j,'')}
+  if(/^[A-Za-zδ0-9 ]+$/.test(post))out+=' '+post;else if(post)out+=' '+post;
+  return (pre&&!/^[のの\s]*$/.test(pre)?pre+' ':'')+out+reg;
+}
+// Requêtes robustes : délai max 8 s par essai, nouvelles tentatives
+async function getJSON(u,tries=3,ms=8000){let e;for(let i=0;i<tries;i++){try{const r=await fetch(u,{signal:AbortSignal.timeout?AbortSignal.timeout(ms):undefined});if(r.ok)return await r.json();e=new Error(r.status);if(r.status===404)break}catch(x){e=x}await new Promise(s=>setTimeout(s,300*(i+1)))}throw e}
+const eur=v=>v==null||isNaN(v)?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const nn=x=>fold(x).replace(/[^a-z0-9]/g,'');
+function ago(t){const h=Math.round((Date.now()-t)/36e5);return h<1?"il y a moins d'1 h":h<48?'il y a '+h+' h':'il y a '+Math.round(h/24)+' jours'}
+const hasJp=x=>/[\u3040-\u30ff\u4e00-\u9fff]/.test(String(x||''));
+// Comparaison de noms : lettres latines simplifiées, ou texte japonais brut
+const nm=x=>hasJp(x)?String(x).replace(/[\s・]/g,''):nn(x);
+function nkey(x){const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^([A-Z]*)(\d+)([A-Z]*)$/);return m?m[1]+(+m[2])+m[3]:String(x).toUpperCase()}
+
+/* ================= Réglages ================= */
+let cfg=Object.assign({ref:'med',pct:60,rnd:0.1},ls.get('cfg',{}));
+function bid(v){const r=+cfg.rnd||0.01;return Math.max(0,Math.floor(v*cfg.pct/100/r+1e-9)*r)}
+
+/* ================= Base des cartes ================= */
+let DB=null,byId=new Map(),byKey=new Map(),dbLoading=null,dbLang=null;
+const MEM={}; // bases déjà chargées (bascule de langue instantanée)
+function prepDB(d){
+  DB=d;byId=new Map();byKey=new Map();MEM[d.lang||'fr']=d;
+  for(const c of d.cards){
+    const sid=c[0].slice(0,c[0].length-c[1].length-1);
+    const o={id:c[0],no:c[1],n:c[2],img:c[3],hp:c[4],il:c[5],sid};
+    if(d.lang==='ja')o.fr=jpFr(o.n);
+    byId.set(o.id,o);
+    const k=nkey(o.no);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(o);
+  }
+}
+// Stockage sur le téléphone : base des cartes + fiches déjà consultées (utile si le réseau est faible)
+let idbP=null;
+function idb(){return idbP||(idbP=new Promise(ok=>{try{const q=indexedDB.open('pokeprix',2);q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv');if(!db.objectStoreNames.contains('cards'))db.createObjectStore('cards')};q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}}))}
+async function idbGetK(st,k){const db=await idb();if(!db)return null;return new Promise(r=>{try{const t=db.transaction(st).objectStore(st).get(k);t.onsuccess=()=>r(t.result||null);t.onerror=()=>r(null)}catch(e){r(null)}})}
+async function idbPutK(st,k,v){const db=await idb();if(!db)return;try{db.transaction(st,'readwrite').objectStore(st).put(v,k)}catch(e){}}
+const idbGet=()=>idbGetK('kv',lk('db')),idbSet=v=>idbPutK('kv',lk('db'),v);
+const CC=new Map(),FRESH=6*36e5;
+async function fetchCard(id,lang){
+  lang=lang||LANG;const key=lang==='fr'?id:lang+':'+id;
+  const m=CC.get(key);if(m&&!m.stale&&Date.now()-m.t<FRESH)return m;
+  const c=m||await idbGetK('cards',key);
+  if(c&&!c.stale&&Date.now()-c.t<FRESH){CC.set(key,c);return c}
+  try{const d=await getJSON(`https://api.tcgdex.net/v2/${lang}/cards/`+encodeURIComponent(id),3,7000);const v={t:Date.now(),d};CC.set(key,v);idbPutK('cards',key,v);return v}
+  catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return null}
+}
+const cached=id=>CC.get(LANG==='fr'?id:LANG+':'+id);
+async function fallbackDB(){
+  const [cards,sets]=await Promise.all([getJSON(API_()+'cards',3,25000),getJSON(API_()+'sets',3,15000)]);
+  const S={};for(const s of sets)S[s.id]={n:s.name,of:s.cardCount?.official||0,tot:s.cardCount?.total||0,ab:'',se:'',rel:0};
+  return {updated:Date.now(),lang:LANG,partial:true,cards:cards.filter(c=>!/^(A\d|P-A|B\d)/.test(c.id)).map(c=>[c.id,c.localId,c.name,c.image||0,0,'']),sets:S,dupes:{},extra:{}};
+}
+function loadDB(force){
+  if(dbLoading&&dbLang===LANG)return dbLoading;
+  const lang=LANG;dbLang=lang;
+  const p=(async()=>{
+    if(lang==='ja')await loadJPN();else await loadImgMap();
+    if(!force&&MEM[lang]&&DB!==MEM[lang])prepDB(MEM[lang]);
+    if(!force&&!DB){const c=await idbGet();if(c&&lang===LANG){c.lang=c.lang||lang;prepDB(c)}}
+    if(DB&&(DB.lang||'fr')===lang&&!DB.partial&&!force&&Date.now()-DB.got<12*36e5)return DB;
+    let d=null;
+    try{
+      d=await getJSON('data/index'+(lang==='fr'?'':'-'+lang)+'.json?d='+dayKey(),2,25000);
+      if(d.pending)d=DB&&(DB.lang||'fr')===lang?null:await fallbackDB();
+    }catch(e){if(!DB||(DB.lang||'fr')!==lang)d=await fallbackDB()}
+    if(d&&lang===LANG){d.lang=lang;d.got=Date.now();prepDB(d);idbSet(d)}
+    stateUI();
+    return DB;
+  })().finally(()=>{if(dbLoading===p)dbLoading=null});
+  dbLoading=p;
+  return p;
+}
+function stateUI(){const el=$('#dbState');if(!el||!DB)return;el.innerHTML=`<span class="dot"></span>${DB.cards.length.toLocaleString('fr-FR')} cartes · prix ${ago(DB.updated)}`}
+// Change chaque jour : force la lecture des données de la nuit
+function dayKey(){const d=new Date();return d.getUTCFullYear()+''+(d.getUTCMonth()+1)+d.getUTCDate()}
+/* Bascule de langue */
+function setLang(l,quiet){
+  if(!LANGS[l]||l===LANG)return;
+  LANG=l;ls.set('lang',l);
+  DB=null;byId=new Map();byKey=new Map();dbLoading=null;CS.clear();RES=null;
+  if(MEM[l])prepDB(MEM[l]);
+  lastSet=ls.get(lk('lastSet'),null);hist=ls.get(lk('hist'),[]);
+  stock=null;document.body.dataset.lang=l;langUI();
+  if(!quiet){input='';fresh=false;show();idle()}
+  loadDB().then(()=>{if(tab==='reglages')dbInfo()}).catch(()=>{});
+  if(tab==='stock'){sChips();loadStock()}
+}
+function langUI(){
+  $('#langBtn').innerHTML=`<span class="fl">${L().flag}</span><span>${L().code}</span>`;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
+}
+const setOf=sid=>DB?.sets?.[sid]||{n:'',of:0,tot:0,ab:'',se:'',rel:0};
+const isPromo=sid=>sid==='svp'||sid==='mep'||/-P$/.test(sid);
+// Nom de série affiché : pour le japonais, le code imprimé sur la carte (SV2a…) d'abord
+const setLabel=(sid,name)=>{const n=name||setOf(sid).n;return LANG==='ja'?sid+(n?' · '+n:''):n};
+const REPRINTS={'cel25cc':'Réédition 25 ans','30th-c':'Réédition 30 ans'};
+function printed(no,sid){
+  const s=setOf(sid);if(!s.of||/promo/i.test(s.n)||isPromo(sid)||REPRINTS[sid])return esc(no);
+  const m=String(no).match(/^([A-Z]+)(\d+)$/i);
+  if(m)return esc(no)+'/'+esc(m[1])+String(s.of).padStart(m[2].length,'0');
+  return /^\d+$/.test(no)?esc(no)+'/'+String(s.of).padStart(3,'0'):esc(no);
+}
+
+/* ================= Photos ================= */
+/* Photos : uniquement des sources vérifiées carte par carte.
+   1) photo TCGdex de la carte ; 2) photo vérifiée (nom + numéro contrôlés) de la table imgmap.json ;
+   japonais : TCGdex puis Limitless (code de série contrôlé). Jamais de photo « devinée ». */
+let IMGMAP=null;
+async function loadImgMap(){
+  if(IMGMAP)return IMGMAP;
+  const c=await idbGetK('kv','imgmap');
+  if(c&&c.v===IMGV){IMGMAP=c.m;return IMGMAP}
+  try{const m=await getJSON('imgmap.json?v='+IMGV,2,20000);IMGMAP=m;idbPutK('kv','imgmap',{v:IMGV,m})}catch(e){if(c)IMGMAP=c.m}
+  return IMGMAP;
+}
+function mapUrl(code,big){
+  if(code[0]==='=')code=code.slice(1);
+  if(code[0]==='@')return `https://assets.tcgdex.net/fr/${code.slice(1)}/${big?'high':'low'}.webp`;
+  if(code[0]==='!')return LIM+code.slice(1)+(big?'_LG.png':'_SM.png');
+  if(code[0]==='~')return `https://images.scrydex.com/pokemon/${code.slice(1)}/${big?'large':'small'}`;
+  return `https://images.pokemontcg.io/${code}${big?'_hires':''}.png`;
+}
+const isProxyImg=(id,img)=>!img&&IMGMAP?.[id]?.[0]==='=';
+function photos(o,big){
+  const u=[],lg=o.lang||LANG;
+  if(o.image)u.push(o.image+(big?'/high.webp':'/low.webp'));
+  if(lg==='ja'){
+    const n=/^\d+$/.test(o.no)?String(+o.no):String(o.no);
+    for(const sz of big?['LG','SM']:['SM'])u.push(`${LIMJ}${o.sid}/${o.sid}_${n}_R_JP_${sz}.png`);
+  }else if(IMGMAP?.[o.id]){u.push(mapUrl(IMGMAP[o.id],big));if(big)u.push(mapUrl(IMGMAP[o.id],false))}
+  return [...new Set(u)];
+}
+const zoomData=new Map();
+function imgTag(o,cls){
+  zoomData.set(o.id,o);
+  const ph=photos(o);
+  return `<img class="${cls||''}" src="${esc(ph[0])}" data-f="${esc(ph.slice(1).join('|'))}" data-z="${esc(o.id)}" alt="" loading="lazy" onerror="nx(this)">`;
+}
+window.nx=im=>{const r=(im.dataset.f||'').split('|').filter(Boolean);
+  if(r.length){im.src=r.shift();im.dataset.f=r.join('|')}
+  else{const d=document.createElement('div');d.className=im.className.includes('ph1')?'noimg':'noimg';d.textContent='Pas de photo';im.replaceWith(d)}};
+document.addEventListener('click',e=>{
+  const im=e.target.closest('img[data-z]');if(!im||!zoomData.has(im.dataset.z)||im.closest('#nameRes')||im.closest('.pick'))return;
+  e.preventDefault();e.stopPropagation();
+  const ph=photos(zoomData.get(im.dataset.z),true);
+  $('#zoom').innerHTML=`<img src="${esc(ph[0]||im.src)}" data-f="${esc(ph.slice(1).join('|'))}" alt="" onerror="this.dataset.f?nx(this):this.remove()">`;
+  $('#zoom').hidden=false;
+},true);
+$('#zoom').addEventListener('click',()=>{$('#zoom').hidden=true;$('#zoom').innerHTML=''});
+
+/* ================= Prix : versions ================= */
+const cmLink=(pid,name)=>pid?`https://www.cardmarket.com/fr/Pokemon/Products?idProduct=${encodeURIComponent(pid)}&language=${L().cm}`:'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString='+encodeURIComponent(name);
+const FOIL={pokeball:'Poké Ball',masterball:'Master Ball',energy:'Énergie',cosmos:'Cosmos'};
+const TYPE={normal:'Normale',holo:'Holo',reverse:'Reverse'};
+const FX=0.9;
+const TPLAB={'normal':'Normale','holofoil':'Holo','reverse-holofoil':'Reverse','reverseHolofoil':'Reverse','1st-edition-holofoil':'Holo 1re Édition','1stEditionHolofoil':'Holo 1re Édition','1st-edition-normal':'Normale 1re Édition','1stEditionNormal':'Normale 1re Édition','unlimited-holofoil':'Holo illimitée','unlimitedHolofoil':'Holo illimitée'};
+function refPrice(p,s){
+  if(!p)return null;
+  const g=k=>{const v=p[k+s];return v!=null&&v>0?v:null};
+  if(cfg.ref==='med'){const v=[g('trend'),g('avg7'),g('avg30')].filter(x=>x!=null).sort((a,b)=>a-b);if(v.length)return v.length===3?v[1]:v.reduce((a,b)=>a+b)/v.length}
+  for(const k of [cfg.ref,'trend','avg30','avg7','avg','low']){const v=g(k);if(v!=null)return v}
+  return null;
+}
+function usd(tp,type,first){
+  if(!tp)return null;
+  const keys=type==='reverse'?['reverse-holofoil','reverseHolofoil']:first?['1st-edition-holofoil','1stEditionHolofoil','1st-edition','holofoil']:type==='holo'?['holofoil','unlimited-holofoil','normal']:['normal','holofoil'];
+  for(const k of keys){const x=tp[k];if(x&&(x.marketPrice||x.midPrice))return x.marketPrice||x.midPrice}
+  return null;
+}
+function variantsOf(c){
+  const top=c.pricing?.cardmarket||null,ttp=c.pricing?.tcgplayer||null;
+  const vd=c.variants_detailed||[],out=[],others=[];
+  if(vd.length){
+    const basePids=new Set(vd.filter(v=>String(v.type).toLowerCase()!=='reverse').map(v=>v.pricing?.cardmarket?.idProduct||v.thirdParty?.cardmarket).filter(Boolean));
+    if(top?.idProduct)basePids.add(top.idProduct);
+    for(const v of vd){
+      const type=String(v.type||'').toLowerCase();
+      const stamp=(v.stamp||[]).map(s=>s==='30th-anniversary'?'logo 30 ans':s);
+      const first=stamp.some(s=>/1re|1st|first/i.test(s));
+      const parts=[TYPE[type]||v.type];
+      if(v.subtype)parts.push(v.subtype);
+      if(stamp.length)parts.push(stamp.join(', '));
+      if(v.size&&v.size!=='Standard')parts.push(v.size);
+      if(v.foil)parts.push(FOIL[v.foil]||v.foil);
+      const special=(stamp.length&&!first)||!!v.foil||(v.size&&v.size!=='Standard');
+      let p=v.pricing?.cardmarket||null;
+      const ownPid=v.thirdParty?.cardmarket||p?.idProduct||null;
+      if(!p&&top&&!special&&(!ownPid||ownPid===top.idProduct||vd.length===1||first))p=top;
+      const pid=p?.idProduct||ownPid||null;
+      let sfx=type==='reverse'&&pid&&basePids.has(pid)?'-holo':'';
+      // Reverse vendue comme fiche à part (cartes japonaises Poké Ball / Master Ball…) : prix dans les champs « -holo »
+      if(type==='reverse'&&!sfx&&p&&!refPrice(p,'')&&refPrice(p,'-holo'))sfx='-holo';
+      if(special&&!refPrice(p,sfx)){others.push(parts.join(' · '));continue}
+      const plain=!stamp.length&&!v.foil&&(!v.size||v.size==='Standard');
+      const tp=v.pricing?.tcgplayer||(plain||first?ttp:null);
+      out.push({lab:parts.join(' · '),type,first,special,p,sfx,pid,us:usd(tp,type,first)});
+    }
+  }else if(top){
+    const holoOnly=c.variants&&c.variants.holo&&!c.variants.normal;
+    out.push({lab:holoOnly?'Holo':'Normale',type:holoOnly?'holo':'normal',p:top,sfx:'',pid:top.idProduct,us:usd(ttp,holoOnly?'holo':'normal')});
+    if(c.variants?.reverse)out.push({lab:'Reverse',type:'reverse',p:top,sfx:'-holo',pid:top.idProduct,us:usd(ttp,'reverse')});
+  }
+  out.forEach(o=>{o.cm=refPrice(o.p,o.sfx);o.avg=o.p?.['avg'+o.sfx]||null});
+  const x2=DB?.extra?.[c.id];
+  if(!out.some(o=>o.cm)&&x2){
+    out.length=0;
+    out.push({lab:'Normale / Holo',type:'normal',p:x2,sfx:'',pid:top?.idProduct||null,src2:true,us:usd(ttp,'holo')});
+    if(x2['trend-holo']||x2['avg30-holo'])out.push({lab:'Reverse',type:'reverse',p:x2,sfx:'-holo',pid:top?.idProduct||null,src2:true,us:usd(ttp,'reverse')});
+    out.forEach(o=>{o.cm=refPrice(o.p,o.sfx);o.avg=o.p?.['avg'+o.sfx]||null});
+  }
+  if(!out.some(o=>o.cm)&&ttp){
+    const est=[];
+    for(const [k,x] of Object.entries(ttp)){const v=x&&typeof x==='object'?(x.marketPrice||x.midPrice||x.lowPrice):null;if(v>0)est.push({lab:TPLAB[k]||k,type:/reverse/i.test(k)?'reverse':'normal',est:v*FX,us:v,pid:top?.idProduct||null})}
+    if(est.length||!out.length){out.length=0;out.push(...est)}
+  }
+  // Versions que Cardmarket ne distingue pas : on les regroupe
+  const grp={};
+  out.forEach(o=>{if(o.cm&&o.pid)(grp[o.pid+o.sfx]=grp[o.pid+o.sfx]||[]).push(o)});
+  for(const g of Object.values(grp))if(g.length>1){const names=g.map(o=>o.lab);g.forEach((o,i)=>{o.shared=names;if(i>0)o.hide=true})}
+  const vs=out.filter(o=>!o.hide);
+  // Version « de base » : celle que Pokécardex cote (normale/holo standard, pas reverse ni 1re Édition)
+  const nonRev=vs.filter(o=>o.type!=='reverse'&&o.est==null);
+  const base=nonRev.find(o=>!o.first&&!o.special)||(nonRev.length===1?nonRev[0]:null);
+  if(base)base.base=true;
+  vs.others=others;
+  return vs;
+}
+
+/* ================= Prix : décision et fiabilité ================= */
+const CONF={elevee:'Fiabilité élevée',bonne:'Fiabilité bonne',moyenne:'Fiabilité moyenne',faible:'Fiabilité faible'};
+function tpCheck(price,us){if(!us||!price)return null;const e=us*FX;return !((price<e/3&&e-price>0.5)||(price>e*3&&price-e>0.5))}
+function decide(v,st){
+  if(!v)return null;
+  if(v.est!=null)return{price:v.est,conf:'faible',why:"Aucune vente sur Cardmarket : estimation d'après le prix américain TCGplayer. À prendre avec prudence."};
+  const pc=v.base?st.pcx:null;
+  if(!v.cm){
+    if(pc?.ok)return{price:pc.price,conf:'moyenne',why:"Pas de prix dans la base Cardmarket : prix moyen relevé par Pokécardex."};
+    return null;
+  }
+  const tp=tpCheck(v.cm,v.us);
+  if(pc?.ok){
+    const ref=v.avg||v.cm,p=pc.price;
+    const agree=Math.abs(p-ref)<=Math.max(0.10,0.15*Math.max(p,ref));
+    if(agree&&!st.dupe)return{price:v.cm,conf:tp===false?'bonne':'elevee',why:'Cardmarket et Pokécardex donnent le même prix'+(tp?', cohérent avec TCGplayer.':'.')};
+    if(st.dupe||tp===false){
+      const tp2=tpCheck(p,v.us);
+      return{price:p,conf:tp2===false?'moyenne':'bonne',fixed:true,why:"Prix corrigé par Pokécardex : la base principale donnait le prix d'une autre version de cette carte."};
+    }
+    return{price:Math.min(p,v.cm),conf:'faible',why:"Cardmarket et Pokécardex ne donnent pas le même prix : l'app retient le plus bas par prudence. Vérifie la fiche avant d'enchérir."};
+  }
+  if(st.dupe)return{price:v.cm,conf:'faible',why:"La fiche Cardmarket de cette carte est aussi utilisée pour une autre carte : prix peut-être faux."+(pc===undefined&&v.base?' Vérification Pokécardex en cours…':'')};
+  if(tp===false)return{price:v.cm,conf:'faible',why:"Gros écart avec le prix américain TCGplayer : peut-être le prix d'une autre version."};
+  if(v.src2)return{price:v.cm,conf:tp?'bonne':'moyenne',why:'Prix Cardmarket obtenu par une 2ᵉ source (pokemontcg.io).'};
+  if(tp)return{price:v.cm,conf:'bonne',why:'Prix Cardmarket cohérent avec TCGplayer.'+(v.base&&pc===undefined?' Vérification Pokécardex en cours…':'')};
+  if(LANG!=='fr'){
+    // Pas de 2e source pour les cartes japonaises : on juge la stabilité du prix sur Cardmarket
+    const xs=[v.p?.['trend'+v.sfx],v.p?.['avg7'+v.sfx],v.p?.['avg30'+v.sfx]].filter(x=>x>0);
+    const k=xs.length>1?Math.max(...xs)/Math.min(...xs):9;
+    const jp=LANG==='ja'?' (fiche japonaise ; TCGplayer ne cote pas les cartes japonaises)':'';
+    if(xs.length===3&&k<=1.35)return{price:v.cm,conf:'bonne',why:'Prix Cardmarket stable : tendance et moyennes 7 et 30 jours concordent'+jp+'.'};
+    if(k>2.5)return{price:Math.min(...xs),conf:'faible',why:'Prix Cardmarket instable (gros écarts entre tendance et moyennes) : l\'app retient le plus bas. Vérifie les offres.'};
+    return{price:v.cm,conf:'moyenne',why:'Une seule source (Cardmarket)'+jp+'.'};
+  }
+  return{price:v.cm,conf:'moyenne',why:'Une seule source disponible (Cardmarket).'+(v.base&&pc===undefined?' Vérification Pokécardex en cours…':'')};
+}
+
+/* ================= Fiche carte (état + rendu) ================= */
+const CS=new Map(); // id → {c, vs, sel, pcx, dupe, extra, hint}
+function makeState(c,extra,hint){
+  const vs=variantsOf(c);
+  let sel=0;
+  if(hint&&vs.length>1){
+    const lab=v=>(v.shared?v.shared.join(' '):v.lab).toLowerCase();
+    const m=vs.findIndex(v=>hint.first?/1re|1st/.test(lab(v)):hint.reverse?/reverse/.test(lab(v)):hint.stamp?lab(v).includes(String(hint.stamp).toLowerCase().split(' ')[0]):false);
+    if(m>=0)sel=m;
+  }
+  if(!vs[sel]?.cm&&vs[sel]?.est==null){const i=vs.findIndex(v=>v.cm||v.est!=null);if(i>=0)sel=i}
+  const st={c,vs,sel,pcx:LANG==='fr'&&PCX?undefined:null,dupe:!!DB?.dupes?.[c.id],extra,hint,seenIdx:hint?sel:-1};
+  CS.set(c.id,st);return st;
+}
+function cardHTML(st){
+  const c=st.c,sid=c.set?.id||'',v=st.vs[st.sel];
+  const d=decide(v,st);
+  const dupeNames=st.dupe?DB.dupes[c.id].map(id=>{const x=byId.get(id);return x?`${x.n} (${setOf(x.sid).n} ${x.no})`:id}).slice(0,3).join(', '):'';
+  const tags=[c.rarity&&!/^(Sans Rareté|None)$/.test(c.rarity)?`<span class="tg">${esc(c.rarity)}</span>`:'',st.extra?`<span class="tg re">${esc(st.extra)}</span>`:''].join('');
+  const vers=st.vs.length>1?`<div class="vers">${st.vs.map((x,i)=>{const dx=decide(x,st);return `<button data-v="${i}" class="${i===st.sel?'on':''}">${esc(x.shared?x.shared.join(' / '):x.lab)}${i===st.seenIdx?' ◉':''}<b>${dx?eur(dx.price):'—'}</b></button>`}).join('')}</div>`:'';
+  const panel=d?`<div class="dec c-${d.conf==='faible'?'faible':d.conf==='moyenne'?'moyenne':'ok'}">
+      <div class="nums"><div><div class="k">TON MAX · ${cfg.pct} %${LANG!=='fr'?` · <span class="lg">${L().flag} ${L().code}</span>`:''}</div>
+      <div class="bid">${eur(bid(d.price))}</div></div>
+      <div class="r"><div class="k">PRIX MARCHÉ</div><span class="px">${eur(d.price)}</span></div></div>
+      <span class="pill p-${d.conf}"><i></i>${CONF[d.conf]}</span>
+      <div class="why">${esc(d.why)}</div>
+      <div class="shop"><label for="sh-${esc(c.id)}">Prix en boutique</label><input id="sh-${esc(c.id)}" class="shopIn" data-id="${esc(c.id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="ex. 4,50" value="${st.shop!=null?String(st.shop).replace('.',','):''}"><span class="eu">€</span></div>
+      <div class="shopV" id="sv-${esc(c.id)}">${shopVerdict(st.shop,d)}</div>
+    </div>`:`<div class="dec c-aucun"><div class="k">AUCUN PRIX</div><div class="why">${st.vs.length?'Pas encore de vente enregistrée pour cette version.':'Aucune vente enregistrée, ni sur Cardmarket ni sur TCGplayer.'}${v?.base&&st.pcx===undefined?' Vérification Pokécardex en cours…':''}</div></div>`;
+  // Détails des sources
+  let src='';
+  if(v){
+    const pc=v.base?st.pcx:null;
+    const rows=[];
+    if(v.p)rows.push(['Cardmarket — tendance',eur(v.p['trend'+v.sfx])],['Cardmarket — moyenne 7 j / 30 j',`${eur(v.p['avg7'+v.sfx])} / ${eur(v.p['avg30'+v.sfx])}`],['Cardmarket — offre la moins chère',eur(v.p['low'+v.sfx])]);
+    if(v.base&&LANG==='fr')rows.push(['Pokécardex — prix moyen',pc===undefined?'<span class="spin sm"></span>':pc?.ok?eur(pc.price):'<span class="mu">indisponible</span>']);
+    rows.push(['TCGplayer (US, converti)',v.us?`${eur(v.us*FX)} <span class="mu">(${v.us.toFixed(2).replace('.',',')} $)</span>`:`<span class="mu">${LANG==='ja'?'ne cote pas le japonais':'indisponible'}</span>`]);
+    src=`<div class="src">${rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('')}</div>`;
+  }
+  const notes=[
+    st.dupe?`⚠ Fiche Cardmarket partagée avec : ${esc(dupeNames)}.`:'',
+    v?.shared?`Cardmarket ne sépare pas « ${esc(v.shared.join(' » et « '))} » : un seul prix. Sur Cardmarket, filtre la version dans les offres.`:'',
+    st.vs.others?.length?`Autres versions sans prix séparé : ${esc(st.vs.others.join(' ; '))}.`:''
+  ].filter(Boolean).map(t=>`<div class="note">${t}</div>`).join('');
+  const pcUrl=v?.base&&st.pcx?.url;
+  return `<div class="card" id="card-${esc(c.id)}" data-id="${esc(c.id)}">
+    <div class="ch">${imgTag({id:c.id,no:c.localId,sid,image:c.image},'ph1')}<div class="b">
+      <div class="nm">${esc(c.name)}</div>${frName(c.name)}
+      <div class="st">${esc(setLabel(sid,c.set?.name))} · ${printed(c.localId,sid)}</div>
+      <div class="tags">${tags}${isProxyImg(c.id,c.image)?'<span class="tg">📷 photo : même illustration, autre édition</span>':''}</div>
+    </div></div>
+    ${panel}${vers}
+    ${st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
+    <details class="det"><summary>Détail des prix et des sources</summary>${src}${notes}</details>
+    <div class="btns"><a href="${esc(cmLink(v?.pid,c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
+  </div>`;
+}
+const frName=n=>{const f=LANG==='ja'?jpFr(n):'';return f?`<div class="fr">≈ ${esc(f)}</div>`:''};
+function rerender(id){const st=CS.get(id),el=document.getElementById('card-'+id);
+  if(st&&el&&el.contains(document.activeElement)&&document.activeElement.classList.contains('shopIn')){st.pending=true;return}
+  if(st&&el){st.pending=false;const open=el.querySelector('details')?.open;el.outerHTML=cardHTML(st);if(open)document.getElementById('card-'+id).querySelector('details').open=true}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.vers button');if(!b)return;
+  const id=b.closest('.card').dataset.id,st=CS.get(id);if(!st)return;
+  st.sel=+b.dataset.v;rerender(id);
+});
+
+/* ---------- Prix boutique : verdict + mes achats du jour ---------- */
+function shopVerdict(shop,d){
+  if(shop==null||!d)return '';
+  const b=bid(d.price),diff=d.price-shop,low=d.conf==='faible'?' <span class="sub">(prix du marché peu fiable : vérifie)</span>':'';
+  const add=`<button class="addBuy" data-buy="1">＋ Ajouter à mes achats</button>`;
+  if(shop<=b)return `<div class="v ok">✅ Bon achat : sous ton max. Marge ≈ ${eur(diff)} à la revente.${low}</div>${add}`;
+  if(shop<=d.price)return `<div class="v mid">🟡 Marge faible : seulement ${eur(diff)} sous le prix du marché.${low}</div>${add}`;
+  return `<div class="v ko">❌ Trop cher : ${eur(-diff)} au-dessus du prix du marché.${low}</div>${add}`;
+}
+const parseEur=x=>{const v=parseFloat(String(x).replace(/\s/g,'').replace(',','.'));return isNaN(v)?null:Math.round(v*100)/100};
+document.addEventListener('input',e=>{
+  const i=e.target.closest('.shopIn');if(!i)return;
+  const st=CS.get(i.dataset.id);if(!st)return;
+  st.shop=parseEur(i.value);
+  const el=document.getElementById('sv-'+i.dataset.id);if(el)el.innerHTML=shopVerdict(st.shop,decide(st.vs[st.sel],st));
+});
+document.addEventListener('focusout',e=>{const i=e.target.closest&&e.target.closest('.shopIn');if(!i)return;const st=CS.get(i.dataset.id);if(st?.pending)setTimeout(()=>rerender(i.dataset.id),50)});
+document.addEventListener('keydown',e=>{if(e.target.classList?.contains('shopIn')&&e.key==='Enter')e.target.blur()});
+let buys=ls.get('achats',[]);
+function cartBar(){
+  if(!buys.length)return '';
+  const paid=buys.reduce((a,b)=>a+(b.shop||0),0),val=buys.reduce((a,b)=>a+(b.price||0),0);
+  return `<button class="cart" id="cartBtn">🛒 Mes achats : <b>${buys.length}</b> carte${buys.length>1?'s':''} · payé <b>${eur(paid)}</b> · valeur <b>${eur(val)}</b> ›</button>`;
+}
+function refreshCart(){const el=document.getElementById('cartBtn');const h=cartBar();if(el){if(h)el.outerHTML=h;else el.remove()}else if(h&&$('#res'))$('#res').insertAdjacentHTML('afterbegin',h)}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-buy]');
+  if(a){const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st||st.shop==null)return;
+    const v=st.vs[st.sel],d=decide(v,st);
+    buys.push({id:st.c.id,n:st.c.name+(LANG==='ja'&&jpFr(st.c.name)?' ('+jpFr(st.c.name)+')':''),s:(LANG!=='fr'?L().code+' · ':'')+setLabel(st.c.set?.id||'',st.c.set?.name||''),no:printed(st.c.localId,st.c.set?.id).replace(/<[^>]+>/g,''),lab:st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'',shop:st.shop,price:d?.price||null,t:Date.now()});
+    ls.set('achats',buys);a.textContent='✓ Ajoutée à mes achats';a.disabled=true;refreshCart();return}
+  if(e.target.closest('#cartBtn'))openCart();
+});
+function openCart(){
+  const paid=buys.reduce((a,b)=>a+(b.shop||0),0),val=buys.reduce((a,b)=>a+(b.price||0),0);
+  $('#cartList').innerHTML=buys.length?`<div class="tot"><span>Payé</span><b>${eur(paid)}</b><span>Valeur marché</span><b>${eur(val)}</b><span>Marge estimée</span><b class="${val-paid>=0?'okc':'koc'}">${eur(val-paid)}</b></div>`+
+    buys.map((b,i)=>`<div class="it"><div class="b"><div class="nm">${esc(b.n)}${b.lab?' · '+esc(b.lab):''}</div><div class="st">${esc(b.s)} · ${esc(b.no)}</div></div><div class="p"><b>${eur(b.shop)}</b><span class="sub">marché ${eur(b.price)}</span></div><button class="del" data-del="${i}" aria-label="Retirer">✕</button></div>`).join(''):'<div class="small">Aucun achat pour l\'instant. Saisis le prix en boutique sous une carte puis « Ajouter à mes achats ».</div>';
+  $('#cartSheet').hidden=false;
+}
+$('#cartList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;buys.splice(+d.dataset.del,1);ls.set('achats',buys);openCart();refreshCart()});
+$('#cartClose').addEventListener('click',()=>{$('#cartSheet').hidden=true});
+let cartArm=0;
+$('#cartClear').addEventListener('click',e=>{const b=e.currentTarget;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer : tout effacer ?';clearTimeout(cartArm);cartArm=setTimeout(()=>{b.classList.remove('arm');b.textContent='Tout effacer'},3000);return}
+  buys=[];ls.set('achats',buys);b.classList.remove('arm');b.textContent='Tout effacer';openCart();refreshCart()});
+$('#cartCopy').addEventListener('click',async e=>{
+  const paid=buys.reduce((a,b)=>a+(b.shop||0),0),val=buys.reduce((a,b)=>a+(b.price||0),0);
+  const t=buys.map(b=>`${b.n}${b.lab?' ('+b.lab+')':''} – ${b.s} ${b.no} : payé ${eur(b.shop)}, marché ${eur(b.price)}`).join('\n')+`\nTotal payé ${eur(paid)} · valeur ${eur(val)} · marge ${eur(val-paid)}`;
+  try{await navigator.clipboard.writeText(t);e.target.textContent='Copié ✓'}catch(x){e.target.textContent='Copie impossible'}});
+
+/* 2e avis Pokécardex, pour chaque carte affichée (3 à la fois) */
+const PCX=false; // 2e avis Pokécardex : nécessite un serveur (désactivé sur l'hébergement gratuit)
+async function fillPcx(ids){
+  if(!PCX){for(const id of ids){const st=CS.get(id);if(st&&st.pcx!==null){st.pcx=null;rerender(id)}}return}
+  if(LANG!=='fr'){for(const id of ids){const st=CS.get(id);if(st&&st.pcx!==null){st.pcx=null;rerender(id)}}return}
+  const queue=ids.filter(id=>{const st=CS.get(id);return st&&st.vs.some(v=>v.base)});
+  for(const id of ids)if(!queue.includes(id)){const st=CS.get(id);if(st){st.pcx=null;rerender(id)}}
+  async function one(id){
+    const st=CS.get(id),c=st.c,sid=c.set?.id,S=setOf(sid),ab=(S.ab||'').split(':')[0];
+    if(!ab){st.pcx=null;rerender(id);return}
+    // Dénominateur tel qu'imprimé (086, TG30, GG70…) ; pas de dénominateur pour les rééditions et promos
+    const m=String(c.localId).match(/^([A-Z]*)\d+$/i);
+    const den=REPRINTS[sid]||/promo/i.test(S.n)||!S.of?'':(m&&m[1]?m[1]:'')+S.of;
+    try{
+      const r=await getJSON(`api/pcx?ab=${encodeURIComponent(ab)}&no=${encodeURIComponent(REPRINTS[sid]?'':c.localId)}&den=${encodeURIComponent(den)}&n=${encodeURIComponent(c.name)}`,2,12000);
+      const same=r.found&&r.name&&(nn(r.name)===nn(c.name)||nn(r.name).includes(nn(c.name))||nn(c.name).includes(nn(r.name)));
+      st.pcx=same&&r.price>0?{ok:true,price:r.price,url:r.url}:null;
+    }catch(e){st.pcx=null}
+    rerender(id);
+  }
+  const q=[...queue];await Promise.all(Array.from({length:3},async()=>{while(q.length)await one(q.shift())}));
+}
+
+/* ================= Moteur de recherche ================= */
+const PROMO_CODES={SVP:'svp',MEP:'mep'};
+function parse(q){
+  q=q.toUpperCase().replace(/\s+/g,'');
+  if(/^\d{6}$/.test(q))q=q.slice(0,3)+'/'+q.slice(3);
+  const m=q.match(/^([A-Z]*\d+[A-Z]*)\/([A-Z]*)(\d+)$/);
+  if(m)return{kind:'num',a:m[1],bp:m[2],b:+m[3],label:q};
+  const p=q.match(/^([A-Z]*)(\d+)$/);
+  if(p)return{kind:'promo',pre:p[1],n:p[2],label:q};
+  return null;
+}
+function find(qp){
+  if(qp.kind==='num'){
+    const cand=byKey.get(nkey(qp.a))||[];
+    let hits=cand.filter(o=>setOf(o.sid).of===qp.b);
+    if(!hits.length)hits=cand.filter(o=>setOf(o.sid).tot===qp.b);
+    if(!hits.length&&qp.bp)hits=cand.filter(o=>String(o.no).toUpperCase().startsWith(qp.bp));
+    return hits;
+  }
+  if(!qp.pre){const k=nkey(qp.n);return (byKey.get(k)||[]).filter(o=>isPromo(o.sid))}
+  if(PROMO_CODES[qp.pre]){const sid=PROMO_CODES[qp.pre];return (byKey.get(nkey(qp.n))||[]).filter(o=>o.sid===sid)}
+  return byKey.get(nkey(qp.pre+qp.n))||[];
+}
+function reprintsOf(o){
+  if(LANG!=='fr'||(!o.hp&&!o.il))return [];
+  const out=[];for(const c of DB.cards){const sid=c[0].slice(0,c[0].length-c[1].length-1);if(REPRINTS[sid]&&c[2]===o.n&&c[4]===o.hp&&c[5]===o.il)out.push(byId.get(c[0]))}
+  return out;
+}
+const newest=(a,b)=>(setOf(b.sid).rel||0)-(setOf(a.sid).rel||0);
+let searchSeq=0;
+let lastSet=ls.get(lk('lastSet'),null),RES=null;
+const imgObj=o=>{const se=setOf(o.sid).se;return{id:o.id,no:o.no,sid:o.sid,image:typeof o.img==='string'?o.img:o.img&&se?`https://assets.tcgdex.net/${LANG}/${se}/${o.sid}/${o.no}`:null}};
+function skelHTML(o,extra){
+  return `<div class="card" id="card-${esc(o.id)}" data-id="${esc(o.id)}"><div class="ch">${imgTag(imgObj(o),'ph1')}<div class="b">
+    <div class="nm">${esc(o.n)}</div>${frName(o.n)}<div class="st">${esc(setLabel(o.sid))} · ${printed(o.no,o.sid)}</div>
+    <div class="tags">${extra?`<span class="tg re">${esc(extra)}</span>`:''}</div></div></div>
+    <div class="dec c-aucun"><div class="k">PRIX</div><div class="why"><span class="spin sm"></span> Chargement du prix…</div></div></div>`;
+}
+function quickPrice(c){
+  const vs=variantsOf(c),v=vs.find(x=>x.base&&(x.cm||x.est!=null))||vs.find(x=>x.cm||x.est!=null);
+  if(!v)return '<span class="sub">pas de prix</span>';
+  const p=v.est!=null?v.est:v.cm,warn=DB?.dupes?.[c.id]?' ⚠':'';
+  return `<b>≈ ${eur(p)}${warn}</b><span class="sub">max ${eur(bid(p))}</span>`;
+}
+function rowHTML(o,extra){
+  const S=setOf(o.sid),y=S.rel?new Date(S.rel).getFullYear():'';
+  return `<button class="pick" data-pick="${esc(o.id)}">${imgTag(imgObj(o))}<span class="b"><b>${esc(o.n)}${o.fr?' · '+esc(o.fr):''}</b><span class="sub">${esc(setLabel(o.sid))}${y?' · '+y:''}${extra?' · '+esc(extra):''}</span></span><span class="pp" id="pp-${esc(o.id)}"><span class="spin sm"></span></span></button>`;
+}
+function drawRes(){
+  const R=RES,main=R.list.find(o=>o.id===R.mainId),others=R.list.filter(o=>o.id!==R.mainId);
+  const st=CS.get(main.id);
+  // Les autres cartes au même numéro sont EN HAUT, pour comparer les photos avant d'enchérir
+  const alt=others.length?`<div class="alt"><div class="altH">⚠ ${others.length+1} cartes ont ce numéro : compare la photo →</div><div class="picks">${others.map(o=>rowHTML(o,R.extra.get(o.id))).join('')}</div></div>`:'';
+  $('#res').innerHTML=(R.head||'')+cartBar()+alt+(st&&st.seq===R.seq?cardHTML(st):skelHTML(main,R.extra.get(main.id)));
+  for(const o of others){const v=cached(o.id);if(v){const el=document.getElementById('pp-'+o.id);if(el)el.innerHTML=quickPrice(v.d)}}
+  $('#res').scrollTop=0;
+}
+async function loadMain(id,seq){
+  const v=await fetchCard(id);
+  if(seq!==searchSeq||!RES||RES.mainId!==id)return;
+  const el=document.getElementById('card-'+id);
+  if(!v){if(el)el.querySelector('.dec').outerHTML=`<div class="dec c-aucun"><div class="k">PAS DE CONNEXION</div><div class="why">La base de prix ne répond pas et cette carte n'a jamais été consultée sur ce téléphone. Vérifie le réseau puis touche OK pour réessayer.</div></div>`;return}
+  let st=CS.get(id);
+  if(!st||st.c!==v.d||RES.hint)st=makeState(v.d,RES.extra.get(id),RES.hint);
+  st.seq=seq;st.stale=!!v.stale;st.t=v.t;
+  if(el)el.outerHTML=cardHTML(st);
+  if(st.pcx===undefined)fillPcx([id]);
+}
+async function renderHits(hits,label,head,seq,hint){
+  hits=[...hits].slice(0,12);
+  if(lastSet){const i=hits.findIndex(h=>h.sid===lastSet);if(i>0)hits=[hits[i],...hits.slice(0,i),...hits.slice(i+1)]}
+  const extra=new Map(),list=[];
+  for(const h of hits){list.push(h);for(const r of reprintsOf(h))if(!hits.includes(r)&&!extra.has(r.id)){extra.set(r.id,`${REPRINTS[r.sid]} du ${h.no}/${String(setOf(h.sid).of).padStart(3,'0')}`);list.push(r)}}
+  if(hits.length===1){lastSet=hits[0].sid;ls.set(lk('lastSet'),lastSet)}
+  RES={label,head,hint,list,extra,seq,mainId:list[0].id};
+  drawRes();
+  loadMain(list[0].id,seq);
+  for(const o of list.slice(1))fetchCard(o.id).then(v=>{if(seq!==searchSeq||!v)return;const el=document.getElementById('pp-'+o.id);if(el)el.innerHTML=quickPrice(v.d)});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick]');if(!b||!RES)return;
+  e.preventDefault();e.stopPropagation();
+  const o=RES.list.find(x=>x.id===b.dataset.pick);if(!o)return;
+  RES.mainId=o.id;if(!REPRINTS[o.sid]){lastSet=o.sid;ls.set(lk('lastSet'),lastSet)}
+  drawRes();loadMain(o.id,RES.seq);
+},true);
+async function search(q){
+  const qp=parse(q);
+  if(!qp){$('#res').innerHTML='<div class="msg">Tape le numéro comme sur la carte : <b>159/086</b>, <b>TG01/TG30</b>, <b>SV107/SV122</b>, ou une promo <b>080</b>, <b>SWSH080</b>, puis OK.</div>';return}
+  const seq=++searchSeq;
+  $('#res').innerHTML='<div class="spin"></div>';
+  try{
+    await loadDB();
+    const hits=find(qp);
+    if(!hits.length){$('#res').innerHTML=`<div class="msg">Aucune carte ${L().adj} pour <b>${esc(qp.label)}</b>.<br>Vérifie le numéro ou cherche par nom (🔍).${LANG==='ja'?'<br><span class="sub">La base japonaise ne contient pas encore toutes les séries.</span>':''}</div>${otherLangHint(qp)}`;return}
+    await renderHits([...hits].sort(newest),qp.label,'',seq);
+    addHist(qp.label);
+  }catch(e){if(seq===searchSeq)$('#res').innerHTML='<div class="msg">Pas de connexion.<br>Vérifie ton réseau puis réessaie (OK).</div>'}
+}
+// Le numéro existe-t-il dans une autre langue déjà chargée ? (évite de chercher dans la mauvaise langue)
+function otherLangHint(qp){
+  const out=[];
+  for(const l of Object.keys(LANGS)){if(l===LANG||!MEM[l])continue;
+    const d=MEM[l];const k=nkey(qp.kind==='num'?qp.a:qp.pre+qp.n);
+    const n=d.cards.filter(c=>{if(nkey(c[1])!==k)return false;if(qp.kind!=='num')return true;const sid=c[0].slice(0,c[0].length-c[1].length-1),S=d.sets[sid]||{};return S.of===qp.b||S.tot===qp.b}).length;
+    if(n)out.push(`<button class="sec" data-lang="${l}" data-relook="1">${LANGS[l].flag} ${n} carte${n>1?'s':''} en ${LANGS[l].code} : y passer</button>`)}
+  return out.length?`<div class="msg" style="padding-top:0">${out.join(' ')}</div>`:'';
+}
+async function showCard(id,lang){
+  if(lang&&lang!==LANG)setLang(lang,true);
+  setTab('recherche');
+  const seq=++searchSeq;
+  $('#res').innerHTML='<div class="spin"></div>';
+  try{await loadDB();const o=byId.get(id);input=o?o.no:'';fresh=true;show();await renderHits([o||{id}],o?.no||'',`<div class="hint">Fiche ouverte depuis la liste</div>`,seq)}
+  catch(e){$('#res').innerHTML='<div class="msg">Impossible de charger cette carte.</div>'}
+}
+
+/* ================= Clavier ================= */
+let input='',fresh=false,hist=ls.get(lk('hist'),[]);
+function show(label){
+  const d=$('#disp');
+  if(label){d.innerHTML=`<span class="ph">${esc(label)}</span>`;return}
+  if(!input){d.innerHTML=`<span class="ph">${L().ex[0]}</span><span class="cur"></span>`;return}
+  d.innerHTML=esc(input)+(fresh?'':'<span class="cur"></span>');
+}
+function padMode(open){$('#pad').hidden=!open;$('#padMin').hidden=open}
+function canAuto(q){
+  const m=q.match(/^([A-Z]*\d+[A-Z]*)\/([A-Z]*)(\d+)$/);if(!m)return false;
+  if(m[3].length>=3)return true;
+  if(!DB||m[3].length<2)return false;
+  const cand=byKey.get(nkey(m[1]))||[],n=+m[3];
+  return cand.some(o=>setOf(o.sid).of===n)&&!cand.some(o=>{const of=setOf(o.sid).of;return of>=n*10&&of<n*10+10});
+}
+function key(k){
+  if(k==='go'){go();return}
+  if(fresh&&k!=='del'){input='';fresh=false}
+  fresh=false;
+  if(k==='del')input=input.slice(0,-1);
+  else if(k==='C'){input='';idle()}
+  else if(k==='/'){if(input&&!input.includes('/'))input+='/'}
+  else if(/^[A-Z]+$/.test(k)){
+    const part=input.includes('/')?input.split('/')[1]:input;
+    if(!/\d/.test(part))input=(input.includes('/')?input.split('/')[0]+'/':'')+k;
+    else if(!input.includes('/'))input=k;
+  }
+  else if(input.length<14)input+=k;
+  show();
+  if(canAuto(input))go();
+}
+function go(){if(!input.trim())return;fresh=true;show();search(input)}
+function addHist(q){hist=[q,...hist.filter(h=>h!==q)].slice(0,8);ls.set(lk('hist'),hist)}
+function idle(){
+  padMode(true);
+  $('#res').innerHTML=cartBar()+`<div class="hello"><div class="big">Tape le numéro de la carte</div>
+    <div class="langNow">${L().flag} Cartes ${L().adjs}</div>
+    <div class="sub">La recherche part toute seule dès que le numéro est complet.</div>
+    ${hist.length?`<div class="sub" style="margin-top:16px">Dernières recherches</div><div class="ex">${hist.map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:`<div class="sub" style="margin-top:16px">Exemples</div><div class="ex">${L().ex.map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>`}</div>`;
+}
+/* Clavier physique (Mac) : chiffres, lettres, /, Entrée, Effacer, Échap */
+const AZ={'&':'1','é':'2','"':'3',"'":'4','(':'5','§':'6','è':'7','!':'8','ç':'9','à':'0',':':'/'};
+document.addEventListener('keydown',e=>{
+  if(tab!=='recherche'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(!$('#nameSheet').hidden||!$('#cartSheet').hidden)return;
+  let k=AZ[e.key]||e.key;
+  if(k==='Enter'){e.preventDefault();go();return}
+  if(k==='Escape'){e.preventDefault();key('C');return}
+  if(k==='Backspace'){e.preventDefault();key('del');return}
+  if(/^[0-9/]$/.test(k)){e.preventDefault();key(k);return}
+  if(/^[a-zA-Z]$/.test(k)){e.preventDefault();if(fresh){input='';fresh=false}if(input.length<14)input+=k.toUpperCase();show();return}
+});
+$('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-k]');if(!b)return;e.preventDefault();key(b.dataset.k)});
+$('#res').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){input=b.dataset.h;go()}});
+$('#openPad').addEventListener('click',()=>{padMode(true);fresh=true});
+$('#padHide').addEventListener('click',()=>padMode(false));
+$('#openName').addEventListener('click',()=>$('#nameBtn').click());
+$('#disp').addEventListener('click',()=>padMode(true));
+document.addEventListener('keydown',e=>{
+  if(tab!=='recherche'||!$('#nameSheet').hidden)return;
+  if(/^[0-9/]$/.test(e.key)){padMode(true);key(e.key)}else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('go');
+});
+
+/* ================= Recherche par nom ================= */
+$('#nameBtn').addEventListener('click',()=>{$('#nameSheet').hidden=false;$('#nameIn').value='';$('#nameRes').innerHTML='<div class="small">Tape au moins 3 lettres.</div>';setTimeout(()=>$('#nameIn').focus(),50);loadDB()});
+$('#nameClose').addEventListener('click',()=>{$('#nameSheet').hidden=true;$('#nameIn').blur()});
+let nameT=0;
+$('#nameIn').addEventListener('input',()=>{clearTimeout(nameT);nameT=setTimeout(nameSearch,180)});
+async function nameSearch(){
+  const q=fold($('#nameIn').value.trim());
+  if(q.length<(hasJp(q)?1:3)){$('#nameRes').innerHTML='<div class="small">Tape au moins 3 lettres.</div>';return}
+  await loadDB();
+  const hits=[],key=o=>o.fr?fold(o.n)+' '+fold(o.fr):fold(o.n);
+  for(const o of byId.values())if(key(o).includes(q))hits.push(o);
+  const st0=o=>fold(o.n).startsWith(q)||fold(o.fr||'').startsWith(q)?0:1;
+  hits.sort((a,b)=>st0(a)-st0(b)||newest(a,b));
+  $('#nameRes').innerHTML=hits.length?`<div class="small">${hits.length} carte${hits.length>1?'s':''}${hits.length>60?' · 60 plus récentes':''}</div>`+hits.slice(0,60).map(o=>{
+    return `<div class="it"><button class="lnk" data-card="${esc(o.id)}">${imgTag(imgObj(o))}<div class="b"><div class="nm">${esc(o.n)}</div>${o.fr?`<div class="fr">≈ ${esc(o.fr)}</div>`:''}<div class="st">${esc(setLabel(o.sid))} · ${printed(o.no,o.sid)}</div></div><div class="go">›</div></button></div>`;
+  }).join(''):'<div class="small">Aucune carte trouvée.</div>';
+}
+$('#nameRes').addEventListener('click',e=>{const b=e.target.closest('[data-card]');if(!b)return;e.preventDefault();$('#nameSheet').hidden=true;$('#nameIn').blur();showCard(b.dataset.card)},true);
+
+/* ================= Onglets ================= */
+let tab='recherche';
+const VIEWS={recherche:'#vSearch',stock:'#vStock',tendances:'#vTrend',reglages:'#vSet'};
+function setTab(t){
+  tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  for(const [k,v] of Object.entries(VIEWS))$(v).hidden=k!==t;
+  try{history.replaceState(null,'',t==='recherche'?location.pathname:'#'+t)}catch(e){}
+  if(t==='stock'){sChips();if(!stock)loadStock();else sList()}
+  if(t==='tendances'){tChips();if(!trends)loadTrends();else tList()}
+  if(t==='reglages')openSettings();
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
+
+/* ================= Réglages ================= */
+const sPct=$('#sPct');
+function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · mise à jour ${ago(DB.updated)}${DB.partial?' · base simplifiée (la base complète arrive dans l\'heure)':''}`:'Chargement…'}
+function openSettings(){$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
+function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';
+  for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
+  for(const id of CS.keys())rerender(id);if(stock)sList()}
+sPct.addEventListener('input',saveCfg);$('#sRnd').addEventListener('change',saveCfg);$('#sRef').addEventListener('change',saveCfg);
+$('#dbRefresh').addEventListener('click',async e=>{e.target.textContent='Mise à jour…';await loadDB(true);dbInfo();e.target.textContent='Base à jour ✓'});
+
+
+/* ================= Stock ================= */
+let stock=null,sLoading=false,wl=ls.get('wl',{}),lastIt=null;
+const sf=Object.assign({max:1,rar:'all',txt:'',sort:'p',warn:false,wl:false,wlHide:false},ls.get('sf',{}));
+const MAXS=[0.5,1,1.2,2,5];
+const RARSL={fr:[['all','Toutes'],['AR','AR'],['SAR','SAR'],['FA','Full Art'],['Gold','Gold']],
+  ja:[['all','Toutes'],['AR','AR'],['SAR','SAR'],['SR','SR'],['UR','UR'],['CHR','CHR'],['CSR','CSR']],
+  en:[['all','Toutes'],['AR','AR'],['SAR','SAR'],['FA','Full Art'],['Gold','Gold']]};
+function sChips(){
+  const RARS=RARSL[LANG];if(!RARS.some(r=>r[0]===sf.rar))sf.rar='all';
+  $('#sLang').innerHTML=Object.entries(LANGS).map(([k,x])=>`<button data-lang="${k}" class="${k===LANG?'on':''}">${x.flag} ${x.code}</button>`).join('');
+  $('#sSub').textContent=`AR, SAR${LANG==='ja'?', SR, UR, CHR/CSR':', Full Art et Gold'} ${L().adjs} les moins chères, vérifiées chaque jour.`;
+  $('#fMax').innerHTML=MAXS.map(m=>`<button data-m="${m}" class="${sf.max===m?'on':''}">≤ ${eur(m).replace(',00','')}</button>`).join('');
+  $('#fRar').innerHTML=RARS.map(([k,l])=>`<button data-r="${k}" class="${sf.rar===k?'on':''}">${l}</button>`).join('');
+  $('#fTxt').value=sf.txt;$('#fSort').value=sf.sort;$('#fWarn').checked=sf.warn;
+  $('#wlBtn').classList.toggle('on',sf.wl);$('#wlBtn').textContent=sf.wl?'Quitter le mode liste de souhaits':'Mode liste de souhaits';
+  $('#wlBox').hidden=!sf.wl;$('#wlHide').checked=sf.wlHide;
+}
+const saveSf=()=>{ls.set('sf',sf);sChips();sList()};
+$('#fMax').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sf.max=+b.dataset.m;saveSf()}});
+$('#fRar').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sf.rar=b.dataset.r;saveSf()}});
+$('#fTxt').addEventListener('input',e=>{sf.txt=e.target.value;ls.set('sf',sf);sList()});
+$('#fSort').addEventListener('change',e=>{sf.sort=e.target.value;ls.set('sf',sf);sList()});
+$('#fWarn').addEventListener('change',e=>{sf.warn=e.target.checked;ls.set('sf',sf);sList()});
+$('#wlBtn').addEventListener('click',()=>{sf.wl=!sf.wl;if(sf.wl)sf.max=1.2;saveSf()});
+$('#wlHide').addEventListener('change',e=>{sf.wlHide=e.target.checked;ls.set('sf',sf);sList()});
+let armT=0;
+$('#wlReset').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer : tout décocher ?';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Tout décocher'},3000);return}
+  wl={};ls.set('wl',wl);b.classList.remove('arm');b.textContent='Tout décocher';sList();
+});
+$('#sList').addEventListener('click',e=>{
+  const c=e.target.closest('.ck');if(!c)return;e.preventDefault();
+  const id=c.dataset.id;if(wl[id])delete wl[id];else wl[id]=1;ls.set('wl',wl);
+  const row=c.closest('.it');c.classList.toggle('on',!!wl[id]);row.classList.toggle('done',!!wl[id]);wlProgress();
+  if(sf.wlHide&&wl[id])setTimeout(()=>row.remove(),250);
+});
+function wlProgress(){if(!sf.wl||!lastIt)return;const n=lastIt.filter(i=>wl[i.id]).length,t=lastIt.length;$('#wlTxt').textContent=`${n} / ${t} ajoutée${n>1?'s':''}`;$('#wlFill').style.width=(t?n/t*100:0)+'%'}
+async function loadStock(){
+  if(sLoading)return;sLoading=true;
+  const lang=LANG;
+  const c=ls.get(lk('stock'),null);if(c){stock=c;sList()}else $('#sList').innerHTML='<div class="spin"></div>';
+  try{
+    for(let i=0;i<20;i++){
+      const r=await getJSON(`data/stock-${lang}.json?d=`+dayKey(),2,30000);
+      if(lang!==LANG)break;
+      if(!r.pending){stock=r;ls.set(lk('stock'),r);sList();break}
+      if(!stock)$('#sList').innerHTML=`<div class="spin"></div><div class="msg">Préparation de la liste : ${r.progress} / ${r.total} cartes vérifiées…</div>`;
+    }
+  }catch(e){if(!stock)$('#sList').innerHTML='<div class="msg">Liste indisponible pour le moment. Réessaie dans quelques minutes.</div>'}
+  sLoading=false;
+}
+function sList(){
+  if(!stock)return;
+  const q=fold(sf.txt.trim());
+  if(LANG==='ja')for(const i of stock.items)if(i.fr===undefined)i.fr=jpFr(i.n);
+  let it=stock.items.filter(i=>i.trend<=sf.max&&(sf.rar==='all'||i.r===sf.rar)&&(!q||fold(i.n+' '+i.s+' '+i.sid+' '+(i.fr||'')).includes(q)));
+  const nW=it.filter(i=>i.warn).length;$('#wN').textContent=nW?`(${nW})`:'';
+  if(!sf.warn)it=it.filter(i=>!i.warn);
+  const cmp={p:(a,b)=>a.trend-b.trend,pd:(a,b)=>b.trend-a.trend,n:(a,b)=>a.n.localeCompare(b.n,'fr'),s:(a,b)=>a.s.localeCompare(b.s,'fr')||a.trend-b.trend}[sf.sort];
+  it.sort(cmp);lastIt=it;wlProgress();
+  if(stock.lang&&stock.lang!==LANG)return;
+  if(sf.wl&&sf.wlHide)it=it.filter(i=>!wl[i.id]);
+  $('#sInfo').textContent=`${it.length} carte${it.length>1?'s':''} · prix fiable Cardmarket · mis à jour ${ago(stock.updated)}`;
+  $('#sList').innerHTML=it.length?it.slice(0,400).map(i=>{
+    const ck=sf.wl?`<button class="ck${wl[i.id]?' on':''}" data-id="${esc(i.id)}" aria-label="Ajoutée">✓</button>`:'';
+    const num=/^\d+$/.test(i.no)&&i.of?`${esc(i.no)}/${String(i.of).padStart(3,'0')}`:printed(i.no,i.sid);
+    return `<div class="it${sf.wl&&wl[i.id]?' done':''}">${ck}<a class="lnk" href="${esc(cmLink(i.pid,i.n))}" target="_blank" rel="noopener">${imgTag({id:i.id,no:i.no,sid:i.sid,ab:i.ab,image:i.img||null})}<div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}<div class="st"><span class="rt ${esc(i.r)}">${esc(i.r)}</span>${esc(LANG==='ja'?i.sid+' · '+i.s:i.s)} · ${num}</div>${i.warn?`<div class="warn">⚠ ${esc(i.warn)}</div>`:''}</div><div class="p"><b>${eur(i.trend)}</b><span>max ${eur(bid(i.trend))}</span></div><div class="go">›</div></a></div>`;
+  }).join('')+(it.length>400?'<div class="msg">Affine le filtre pour voir le reste</div>':''):'<div class="msg">Aucune carte avec ces filtres.</div>';
+}
+
+/* ================= Tendances ================= */
+let trends=null,tLoading=false;
+const tf=Object.assign({min:2,mode:'all',warn:false},ls.get('tf',{}));
+const TMINS=[1,2,5,20,50],TMODES=[['all','Toutes les hausses'],['alert','Alertes seulement']];
+function tChips(){
+  $('#tMin').innerHTML=TMINS.map(m=>`<button data-m="${m}" class="${tf.min===m?'on':''}">≥ ${m} €</button>`).join('');
+  $('#tMode').innerHTML=TMODES.map(([k,l])=>`<button data-k="${k}" class="${tf.mode===k?'on':''}">${l}</button>`).join('');
+  $('#tWarn').checked=tf.warn;
+}
+const saveTf=()=>{ls.set('tf',tf);tChips();tList()};
+$('#tMin').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tf.min=+b.dataset.m;saveTf()}});
+$('#tMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tf.mode=b.dataset.k;saveTf()}});
+$('#tWarn').addEventListener('change',e=>{tf.warn=e.target.checked;saveTf()});
+async function loadTrends(){
+  if(tLoading)return;tLoading=true;
+  const c=ls.get('trends',null);if(c){trends=c;tList()}else $('#tList').innerHTML='<div class="spin"></div>';
+  try{
+    const r=await getJSON('data/trends.json?d='+dayKey(),2,15000);
+    if(r.pending){if(!trends)$('#tList').innerHTML=`<div class="msg">Première analyse des ${r.total||'20 000'} cartes en cours (${r.progress||0} vérifiées).<br>Elle se termine toute seule dans l'heure.</div>`}
+    else{trends=r;ls.set('trends',r);tList()}
+  }catch(e){if(!trends)$('#tList').innerHTML='<div class="msg">Tendances indisponibles pour le moment.</div>'}
+  tLoading=false;
+}
+function tList(){
+  if(!trends)return;
+  const it=trends.movers.filter(m=>m.avg30>=tf.min&&(tf.mode==='all'||m.alert)&&(tf.warn||!m.warn));
+  $('#tInfo').textContent=`${it.length} carte${it.length>1?'s':''} en hausse · ${trends.checked} cartes analysées ${ago(trends.updated)}`;
+  $('#tList').innerHTML=it.length?it.slice(0,300).map(m=>{
+    const r=Math.max(m.rise,m.jump||0);
+    return `<div class="it"><button class="lnk" data-card="${esc(m.id)}">${imgTag({id:m.id,no:m.no,sid:m.sid,ab:m.ab,image:m.img||null,lang:'fr'})}<div class="b"><div class="nm">${esc(m.n)}${m.alert?'<span class="bell">ALERTE</span>':''}</div><div class="st">${esc(m.s)} · ${printed(m.no,m.sid)}</div><span class="up${r>=0.5?' hot':''}">+${Math.round(r*100)} %</span>${m.warn?`<div class="warn">⚠ ${esc(m.warn)}</div>`:''}</div><div class="p"><b>${eur(m.avg7)}</b><span style="color:var(--mut)">30 j ${eur(m.avg30)}</span></div><div class="go">›</div></button></div>`;
+  }).join(''):'<div class="msg">Aucune carte en hausse avec ces filtres.</div>';
+}
+$('#tList').addEventListener('click',e=>{if(e.target.closest('img[data-z]'))return;const b=e.target.closest('[data-card]');if(b)showCard(b.dataset.card,'fr')});
+
+/* ================= Notifications ================= */
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function pushUI(){
+  $('#pushBox').innerHTML=`<div class="small">Une seule notification, le matin vers 7 h, si une carte a gagné au moins 30 % (et 2 €) avec une hausse confirmée.<br><br>
+  Elles arrivent dans l'app gratuite <b>ntfy</b> (App Store) : ouvre-la, touche <b>+</b> et abonne-toi au sujet que Claude t'a donné.</div>
+  <a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">Installer ntfy</a>`;
+}
+
+/* ================= Langue : menu + boutons ================= */
+$('#langBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#langMenu');m.hidden=!m.hidden;langUI()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-lang]');
+  if(b){e.preventDefault();$('#langMenu').hidden=true;
+    const again=b.dataset.relook&&input;setLang(b.dataset.lang,!!again);if(again)go();return}
+  if(!e.target.closest('#langMenu'))$('#langMenu').hidden=true;
+});
+
+/* ================= Démarrage ================= */
+window.__pp={variantsOf,decide,parse,find,loadDB,setOf,nkey,fetchCard,setLang,jpFr,loadJPN,get LANG(){return LANG},get DB(){return DB},get byKey(){return byKey}};
+document.body.dataset.lang=LANG;langUI();
+show();idle();
+loadDB().catch(()=>{});
+const startTab=location.hash.slice(1);
+if(['tendances','stock','reglages'].includes(startTab))setTab(startTab);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
