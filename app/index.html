@@ -483,7 +483,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
   <!-- ============ STOCK ============ -->
   <section id="vInv" class="view" hidden>
     <div class="bar">
-      <h1>Mon stock</h1>
+      <h1>Mon stock <span id="syncBadge" class="sub" style="font:600 13px -apple-system,system-ui;letter-spacing:0;vertical-align:middle"></span></h1>
       <div class="tot" id="iTot"></div>
       <div class="chips" id="iLang"></div>
       <div class="srow"><input id="iQ" placeholder="Chercher : nom, numéro, série" autocomplete="off"><select id="iSort"><option value="t">Récents</option><option value="v">Valeur ↓</option><option value="n">Nom</option><option value="s">Série</option></select></div>
@@ -557,8 +557,12 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
         <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
       </div>
       <div class="box">
+        <b>Synchronisation iPhone ↔ Mac</b>
+        <div id="syncBox"></div>
+      </div>
+      <div class="box">
         <b>Sauvegarde de mon stock</b>
-        <div class="small">Ton stock est enregistré sur cet appareil. Pour le copier sur un autre (iPhone ↔ Mac) ou le mettre à l'abri, crée un fichier de sauvegarde puis restaure-le sur l'autre appareil.</div>
+        <div class="small">Copie de sécurité en fichier, en plus de la synchronisation (ou si tu ne l'utilises pas).</div>
         <button class="sec" id="invExp">Créer le fichier de sauvegarde</button>
         <label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin-top:10px;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">Restaurer un fichier<input type="file" id="invImp" accept="application/json,.json" hidden></label>
         <div class="small" id="invMsg"></div>
@@ -1261,14 +1265,14 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]'
 
 /* ================= Mon stock (cartes possédées, FR / JAP / EN) ================= */
 let inv=ls.get('inv',[]);const isf={lang:'all',q:'',sort:'t'};
-const saveInv=()=>{ls.set('inv',inv);if(typeof sideUI==='function')sideUI()};
+const saveInv=()=>{ls.set('inv',inv);if(typeof sideUI==='function')sideUI();if(typeof syncSoon==='function')syncSoon()};
 const invKey=(id,lang,lab)=>lang+'|'+id+'|'+(lab||'');
 const invCount=id=>inv.filter(i=>i.id===id&&i.lang===LANG).reduce((a,i)=>a+i.q,0);
 const invBadge=id=>{const n=invCount(id);return n?`<span class="tg inv">📦 déjà ${n} en stock</span>`:''};
 function invAdd(x){
   const k=invKey(x.id,x.lang,x.lab);const it=inv.find(i=>i.k===k);
-  if(it){it.q+=x.q||1;if(x.paid!=null)it.paid=x.paid;if(x.price)it.price=x.price}
-  else inv.unshift({k,t:Date.now(),...x,q:x.q||1});
+  if(it){it.q+=x.q||1;if(x.paid!=null)it.paid=x.paid;if(x.price)it.price=x.price;it.u=Date.now()}
+  else{inv.unshift({k,t:Date.now(),...x,q:x.q||1,u:Date.now()});delete invDel[k]}
   saveInv();
 }
 function invFromState(st){
@@ -1324,8 +1328,8 @@ $('#iList').addEventListener('click',e=>{
     const i=inv.find(x=>x.k===row.dataset.k);if(!i)return;
     if(+qb.dataset.q<0&&i.q===1){
       if(!qb.classList.contains('arm')){qb.classList.add('arm');qb.textContent='✕';setTimeout(()=>{if(qb.isConnected){qb.classList.remove('arm');qb.textContent='−'}},2500);return}
-      inv=inv.filter(x=>x!==i);
-    }else i.q+=+qb.dataset.q;
+      inv=inv.filter(x=>x!==i);invDel[i.k]=Date.now();ls.set('invDel',invDel);
+    }else{i.q+=+qb.dataset.q;i.u=Date.now()}
     saveInv();invList();return;
   }
   if(e.target.closest('img[data-z]'))return;
@@ -1339,7 +1343,7 @@ $('#iRef').addEventListener('click',async()=>{
   await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift();
     const r=await fetchCard(i.id,i.lang);const p=r?.d?.pricing?.cardmarket;
     const pr=/reverse/i.test(i.lab)?(med(p,'-holo')||med(p,'')):med(p,'');
-    if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now()}
+    if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now();i.u=Date.now()}
     b.textContent=`↻ ${++done}/${inv.length}`}}));
   saveInv();b.disabled=false;b.textContent='↻ Prix';invList();
 });
@@ -1364,15 +1368,99 @@ function invExport(){
 }
 async function invImport(file){
   try{const d=JSON.parse(await file.text());const list=d.inv||d;if(!Array.isArray(list))throw 0;
-    let n=0;for(const x of list){if(!x.id||!x.lang)continue;const k=invKey(x.id,x.lang,x.lab);const old=inv.find(i=>i.k===k);if(old)Object.assign(old,x,{k});else inv.push({...x,k});n++}
+    let n=0;for(const x of list){if(!x.id||!x.lang)continue;const k=invKey(x.id,x.lang,x.lab);const old=inv.find(i=>i.k===k);if(old)Object.assign(old,x,{k,u:Date.now()});else inv.push({...x,k,u:Date.now()});delete invDel[k];n++}
     saveInv();$('#invMsg').textContent=`✓ ${n} cartes restaurées.`;}
   catch(e){$('#invMsg').textContent='Fichier illisible : choisis un fichier pokealex-stock-….json.'}
 }
 
+/* ================= Synchronisation du stock (Mac ↔ iPhone) via un dépôt GitHub PRIVÉ ================= */
+// Le stock est enregistré dans le fichier stock.json du dépôt privé de l'utilisateur.
+// Chaque appareil garde sa copie et fusionne : la modification la plus récente gagne, carte par carte.
+// Chaque synchronisation crée un « commit » : GitHub garde ainsi l'historique complet (sauvegarde automatique).
+let sync=ls.get('sync',{repo:'Velkair/pokealex-stock',token:'',on:false,last:0});
+let invDel=ls.get('invDel',{}); // cartes supprimées : clé -> date (pour les retirer aussi sur l'autre appareil)
+let syncT=null,syncBusy=false,syncAgain=false,syncMsg='';
+const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+function ghApi(path,opt={}){
+  return fetch('https://api.github.com/repos/'+sync.repo+'/contents/'+path,{...opt,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+sync.token,...(opt.headers||{})}});
+}
+function mergeInv(remote){
+  const del={...(remote.del||{})};for(const[k,t]of Object.entries(invDel))if(!del[k]||del[k]<t)del[k]=t;
+  const m=new Map();
+  for(const it of [...(remote.inv||[]),...inv]){const u=it.u||it.t||0,o=m.get(it.k);if(!o||(o.u||o.t||0)<u)m.set(it.k,it)}
+  const out=[...m.values()].filter(it=>!(del[it.k]&&del[it.k]>=(it.u||it.t||0)));
+  for(const k of Object.keys(del))if(Date.now()-del[k]>90*864e5)delete del[k]; // on oublie les suppressions de plus de 3 mois
+  out.sort((a,b)=>b.t-a.t);
+  return {inv:out,del};
+}
+async function syncNow(){
+  if(!sync.on||!sync.token)return;
+  if(syncBusy){syncAgain=true;return}
+  syncBusy=true;syncUI('Synchronisation…');
+  try{
+    for(let tries=0;tries<3;tries++){
+      let remote={inv:[],del:{}},sha;
+      const r=await ghApi('stock.json');
+      if(r.status===401||r.status===403)throw new Error('Clé refusée par GitHub : vérifie-la ou recrée-la.');
+      if(r.status===404){const rr=await fetch('https://api.github.com/repos/'+sync.repo,{headers:{'Authorization':'Bearer '+sync.token}});if(!rr.ok)throw new Error('Dépôt '+sync.repo+' introuvable avec cette clé.')}
+      else if(r.ok){const j=await r.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content))}catch(e){}}
+      else throw new Error('GitHub ne répond pas ('+r.status+')');
+      const m=mergeInv(remote);
+      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{}}),after=JSON.stringify({inv:m.inv,del:m.del});
+      inv=m.inv;invDel=m.del;ls.set('inv',inv);ls.set('invDel',invDel);
+      if(before!==after){
+        const body={message:`Stock : ${inv.reduce((a,i)=>a+i.q,0)} cartes (${navigator.platform||'appareil'})`,content:b64e(JSON.stringify({app:'PokeAlex',v:1,date:new Date().toISOString(),...m},null,1))};
+        if(sha)body.sha=sha;
+        const w=await ghApi('stock.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if(w.status===409||w.status===422){continue} // l'autre appareil a écrit entre-temps : on refusionne
+        if(!w.ok)throw new Error('Écriture refusée par GitHub ('+w.status+') : la clé doit avoir le droit « Contents : Read and write ».');
+      }
+      sync.last=Date.now();ls.set('sync',sync);syncMsg='';
+      break;
+    }
+    if(tab==='inv')invList();sideUI&&sideUI();
+    syncUI();
+  }catch(e){syncMsg=e.message;syncUI()}
+  syncBusy=false;
+  if(syncAgain){syncAgain=false;setTimeout(syncNow,500)}
+}
+const syncSoon=()=>{if(!sync.on)return;clearTimeout(syncT);syncT=setTimeout(syncNow,2500)};
+function syncUI(state){
+  const el=$('#syncBox');if(!el)return;
+  const badge=$('#syncBadge');
+  if(!sync.on){
+    el.innerHTML=`<div class="small">Pour retrouver le même stock sur ton Mac et ton iPhone, il est enregistré dans ton dépôt GitHub <b>privé</b> <code>${esc(sync.repo)}</code>. Personne d'autre ne peut le voir ni le modifier.</div>
+    <ol class="steps"><li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Nouvelle clé (fine-grained token)</a>.</li>
+    <li>Nom : <b>PokéAlex</b> · Expiration : <b>No expiration</b> (ou 1 an).</li>
+    <li>Repository access : <b>Only select repositories</b> → <b>pokealex-stock</b>.</li>
+    <li>Permissions → Repository → <b>Contents : Read and write</b>.</li>
+    <li><b>Generate token</b>, copie la clé et colle-la ci-dessous. Fais-le sur le Mac <b>et</b> sur l'iPhone (même clé).</li></ol>
+    <input id="syncTok" type="password" placeholder="Colle ta clé github_pat_…" autocomplete="off" spellcheck="false" style="width:100%;height:46px;border-radius:14px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);padding:0 12px;font-size:15px;margin-top:8px;-webkit-user-select:text;user-select:text">
+    <button class="primary" id="syncOn">Activer la synchronisation</button>${syncMsg?`<div class="small koc">${esc(syncMsg)}</div>`:''}`;
+    if(badge)badge.textContent='';
+    return;
+  }
+  el.innerHTML=`<div class="okc">Synchronisation activée ✓</div>
+    <div class="small">${state?esc(state):syncMsg?`<span class="koc">${esc(syncMsg)}</span>`:sync.last?'Dernière synchronisation '+agoShort(sync.last)+'.':'En attente…'}<br>Ton stock est enregistré dans ton dépôt privé <code>${esc(sync.repo)}</code>, avec l'historique de chaque modification.</div>
+    <button class="sec" id="syncGo">↻ Synchroniser maintenant</button> <button class="sec" id="syncOff">Désactiver sur cet appareil</button>`;
+  if(badge)badge.textContent=state?'↻':syncMsg?'⚠':'☁︎ synchronisé';
+}
+const agoShort=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?'il y a '+m+' min':'il y a '+Math.round(m/60)+' h'};
+document.addEventListener('click',e=>{
+  if(e.target.closest('#syncOn')){const t=($('#syncTok').value||'').trim();if(!/^(github_pat_|ghp_)/.test(t)){syncMsg='Ce n\'est pas une clé GitHub (elle commence par github_pat_).';syncUI();return}
+    sync.token=t;sync.on=true;ls.set('sync',sync);syncMsg='';syncNow();return}
+  if(e.target.closest('#syncGo')){syncNow();return}
+  if(e.target.closest('#syncOff')){sync.on=false;sync.token='';ls.set('sync',sync);syncUI();toast('Synchronisation désactivée sur cet appareil');return}
+});
+// synchronise au démarrage, au retour sur l'app, et 2,5 s après chaque modification du stock
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+window.addEventListener('focus',()=>{if(Date.now()-(sync.last||0)>15000)syncNow()});
+
 /* ================= Réglages ================= */
 const sPct=$('#sPct');
 function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · liste mise à jour ${ago(DB.updated)} · prix en direct${DB.partial?' · base simplifiée (la base complète arrive avec le calcul de nuit)':''}`:'Chargement…'}
-function openSettings(){pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
+function openSettings(){syncUI();pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
 function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';
   for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
   for(const id of CS.keys())rerender(id);if(stock)sList()}
@@ -1599,6 +1687,7 @@ const APP_V='__APP_V__';
   fill(100);
   await new Promise(r=>setTimeout(r,Math.max(250,1100-(Date.now()-t0))));
   sp.classList.add('out');setTimeout(()=>sp.remove(),600);
+  syncUI();syncNow();
 })();
 /* ---------- Thème clair / sombre ---------- */
 let theme=ls.get('theme','auto');
