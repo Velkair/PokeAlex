@@ -250,6 +250,18 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .box button.sec{margin-top:10px;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px}
 .okc{color:var(--ok)}
 /* Réglages */
+.setWrap{margin-top:10px}
+.setMenu{display:flex;flex-direction:column;gap:8px}
+.setMenu button{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:13px 14px;border-radius:18px;border:1px solid var(--line);background:var(--s1);color:var(--ink);cursor:pointer;font:inherit}
+.setMenu button i{font-style:normal;font-size:20px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--s2);flex:none}
+.setMenu button span{flex:1;min-width:0}.setMenu button b{display:block;font:800 15.5px var(--num)}
+.setMenu button small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setMenu button em{font-style:normal;color:var(--mut);font-size:22px}
+.setMenu button.on{border-color:rgba(255,180,30,.55);background:rgba(255,180,30,.1)}
+.setBody h2{margin:4px 0 4px;font:850 24px var(--num);letter-spacing:-.5px}
+.setBack{border:0;background:none;color:var(--acc);font:750 16px var(--num);padding:4px 0 10px;cursor:pointer}
+@media (max-width:1023px){.setWrap .setBody{display:none}.setWrap.open .setMenu{display:none}.setWrap.open .setBody{display:block}}
+@media (min-width:1024px){.setWrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}.setMenu{position:sticky;top:0}.setBack{display:none}.setMenu button em{display:none}.setBody h2{margin-top:0}}
 .set label.f{display:block;margin:18px 0 7px;color:var(--mut);font-size:13px;font-weight:650}
 .set select{width:100%;font-size:16px;padding:13px;border-radius:16px;border:1px solid var(--line2);background:var(--s1);color:var(--ink)}
 .set input[type=range]{flex:1;width:100%;accent-color:var(--acc);height:34px}
@@ -291,6 +303,7 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 .basketBtn{position:relative;width:38px;height:34px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);font-size:17px;cursor:pointer;padding:0;flex:none}
 .basketBtn .bkN{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font:800 11px/19px var(--num);text-align:center}
 .basketBtn .bkN[hidden]{display:none}
+.clientBtn{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:4px}
 .clientBtn.on{background:var(--grad);color:#1a1300;border-color:transparent}
 #clientBar{display:flex;align-items:center;gap:12px;margin:4px 14px 6px;padding:10px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
 #clientBar[hidden]{display:none}
@@ -512,7 +525,7 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
   #sList .msg,#tList .msg,#sList .small,#tList .small{grid-column:1/-1}
   #vStock .bar>*,#vTrend .bar>*{max-width:900px}
   /* Réglages : deux colonnes */
-  #vSet .set{padding-left:max(32px,calc(50% - 400px));padding-right:max(32px,calc(50% - 400px))}
+  #vSet .set{padding-left:max(32px,calc(50% - 560px));padding-right:max(32px,calc(50% - 560px))}
   #vSet .set .box{margin-top:16px;padding:20px 22px}
   #toast{bottom:34px}
   .sheet{align-items:center;justify-content:center}
@@ -673,6 +686,13 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
   <section id="vSet" class="view" hidden>
     <div class="scroll set">
       <h1>Réglages</h1>
+      <div class="setWrap" id="setWrap">
+      <nav class="setMenu" id="setMenu"></nav>
+      <div class="setBody">
+      <button class="setBack" id="setBack">‹ Réglages</button>
+      <div class="sset" data-s="prix" hidden>
+        <h2>Prix de rachat</h2>
+        <div class="box"><b>Ton prix max (carte NM)</b>
       <label class="f" for="sPct">Rachat NM (ton max, cartes de 10 € et plus) : <span id="sPv" class="pct"></span> de la cote</label>
       <div class="pctRow"><button class="pm" data-pm="-1" aria-label="Moins 1 %">−</button><input type="range" id="sPct" min="20" max="100" step="1"><button class="pm" data-pm="1" aria-label="Plus 1 %">+</button></div>
       <div class="chips" id="pctChips"></div>
@@ -686,6 +706,11 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
         <option value="avg7">Moyenne 7 jours</option>
         <option value="low">Offre la moins chère</option>
       </select>
+        </div>
+      <div class="box">
+        <b>Grille selon l'état de la carte</b>
+        <div id="gridBox"></div>
+      </div>
       <div class="box">
         <b>Comment le prix est vérifié</b>
         Pour chaque carte, l'app croise <b style="display:inline">Cardmarket</b> et <b style="display:inline">TCGplayer</b> (marché US) :
@@ -695,26 +720,26 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
           <span class="pill p-faible" style="margin:0"><i></i>Faible</span><span>Les sources ne sont pas d'accord : l'app retient le prix le plus bas, par prudence. Vérifie avant d'acheter.</span>
         </div>
       </div>
-      <div class="box">
-        <b>Apparence</b>
-        <div class="chips" id="themeChips"><button data-theme-set="auto">Automatique</button><button data-theme-set="light">☀️ Clair</button><button data-theme-set="dark">🌙 Sombre</button></div>
-        <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
       </div>
+      <div class="sset" data-s="vente" hidden>
+        <h2>Ventes</h2>
+      <div class="box">
+        <b>Plateformes et frais</b>
+        <div id="feeBox"></div>
+      </div>
+      </div>
+      <div class="sset" data-s="ent" hidden>
+        <h2>Mon entreprise &amp; vue client</h2>
+      <div class="box">
+        <b>Mon entreprise</b>
+        <div id="brandBox"></div>
+      </div>
+      </div>
+      <div class="sset" data-s="sync" hidden>
+        <h2>Synchronisation &amp; sauvegarde</h2>
       <div class="box">
         <b>Synchronisation iPhone ↔ Mac</b>
         <div id="syncBox"></div>
-      </div>
-      <div class="box">
-        <b>Prix selon l'état de la carte</b>
-        <div id="gridBox"></div>
-      </div>
-      <div class="box">
-        <b>Mon entreprise &amp; vue client</b>
-        <div id="brandBox"></div>
-      </div>
-      <div class="box">
-        <b>Alertes de prix de mon stock</b>
-        <div id="mvBox"></div>
       </div>
       <div class="box">
         <b>Sauvegarde de mon stock</b>
@@ -723,9 +748,24 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
         <label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin-top:10px;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">Restaurer un fichier<input type="file" id="invImp" accept="application/json,.json" hidden></label>
         <div class="small" id="invMsg"></div>
       </div>
+      </div>
+      <div class="sset" data-s="notif" hidden>
+        <h2>Notifications</h2>
+      <div class="box">
+        <b>Alertes de prix de mon stock</b>
+        <div id="mvBox"></div>
+      </div>
       <div class="box">
         <b>Alertes « une carte s'envole »</b>
         <div id="pushBox"></div>
+      </div>
+      </div>
+      <div class="sset" data-s="app" hidden>
+        <h2>Application</h2>
+      <div class="box">
+        <b>Apparence</b>
+        <div class="chips" id="themeChips"><button data-theme-set="auto">Automatique</button><button data-theme-set="light">☀️ Clair</button><button data-theme-set="dark">🌙 Sombre</button></div>
+        <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
       </div>
       <div class="box">
         <b>Base des cartes françaises</b>
@@ -733,6 +773,10 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
         <button id="dbRefresh" class="sec">Mettre à jour maintenant</button>
       </div>
       <p class="small" style="text-align:center;margin-top:16px">Prix Cardmarket mis à jour chaque jour (TCGdex) · contrôle TCGplayer · photos vérifiées carte par carte (TCGdex, Limitless, pokemontcg.io)</p>
+        <p class="small" style="text-align:center" id="setVer"></p>
+      </div>
+      </div>
+      </div>
     </div>
   </section>
 
@@ -1930,7 +1974,32 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#mvCopyK')){try{await navigator.clipboard.writeText(sync.token);toast('Clé copiée : colle-la dans GitHub')}catch(_){toast('Copie impossible sur cet appareil')}return}
   if(e.target.closest('#mvTest')){try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:sync.ntfy,title:'PokéAlex',message:'✓ Les alertes de prix de ton stock arriveront ici.',tags:['package']})});toast(r.ok?'Test envoyé : regarde ton iPhone':'Échec de l\'envoi')}catch(_){toast('Échec de l\'envoi')}}
 });
-function openSettings(){syncUI();mvUI();brandUI();pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
+/* Réglages : menu par rubriques (iPhone : liste puis rubrique · Mac : menu à gauche) */
+const SETS=[['prix','💶','Prix de rachat'],['vente','🏷️','Ventes'],['ent','🏢','Mon entreprise & vue client'],['sync','☁️','Synchronisation & sauvegarde'],['notif','🔔','Notifications'],['app','⚙️','Application']];
+let setSec=null;
+function setSub(k){
+  switch(k){
+    case 'prix':return `Max NM ${cfg.pct} % · grille ${ETS.map(e=>buyBase(e)).join('/')} %`;
+    case 'vente':return useEbay?'Vinted + eBay':'Vinted uniquement · 0 % de frais';
+    case 'ent':return (brand.name||'Nom à renseigner')+(cli.pin?' · code vue client ✓':' · code vue client à choisir');
+    case 'sync':return sync.on?(syncMsg?'⚠ '+syncMsg:'Activée'+(sync.last?' · '+agoShort(sync.last):'')):'Désactivée';
+    case 'notif':return sync.ntfy?'Prix du stock ✓ · cartes qui s\'envolent':'À configurer';
+    case 'app':return 'Apparence, base des cartes, version';
+  }
+}
+function setMenuUI(){
+  $('#setMenu').innerHTML=SETS.map(([k,ic,t])=>`<button data-sec="${k}" class="${setSec===k?'on':''}"><i>${ic}</i><span><b>${t}</b><small>${esc(setSub(k)||'')}</small></span><em>›</em></button>`).join('');
+}
+function setSection(k){
+  setSec=k;
+  document.querySelectorAll('#vSet .sset').forEach(x=>x.hidden=x.dataset.s!==k);
+  $('#setWrap').classList.toggle('open',!!k);
+  setMenuUI();
+  $('#vSet .scroll').scrollTop=0;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){setSection(b.dataset.sec);return}if(e.target.closest('#setBack'))setSection(null)});
+['change','click'].forEach(ev=>document.addEventListener(ev,()=>{if(tab==='reglages')setTimeout(setMenuUI,60)}));
+function openSettings(){syncUI();mvUI();brandUI();feeUI();if($('#setVer'))$('#setVer').textContent=APP_V.startsWith('__')?'Version locale':'Version '+APP_V;setSection(DESK?(setSec||'prix'):null);pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
 function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};grid.buy.NM=cfg.pct;ls.set('grid',grid);ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';if(typeof gridUI==='function')gridUI();
   for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
   for(const id of CS.keys())rerender(id);if(stock)sList()}
@@ -2403,6 +2472,14 @@ $('#invEd').addEventListener('click',async e=>{
   if(e.target.closest('#adBack')){delete $('#invEd').dataset.ad;edK=k;drawEd()}
 },true);
 
+/* ---------- Frais de vente (réglages) ---------- */
+function feeUI(){
+  const el=$('#feeBox');if(!el)return;
+  el.innerHTML=`<div class="small">Pour calculer ce que tu touches vraiment à chaque vente.</div>
+  
+  <table class="gridT"><tr><th></th><th>Commission</th><th>Fixe / vente</th></tr>${SELLP().map(k=>`<tr><td><b>${k}</b></td><td><div class="eu"><input data-fp="${k}" inputmode="decimal" value="${String(fees[k].pct).replace('.',',')}"><span>%</span></div></td><td><div class="eu"><input data-ff="${k}" inputmode="decimal" value="${String(fees[k].fix).replace('.',',')}"><span>€</span></div></td></tr>`).join('')}</table>
+  <label class="chk"><input type="checkbox" id="useEbay" ${useEbay?'checked':''}> Vendre aussi sur eBay (frais par défaut 12 % + 0,35 €, à vérifier dans ton compte)</label>`;
+}
 /* ---------- Grille de prix selon l'état (réglages) ---------- */
 function gridUI(){
   const el=$('#gridBox');if(!el)return;
@@ -2414,14 +2491,12 @@ function gridUI(){
   <div class="edsec">Petites cartes (rachat NM, les autres états suivent)</div>
   <table class="gridT">${T.map((t,i)=>`<tr><td>Cote sous <b>${eur(t.max)}</b></td><td><div class="eu"><input data-gt="${i}" inputmode="numeric" value="${t.pct}"><span>%</span></div></td></tr>`).join('')}<tr><td>À partir de <b>${eur(T.length?T[T.length-1].max:0)}</b></td><td class="sub" style="text-align:right;padding-right:12px">${buyBase('NM')} % (grille)</td></tr></table>
   <button class="sec" id="gridReset" style="margin-top:8px">Revenir à la grille conseillée</button>
-  <div class="edsec">Frais de vente (pour calculer ce que tu touches)</div>
-  <table class="gridT"><tr><th></th><th>Commission</th><th>Fixe / vente</th></tr>${SELLP().map(k=>`<tr><td><b>${k}</b></td><td><div class="eu"><input data-fp="${k}" inputmode="decimal" value="${String(fees[k].pct).replace('.',',')}"><span>%</span></div></td><td><div class="eu"><input data-ff="${k}" inputmode="decimal" value="${String(fees[k].fix).replace('.',',')}"><span>€</span></div></td></tr>`).join('')}</table>
-  <label class="chk"><input type="checkbox" id="useEbay" ${useEbay?'checked':''}> Vendre aussi sur eBay (frais par défaut 12 % + 0,35 €, à vérifier dans ton compte)</label>`;
+`;
 }
 document.addEventListener('change',e=>{
-  if(e.target.id==='useEbay'){useEbay=e.target.checked;ls.set('useEbay',useEbay);gridUI();toast(useEbay?'eBay activé':'Ventes sur Vinted uniquement');return}
+  if(e.target.id==='useEbay'){useEbay=e.target.checked;ls.set('useEbay',useEbay);feeUI();toast(useEbay?'eBay activé':'Ventes sur Vinted uniquement');return}
   const fp=e.target.dataset?.fp,ff=e.target.dataset?.ff;
-  if(fp||ff){const v=Math.max(0,parseEur(e.target.value)||0);if(fp)fees[fp].pct=v;else fees[ff].fix=v;ls.set('fees',fees);gridUI();toast('✓ Frais enregistrés');return}
+  if(fp||ff){const v=Math.max(0,parseEur(e.target.value)||0);if(fp)fees[fp].pct=v;else fees[ff].fix=v;ls.set('fees',fees);feeUI();toast('✓ Frais enregistrés');return}
   const b=e.target.dataset?.gb,sv=e.target.dataset?.gs,tv=e.target.dataset?.gt;if(!b&&!sv&&tv==null)return;
   const v=Math.min(100,Math.max(1,parseInt(e.target.value)||0));
   if(b){grid.buy[b]=v;if(b==='NM'){cfg.pct=v;ls.set('cfg',cfg);if(typeof sPct!=='undefined'&&sPct){sPct.value=v;$('#sPv').textContent=v+' %'}}}
