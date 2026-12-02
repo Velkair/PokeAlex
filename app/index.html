@@ -996,7 +996,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Enter'){e.preventDefault();go();return}
   if(k==='Escape'){e.preventDefault();key('C');return}
   if(k==='Backspace'){e.preventDefault();key('del');return}
-  if(/^[0-9/]$/.test(k)){e.preventDefault();key(k);return}
+  if(/^[0-9/]$/.test(k)){e.preventDefault();padMode(true);key(k);return}
   if(/^[a-zA-Z]$/.test(k)){e.preventDefault();if(fresh){input='';fresh=false}if(input.length<14)input+=k.toUpperCase();show();return}
 });
 $('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-k]');if(!b)return;e.preventDefault();key(b.dataset.k)});
@@ -1005,10 +1005,7 @@ $('#openPad').addEventListener('click',()=>{padMode(true);fresh=true});
 $('#padHide').addEventListener('click',()=>padMode(false));
 $('#openName').addEventListener('click',()=>$('#nameBtn').click());
 $('#disp').addEventListener('click',()=>padMode(true));
-document.addEventListener('keydown',e=>{
-  if(tab!=='recherche'||!$('#nameSheet').hidden)return;
-  if(/^[0-9/]$/.test(e.key)){padMode(true);key(e.key)}else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('go');
-});
+
 
 /* ================= Recherche par nom ================= */
 $('#nameBtn').addEventListener('click',()=>{$('#nameSheet').hidden=false;$('#nameIn').value='';$('#nameRes').innerHTML='<div class="small">Tape au moins 3 lettres.</div>';setTimeout(()=>$('#nameIn').focus(),50);loadDB()});
