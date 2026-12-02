@@ -39,8 +39,8 @@ h1{font:800 30px/1.05 var(--num);margin:8px 0 6px;letter-spacing:-.6px}
 .glass{background:var(--s1);border:1px solid var(--line);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
 
 /* Dock flottant */
-#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 12px calc(6px + env(safe-area-inset-bottom));padding:6px;border-radius:26px;background:rgba(20,24,34,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 10px 40px rgba(0,0,0,.55)}
-#nav button{background:none;border:0;padding:7px 0 5px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);font-size:10.5px;font-weight:650;transition:background .2s,color .2s}
+#nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 12px calc(6px + env(safe-area-inset-bottom));padding:6px;border-radius:26px;background:rgba(20,24,34,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 10px 40px rgba(0,0,0,.55)}
+#nav button{background:none;border:0;padding:7px 0 5px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);font-size:10px;white-space:nowrap;font-weight:650;transition:background .2s,color .2s}
 #nav button svg{width:23px;height:23px}
 #nav button.on{color:#151100;background:var(--grad);box-shadow:0 4px 18px rgba(255,190,40,.35)}
 
@@ -163,6 +163,15 @@ details.det[open] summary::after{content:' ▴'}
 .shopV .v{font-size:14px;font-weight:700;margin-top:9px;line-height:1.35;padding:9px 11px;border-radius:13px}
 .shopV .v.ok{color:#8ff5bd;background:rgba(47,227,138,.12)}.shopV .v.mid{color:#ffd88e;background:rgba(255,181,71,.12)}.shopV .v.ko{color:#ffa3a3;background:rgba(255,107,107,.12)}
 .addBuy{margin-top:8px;width:100%;height:44px;border-radius:14px;border:1px dashed rgba(47,227,138,.5);background:transparent;color:#a6f5c9;font-weight:750;font-size:14px}
+.addInv{margin-top:10px;width:100%;height:46px;border-radius:15px;border:1px solid rgba(140,190,255,.35);background:rgba(110,170,255,.1);color:#cfe3ff;font-weight:750;font-size:14.5px}
+.addInv.done{border-color:rgba(47,227,138,.45);background:rgba(47,227,138,.1);color:#a6f5c9}
+.tg.inv{background:rgba(110,170,255,.2);color:#cfe3ff}
+.qty{display:flex;align-items:center;gap:4px;flex:none}
+.qty button{width:34px;height:34px;border-radius:11px;border:1px solid var(--line2);background:var(--s2);font:800 18px var(--num);padding:0}
+.qty button.arm{background:var(--bbg);border-color:var(--bad);color:var(--bad)}
+.qty b{min-width:22px;text-align:center;font:800 16px var(--num)}
+.ilg{font-size:10px;font-weight:850;padding:2px 6px;border-radius:6px;background:var(--s3);margin-right:5px}
+.ilg.ja{background:rgba(255,93,143,.22);color:#ffb3cb}.ilg.en{background:rgba(93,155,255,.22);color:#b5d2ff}
 .cart{display:block;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px;border-radius:18px;border:1px solid rgba(255,210,63,.3);background:rgba(255,210,63,.08);color:#ffe49a;font-size:14px}
 .tot{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:15px;padding:12px 14px;border-radius:16px;background:var(--s2);margin-bottom:8px}
 .tot b{font-family:var(--num)}
@@ -295,9 +304,19 @@ details.det[open] summary::after{content:' ▴'}
   </section>
 
   <!-- ============ STOCK ============ -->
+  <section id="vInv" class="view" hidden>
+    <div class="bar">
+      <h1>Mon stock</h1>
+      <div class="tot" id="iTot"></div>
+      <div class="chips" id="iLang"></div>
+      <div class="srow"><input id="iQ" placeholder="Chercher : nom, numéro, série" autocomplete="off"><select id="iSort"><option value="t">Récents</option><option value="v">Valeur ↓</option><option value="n">Nom</option><option value="s">Série</option></select></div>
+      <div class="srow"><button class="sec" id="iAdd" style="flex:2;margin:0">＋ Ajouter une carte</button><button class="sec" id="iRef" style="flex:1;margin:0">↻ Prix</button></div>
+    </div>
+    <div class="scroll" id="iList"></div>
+  </section>
   <section id="vStock" class="view" hidden>
     <div class="bar">
-      <h1>Stock à petit prix</h1>
+      <h1>Petits prix</h1>
       <div class="chips" id="sLang"></div>
       <div class="sub" id="sSub">AR, SAR, Full Art et Gold françaises les moins chères, vérifiées chaque jour.</div>
       <div class="chips" id="fMax"></div>
@@ -356,6 +375,13 @@ details.det[open] summary::after{content:' ▴'}
         </div>
       </div>
       <div class="box">
+        <b>Sauvegarde de mon stock</b>
+        <div class="small">Ton stock est enregistré sur cet appareil. Pour le copier sur un autre (iPhone ↔ Mac) ou le mettre à l'abri, crée un fichier de sauvegarde puis restaure-le sur l'autre appareil.</div>
+        <button class="sec" id="invExp">Créer le fichier de sauvegarde</button>
+        <label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin-top:10px;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">Restaurer un fichier<input type="file" id="invImp" accept="application/json,.json" hidden></label>
+        <div class="small" id="invMsg"></div>
+      </div>
+      <div class="box">
         <b>Alertes « une carte s'envole »</b>
         <div id="pushBox"></div>
       </div>
@@ -370,7 +396,8 @@ details.det[open] summary::after{content:' ▴'}
 
   <nav id="nav">
     <button data-t="recherche" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Recherche</button>
-    <button data-t="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Stock</button>
+    <button data-t="inv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Mon stock</button>
+    <button data-t="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Petits prix</button>
     <button data-t="tendances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Tendances</button>
     <button data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
   </nav>
@@ -386,6 +413,7 @@ details.det[open] summary::after{content:' ▴'}
 <div id="cartSheet" class="sheet" hidden><div class="in">
   <h2>Mes achats</h2>
   <div id="cartList"></div>
+  <button class="addInv" id="cartToInv" style="margin-top:12px">📦 Mettre tous mes achats dans mon stock</button>
   <div class="btns" style="margin-top:12px"><a href="#" id="cartCopy" class="alt" onclick="return false">Copier la liste</a><a href="#" id="cartClear" class="alt" onclick="return false">Tout effacer</a></div>
   <button class="close" id="cartClose">Fermer</button>
 </div></div>
@@ -740,11 +768,12 @@ function cardHTML(st){
     <div class="ch">${imgTag({id:c.id,no:c.localId,sid,image:c.image},'ph1')}<div class="b">
       <div class="nm">${esc(c.name)}</div>${frName(c.name)}
       <div class="st">${esc(setLabel(sid,c.set?.name))} · ${printed(c.localId,sid)}</div>
-      <div class="tags">${tags}${isProxyImg(c.id,c.image)?'<span class="tg">📷 photo : même illustration, autre édition</span>':''}</div>
+      <div class="tags">${tags}${invBadge(c.id)}${isProxyImg(c.id,c.image)?'<span class="tg">📷 photo : même illustration, autre édition</span>':''}</div>
     </div></div>
     ${panel}${vers}
     ${st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
     <details class="det"><summary>Détail des prix et des sources</summary>${src}${notes}</details>
+    <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
   </div>`;
 }
@@ -787,7 +816,7 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-buy]');
   if(a){const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st||st.shop==null)return;
     const v=st.vs[st.sel],d=decide(v,st);
-    buys.push({id:st.c.id,n:st.c.name+(LANG==='ja'&&jpFr(st.c.name)?' ('+jpFr(st.c.name)+')':''),s:(LANG!=='fr'?L().code+' · ':'')+setLabel(st.c.set?.id||'',st.c.set?.name||''),no:printed(st.c.localId,st.c.set?.id).replace(/<[^>]+>/g,''),lab:st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'',shop:st.shop,price:d?.price||null,t:Date.now()});
+    buys.push({id:st.c.id,n:st.c.name+(LANG==='ja'&&jpFr(st.c.name)?' ('+jpFr(st.c.name)+')':''),s:(LANG!=='fr'?L().code+' · ':'')+setLabel(st.c.set?.id||'',st.c.set?.name||''),no:printed(st.c.localId,st.c.set?.id).replace(/<[^>]+>/g,''),lab:st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'',shop:st.shop,price:d?.price||null,t:Date.now(),lang:LANG,sid:st.c.set?.id||'',sn:st.c.set?.name||'',lid:st.c.localId,img:st.c.image||null,nm:st.c.name});
     ls.set('achats',buys);a.textContent='✓ Ajoutée à mes achats';a.disabled=true;refreshCart();return}
   if(e.target.closest('#cartBtn'))openCart();
 });
@@ -1031,7 +1060,7 @@ $('#nameRes').addEventListener('click',e=>{const b=e.target.closest('[data-card]
 
 /* ================= Onglets ================= */
 let tab='recherche';
-const VIEWS={recherche:'#vSearch',stock:'#vStock',tendances:'#vTrend',reglages:'#vSet'};
+const VIEWS={recherche:'#vSearch',inv:'#vInv',stock:'#vStock',tendances:'#vTrend',reglages:'#vSet'};
 function setTab(t){
   tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   for(const [k,v] of Object.entries(VIEWS))$(v).hidden=k!==t;
@@ -1039,8 +1068,105 @@ function setTab(t){
   if(t==='stock'){sChips();if(!stock)loadStock();else sList()}
   if(t==='tendances'){tChips();if(!trends)loadTrends();else tList()}
   if(t==='reglages')openSettings();
+  if(t==='inv')invView();
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
+
+/* ================= Mon stock (cartes possédées, FR / JAP / EN) ================= */
+let inv=ls.get('inv',[]);const isf={lang:'all',q:'',sort:'t'};
+const saveInv=()=>ls.set('inv',inv);
+const invKey=(id,lang,lab)=>lang+'|'+id+'|'+(lab||'');
+const invCount=id=>inv.filter(i=>i.id===id&&i.lang===LANG).reduce((a,i)=>a+i.q,0);
+const invBadge=id=>{const n=invCount(id);return n?`<span class="tg inv">📦 déjà ${n} en stock</span>`:''};
+function invAdd(x){
+  const k=invKey(x.id,x.lang,x.lab);const it=inv.find(i=>i.k===k);
+  if(it){it.q+=x.q||1;if(x.paid!=null)it.paid=x.paid;if(x.price)it.price=x.price}
+  else inv.unshift({k,t:Date.now(),...x,q:x.q||1});
+  saveInv();
+}
+function invFromState(st){
+  const c=st.c,v=st.vs[st.sel],d=decide(v,st);
+  return {id:c.id,lang:LANG,n:c.name,fr:LANG==='ja'?jpFr(c.name):'',sid:c.set?.id||'',sn:c.set?.name||'',no:c.localId,
+    pr:printed(c.localId,c.set?.id).replace(/<[^>]+>/g,''),lab:st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'',
+    img:c.image||null,price:d?.price||null,pt:Date.now(),paid:st.shop??null,q:1};
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-inv]');if(!a)return;
+  const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;
+  invAdd(invFromState(st));
+  a.classList.add('done');a.textContent=`✓ Ajoutée à mon stock (${invCount(st.c.id)} au total)`;
+  const tg=card.querySelector('.tags');if(tg){tg.querySelector('.tg.inv')?.remove();tg.insertAdjacentHTML('afterbegin',invBadge(st.c.id))}
+});
+$('#cartToInv').addEventListener('click',()=>{
+  let n=0;for(const b of buys){if(!b.id)continue;invAdd({id:b.id,lang:b.lang||'fr',n:b.nm||b.n,fr:'',sid:b.sid||'',sn:b.sn||b.s,no:b.lid||b.no,pr:b.no,lab:b.lab||'',img:b.img||null,price:b.price,pt:b.t,paid:b.shop,q:1});n++}
+  $('#cartToInv').textContent=`✓ ${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} à mon stock`;
+});
+function invView(){
+  const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
+  $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
+  $('#iSort').value=isf.sort;invList();
+}
+function invList(){
+  const q=fold(isf.q.trim());
+  let it=inv.filter(i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab].join(' ')).includes(q)));
+  const cmp={t:(a,b)=>b.t-a.t,v:(a,b)=>(b.price||0)*b.q-(a.price||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||String(a.no).localeCompare(String(b.no),'fr',{numeric:true})}[isf.sort];
+  it.sort(cmp);
+  const nb=it.reduce((a,i)=>a+i.q,0),val=it.reduce((a,i)=>a+(i.price||0)*i.q,0),paid=it.reduce((a,i)=>a+(i.paid||0)*i.q,0),hasPaid=it.some(i=>i.paid!=null);
+  $('#iTot').innerHTML=`<span>Cartes</span><b>${nb} <span class="sub">(${it.length} différentes)</span></b><span>Valeur marché</span><b class="okc">${eur(val)}</b>${hasPaid?`<span>Payé</span><b>${eur(paid)}</b>`:''}`;
+  if(!inv.length){$('#iList').innerHTML=`<div class="msg">Ton stock est vide.<br>Cherche une carte puis touche <b>📦 Ajouter à mon stock</b>.</div>`;return}
+  if(!it.length){$('#iList').innerHTML='<div class="msg">Aucune carte ne correspond.</div>';return}
+  $('#iList').innerHTML=it.slice(0,400).map(i=>`<div class="it" data-k="${esc(i.k)}">
+    <button class="lnk" data-open="${esc(i.id)}" data-l="${esc(i.lang)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
+    <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
+    <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
+    <div class="st">${i.price?`<b style="color:var(--ink)">${eur(i.price)}</b> pièce`:'prix inconnu'}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div></div></button>
+    <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></div>`).join('')
+    +(it.length>400?`<div class="small">${it.length-400} autres : affine la recherche.</div>`:'');
+}
+$('#iLang').addEventListener('click',e=>{const b=e.target.closest('[data-il]');if(!b)return;isf.lang=b.dataset.il;invView()});
+$('#iQ').addEventListener('input',e=>{isf.q=e.target.value;invList()});
+$('#iSort').addEventListener('change',e=>{isf.sort=e.target.value;invList()});
+$('#iAdd').addEventListener('click',()=>{setTab('recherche');padMode(true);input='';fresh=false;show();idle()});
+$('#iList').addEventListener('click',e=>{
+  const row=e.target.closest('[data-k]');if(!row)return;
+  const qb=e.target.closest('[data-q]');
+  if(qb){
+    const i=inv.find(x=>x.k===row.dataset.k);if(!i)return;
+    if(+qb.dataset.q<0&&i.q===1){
+      if(!qb.classList.contains('arm')){qb.classList.add('arm');qb.textContent='✕';setTimeout(()=>{if(qb.isConnected){qb.classList.remove('arm');qb.textContent='−'}},2500);return}
+      inv=inv.filter(x=>x!==i);
+    }else i.q+=+qb.dataset.q;
+    saveInv();invList();return;
+  }
+  if(e.target.closest('img[data-z]'))return;
+  const o=e.target.closest('[data-open]');if(o)showCard(o.dataset.open,o.dataset.l);
+});
+// Mise à jour des prix du stock (Cardmarket du jour, version reverse si c'en est une)
+$('#iRef').addEventListener('click',async()=>{
+  const b=$('#iRef');if(b.disabled||!inv.length)return;b.disabled=true;let done=0;
+  const med=(p,s)=>{const xs=['trend','avg7','avg30'].map(k=>p?.[k+s]).filter(x=>x>0).sort((a,b)=>a-b);return xs.length?xs[Math.floor(xs.length/2)]:null};
+  const q=[...inv];
+  await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift();
+    const r=await fetchCard(i.id,i.lang);const p=r?.d?.pricing?.cardmarket;
+    const pr=/reverse/i.test(i.lab)?(med(p,'-holo')||med(p,'')):med(p,'');
+    if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now()}
+    b.textContent=`↻ ${++done}/${inv.length}`}}));
+  saveInv();b.disabled=false;b.textContent='↻ Prix';invList();
+});
+// Sauvegarde / restauration du stock (fichier)
+function invExport(){
+  const blob=new Blob([JSON.stringify({app:'PokeAlex',v:1,date:new Date().toISOString(),inv},null,1)],{type:'application/json'});
+  const name=`pokealex-stock-${new Date().toISOString().slice(0,10)}.json`;
+  const f=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Mon stock PokéAlex'}).catch(()=>{});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+}
+async function invImport(file){
+  try{const d=JSON.parse(await file.text());const list=d.inv||d;if(!Array.isArray(list))throw 0;
+    let n=0;for(const x of list){if(!x.id||!x.lang)continue;const k=invKey(x.id,x.lang,x.lab);const old=inv.find(i=>i.k===k);if(old)Object.assign(old,x,{k});else inv.push({...x,k});n++}
+    saveInv();$('#invMsg').textContent=`✓ ${n} cartes restaurées.`;}
+  catch(e){$('#invMsg').textContent='Fichier illisible : choisis un fichier pokealex-stock-….json.'}
+}
 
 /* ================= Réglages ================= */
 const sPct=$('#sPct');
@@ -1049,6 +1175,8 @@ function openSettings(){pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$
 function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';
   for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
   for(const id of CS.keys())rerender(id);if(stock)sList()}
+$('#invExp').addEventListener('click',invExport);
+$('#invImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)invImport(f);e.target.value=''});
 sPct.addEventListener('input',saveCfg);sPct.addEventListener('change',saveCfg);
 // Boutons − / + et choix rapides (plus simple que le curseur, surtout sur Mac)
 function pctChips(){$('#pctChips').innerHTML=[50,55,60,65,70,75,80].map(v=>`<button data-pv="${v}" class="${v===cfg.pct?'on':''}">${v} %</button>`).join('')}
