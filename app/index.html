@@ -1568,7 +1568,7 @@ $('#invEd').addEventListener('click',e=>{
   if(t.closest('#sOk')){
     const n=+$('#sQ').value,sp=parseEur($('#sP').value),fee=parseEur($('#sF').value)||0;
     if(sp==null){$('#sP').focus();toast('Indique le prix de vente');return}
-    const {k,st,vp,cl,pg,cs,note,...rest}=i;
+    const {k,st,vp,...rest}=i; // le rangement est gardé : « Annuler la vente » remet la carte à sa place
     inv.unshift({...rest,k:'v|'+Date.now()+'|'+i.k,from:i.k,st:'vendu',q:n,sp,fee,plat:$('#sPl').value,d:Date.now(),t:Date.now(),u:Date.now()});
     if(n>=i.q)delItem(i);else{i.q-=n;i.u=Date.now()}
     saveInv();$('#invSheet').hidden=true;invList();
