@@ -27,10 +27,14 @@ async function loop(fn, label, maxMs) {
 
 let alerts = [];
 // 1) Surveillance des prix FR (index, tendances, alertes)
+const errors = [];
+const safe = async (label, fn) => { try { await fn(); } catch (e) { errors.push(label); log(label, "ÉCHEC :", e.message); } };
 if (!ONLY || ONLY === "watch") {
-  const r = await loop(() => watchStep(store, 120000), "watch", 25 * 60e3);
-  if (r.done && !r.idle) alerts = r.alerts || [];
-  await loop(() => extraStep(store, 120000), "extra", 10 * 60e3);
+  await safe("watch", async () => {
+    const r = await loop(() => watchStep(store, 120000), "watch", 25 * 60e3);
+    if (r.done && !r.idle) alerts = r.alerts || [];
+  });
+  await safe("extra", () => loop(() => extraStep(store, 120000), "extra", 10 * 60e3));
 }
 // 2) Index japonais / anglais
 if (!ONLY || ONLY === "index") {
@@ -41,7 +45,7 @@ if (!ONLY || ONLY === "index") {
 }
 // 3) Listes Stock FR / JAP / EN
 if (!ONLY || ONLY === "stock") {
-  for (const l of STOCK_LANGS) await loop(() => step(store, 120000, l), "stock " + l, 15 * 60e3);
+  for (const l of STOCK_LANGS) await safe("stock " + l, () => loop(() => step(store, 120000, l), "stock " + l, 15 * 60e3));
 }
 
 // Publication des fichiers lus par l'app
@@ -63,3 +67,6 @@ if (alerts.length && TOPIC) {
   });
   log("notification", r.status, alerts.length, "cartes");
 } else log("pas d'alerte aujourd'hui");
+
+// Échec partiel (ex. TCGdex injoignable) : on garde les données de la veille et on le signale dans GitHub
+if (errors.length) { console.log("::warning::Étapes en échec : " + errors.join(", ")); }
