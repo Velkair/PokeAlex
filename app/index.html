@@ -278,6 +278,9 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .it.mv{flex-wrap:wrap;align-items:flex-start}
 /* Vue client */
 .clientBtn{height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:750 12.5px var(--num);white-space:nowrap;cursor:pointer}
+.basketBtn{position:relative;width:38px;height:34px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);font-size:17px;cursor:pointer;padding:0;flex:none}
+.basketBtn .bkN{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font:800 11px/19px var(--num);text-align:center}
+.basketBtn .bkN[hidden]{display:none}
 .clientBtn.on{background:var(--grad);color:#1a1300;border-color:transparent}
 #clientBar{display:flex;align-items:center;gap:12px;margin:4px 14px 6px;padding:10px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
 #clientBar[hidden]{display:none}
@@ -573,7 +576,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
 
   <!-- ============ RECHERCHE ============ -->
   <section id="vSearch" class="view">
-    <div class="brand"><span class="lo"><i></i><span>Poké<b>Alex</b></span></span><span style="display:flex;align-items:center;gap:10px"><span class="st2" id="dbState"><span class="dot"></span>Prix du jour</span><button class="clientBtn" data-client-toggle aria-label="Vue client">👤<span> Mode client</span></button><button class="themeBtn" data-theme-toggle aria-label="Changer de thème"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></span></div>
+    <div class="brand"><span class="lo"><i></i><span>Poké<b>Alex</b></span></span><span style="display:flex;align-items:center;gap:10px"><span class="st2" id="dbState"><span class="dot"></span>Prix du jour</span><button class="clientBtn" data-client-toggle aria-label="Vue client">👤<span> Mode client</span></button><button class="basketBtn" data-basket aria-label="Panier de rachat">🧺<b class="bkN" hidden>0</b></button><button class="themeBtn" data-theme-toggle aria-label="Changer de thème"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></span></div>
     <div id="clientBar" hidden></div>
     <div class="top">
       <button class="sq lang" id="langBtn" aria-label="Langue des cartes"></button>
@@ -726,7 +729,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
     <button data-t="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Petits prix</button>
     <button data-t="tendances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Tendances</button>
     <button data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
-    <div class="navRight"><div class="navLang"><button data-lang="fr">🇫🇷 FR</button><button data-lang="ja">🇯🇵 JAP</button><button data-lang="en">🇬🇧 EN</button></div><span class="st2" id="navState"><span class="dot"></span>Prix du jour</span><button class="clientBtn" data-client-toggle aria-label="Vue client">👤<span> Mode client</span></button><button class="themeBtn" data-theme-toggle aria-label="Changer de thème"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></div>
+    <div class="navRight"><div class="navLang"><button data-lang="fr">🇫🇷 FR</button><button data-lang="ja">🇯🇵 JAP</button><button data-lang="en">🇬🇧 EN</button></div><span class="st2" id="navState"><span class="dot"></span>Prix du jour</span><button class="clientBtn" data-client-toggle aria-label="Vue client">👤<span> Mode client</span></button><button class="basketBtn" data-basket aria-label="Panier de rachat">🧺<b class="bkN" hidden>0</b></button><button class="themeBtn" data-theme-toggle aria-label="Changer de thème"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></div>
   </nav>
 </div>
 
@@ -1151,7 +1154,7 @@ function cardHTML(st){
     ${panel}${vers}
     ${st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
     <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${sparkHTML(v)}${src}${notes}</details>
-    <button class="addLot" data-lot="1">🧾 Ajouter à l'offre de rachat</button>
+    <button class="addLot" data-lot="1">🧺 Ajouter au panier de rachat</button>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.cmName||c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
   </div>`;
@@ -2097,6 +2100,22 @@ const offerOf=v=>v==null?null:r10(v*cli.pct/100);
 const brandName=()=>brand.name||'PokéAlex';
 const ETAT_TXT={NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',PL:'Played',PO:'Poor'};
 
+/* ---------- Liens externes (Cardmarket…) : toujours hors de l'app, pour ne jamais rester bloqué ---------- */
+const STANDALONE=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="http"]');if(!a||e.defaultPrevented)return;
+  let u;try{u=new URL(a.href)}catch(_){return}
+  if(u.origin===location.origin)return;
+  e.preventDefault();
+  // Mac : petite fenêtre à part (toujours la même), centrée, qu'on ferme pour revenir à l'app
+  const big=matchMedia('(min-width:1024px) and (pointer:fine)').matches;
+  let w=null;
+  if(big){const W=Math.min(1100,screen.availWidth-120),H=Math.min(780,screen.availHeight-120),L=Math.round((screen.availWidth-W)/2),T=Math.round((screen.availHeight-H)/2);
+    w=window.open(a.href,'pokealex-ext',`popup,width=${W},height=${H},left=${L},top=${T}`);if(w){try{w.opener=null;w.focus()}catch(_){}}}
+  else w=window.open(a.href,'_blank','noopener');
+  if(!w&&!big&&!STANDALONE)location.href=a.href;
+});
+
 /* ---------- Mode client ---------- */
 function applyClient(){
   document.documentElement.toggleAttribute('data-client',CLIENT);
@@ -2158,24 +2177,25 @@ function sparkHTML(v){
 function lotBar(){
   if(!lot.length)return '';
   const n=lot.reduce((a,x)=>a+x.q,0),of=lot.reduce((a,x)=>a+(x.offer||0)*x.q,0);
-  return `<button class="cart lotb" id="lotBtn">🧾 Offre de rachat : <b>${n}</b> carte${n>1?'s':''} · total <b>${eur(of)}</b> ›</button>`;
+  return `<button class="cart lotb" id="lotBtn">🧺 Panier de rachat : <b>${n}</b> carte${n>1?'s':''} · total <b>${eur(of)}</b> ›</button>`;
 }
-function refreshLot(){const el=document.getElementById('lotBtn');const h=lotBar();if(el){if(h)el.outerHTML=h;else el.remove()}else if(h&&$('#res'))$('#res').insertAdjacentHTML('afterbegin',h)}
+function refreshLot(){const n=lot.reduce((a,x)=>a+x.q,0);document.querySelectorAll('.bkN').forEach(b=>{b.hidden=!n;b.textContent=n});
+  const el=document.getElementById('lotBtn');const h=lotBar();if(el){if(h)el.outerHTML=h;else el.remove()}else if(h&&$('#res'))$('#res').insertAdjacentHTML('afterbegin',h)}
 const lotMarket=x=>x.price==null?null:(x.et==='PL'||x.et==='PO'?Math.round(x.price*0.3*100)/100:x.price);
 function lotAdd(st){
   const c=st.c,v=st.vs[st.sel],d=decide(v,st);
   const lab=st.vs.length>1?(v.shared?v.shared.join(' / '):v.lab):'';
   const k=LANG+'|'+c.id+'|'+lab;const ex=lot.find(x=>x.k===k);
   if(ex)ex.q++;else lot.push({k,id:c.id,lang:LANG,n:c.name,fr:LANG==='ja'?jpFr(c.name):'',sid:c.set?.id||'',sn:c.set?.name||'',no:c.localId,pr:printed(c.localId,c.set?.id).replace(/<[^>]+>/g,''),lab,img:c.image||null,price:d?.price??null,max:d?bid(d.price):null,offer:offerOf(d?.price),et:'NM',q:1,pid:v?.pid||null});
-  saveLot();toast(`🧾 Ajoutée à l'offre · ${lot.reduce((a,x)=>a+x.q,0)} carte(s)`);
+  saveLot();toast(`🧺 Ajoutée au panier · ${lot.reduce((a,x)=>a+x.q,0)} carte(s)`);
 }
 document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-lot]');if(a){const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(st){lotAdd(st);a.textContent='✓ Ajoutée à l\'offre de rachat';a.classList.add('done')}return}
-  if(e.target.closest('#lotBtn')){openLot();return}
+  const a=e.target.closest('[data-lot]');if(a){const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(st){lotAdd(st);a.textContent='✓ Ajoutée au panier';a.classList.add('done')}return}
+  if(e.target.closest('#lotBtn')||e.target.closest('[data-basket]')){openLot();return}
 });
 function openLot(){
   const n=lot.reduce((a,x)=>a+x.q,0),mk=lot.reduce((a,x)=>a+(lotMarket(x)||0)*x.q,0),of=lot.reduce((a,x)=>a+(x.offer||0)*x.q,0);
-  gSheet(`<div class="lotH">${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><h2 style="margin:0">Offre de rachat</h2><div class="sub">${esc(brandName())} · ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
+  gSheet(`<div class="lotH">${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><h2 style="margin:0">Panier de rachat</h2><div class="sub">${esc(brandName())} · ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
   ${lot.length?`<div class="lotL">${lot.map((x,i)=>`<div class="lotR" data-li="${i}">${imgTag({id:x.id,no:x.no,sid:x.sid,image:x.img,lang:x.lang})}
     <div class="b"><div class="nm">${esc(x.fr||x.n)}${x.q>1?` <span class="sub">× ${x.q}</span>`:''}</div><div class="st"><span class="ilg ${esc(x.lang)}">${LANGS[x.lang]?.code||''}</span>${esc(x.lang==='ja'?x.sid:x.sn)} · ${esc(x.pr)}${x.lab?' · '+esc(x.lab):''}</div>
     <div class="ets">${['NM','EX','GD','LP','PL','PO'].map(k=>`<button data-let="${k}" class="${x.et===k?'on':''}" title="${ETAT_TXT[k]}">${k}</button>`).join('')}</div></div>
@@ -2185,8 +2205,8 @@ function openLot(){
   <div class="tot lotT"><span>Cartes</span><b>${n}</b><span>Valeur marché (Cardmarket)</span><b>${eur(mk)}</b><span style="font-size:18px;font-weight:800">Notre offre</span><b style="font-size:24px" class="okc">${eur(of)}</b></div>
   <div class="pro srow"><button class="sec" data-lpct="-5" style="flex:1;margin:0">Offre −5 %</button><button class="sec" data-lpct="5" style="flex:1;margin:0">Offre +5 %</button><span class="sub" style="align-self:center">${cli.pct} % du marché</span></div>
   <button class="addInv" id="lotBon">✓ Offre acceptée → bon de rachat</button>
-  <div class="btns" style="margin-top:8px"><a href="#" class="alt" id="lotClear" onclick="return false">Vider l'offre</a></div>`
-  :'<div class="small">Aucune carte. Cherche une carte puis touche <b>🧾 Ajouter à l\'offre de rachat</b>.</div>'}
+  <div class="btns" style="margin-top:8px"><a href="#" class="alt" id="lotClear" onclick="return false">Vider le panier</a></div>`
+  :'<div class="small">Le panier est vide. Cherche une carte puis touche <b>🧺 Ajouter au panier de rachat</b>.</div>'}
   <button class="close" data-gclose="1">Fermer</button>`);
 }
 $('#gIn').addEventListener('click',e=>{
@@ -2216,7 +2236,7 @@ function bonForm(){
   <label class="chk"><input type="checkbox" id="bInv" checked> Ajouter les cartes à mon stock (prix payé = offre)</label>
   <div class="small koc" id="bMsg"></div>
   <button class="addInv" id="bOk">✓ Valider et créer le bon</button>
-  <button class="close" id="bBack">Retour à l'offre</button>`);
+  <button class="close" id="bBack">Retour au panier</button>`);
   initSig();
 }
 function initSig(){
