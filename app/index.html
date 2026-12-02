@@ -279,7 +279,8 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 /* Vue client */
 .clientBtn{height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:750 12.5px var(--num);white-space:nowrap;cursor:pointer}
 html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([data-client]) #lotBtn{display:none!important}
-.etRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.etRow span{font-size:12px;padding:4px 8px;border-radius:8px;background:rgba(var(--w),.06);color:var(--mut);font-family:var(--num)}.etRow b{color:var(--ink)}.etRow .tierN{background:rgba(255,181,71,.15);color:var(--warn)}
+.etRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.etRow span{font-size:12px;padding:4px 8px;border-radius:8px;background:rgba(var(--w),.06);color:var(--mut);font-family:var(--num)}.etRow b{color:var(--ink)}
+.netRow{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mut)}.netRow b{color:var(--ink);font-family:var(--num)}.netRow i{font-style:normal;font-weight:700}.etRow .tierN{background:rgba(255,181,71,.15);color:var(--warn)}
 .cliEt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.cliEt span{font-size:13px;padding:5px 10px;border-radius:9px;background:rgba(var(--w),.07);color:var(--mut)}.cliEt b{color:var(--ink);font-family:var(--num)}
 #brandBox .edl{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);font-weight:700}
 #brandBox input:not([type=file]){height:44px;border-radius:13px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font-size:16px;padding:0 11px;width:100%}
@@ -1529,7 +1530,11 @@ const pxTxt=i=>i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
 const STATUS={stock:'📦 À vendre',vente:'🏷️ En vente',garde:'⭐ Collection'};
 const ETATS=[['NM','Near Mint'],['EX','Excellent'],['GD','Good'],['LP','Light Played'],['PL','Played'],['PO','Poor']];
-const PLATS=['Vinted','Cardmarket','Leboncoin','eBay','Whatnot','Brocante / salon','Main propre','Autre'];
+const PLATS=['Vinted','eBay','Main propre','Autre'];
+/* Frais de vente par plateforme (modifiables dans Réglages) */
+let fees=Object.assign({Vinted:{pct:0,fix:0},eBay:{pct:12,fix:0.35}},ls.get('fees',{}));
+const feeOf=(plat,amount)=>{const f=fees[plat];return f&&amount?Math.round((amount*f.pct/100+f.fix)*100)/100:0};
+const netOf=(plat,v)=>v==null?null:Math.round((v-feeOf(plat,v))*100)/100;
 const stOf=i=>i.st&&STATUS[i.st]?i.st:'stock';
 const locTxt=i=>i.cl?`📒 ${i.cl}${i.pg?' · p.'+i.pg:''}${i.cs?' · case '+i.cs:''}`:'';
 const classeurs=()=>[...new Set(STK().map(i=>i.cl).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
@@ -1656,10 +1661,12 @@ function drawEd(){
   <div class="edsec">Prix</div>
   <div class="edg2"><label>Payé (pièce)<div class="eu"><input id="edPaid" inputmode="decimal" placeholder="—" value="${i.paid!=null?String(i.paid).replace('.',','):''}"><span>€</span></div></label>
   <label>Prix de vente affiché<div class="eu"><input id="edVp" inputmode="decimal" placeholder="${i.price?String(Math.ceil(VP(i)*10)/10).replace('.',','):'—'}" value="${i.vp!=null?String(i.vp).replace('.',','):''}"><span>€</span></div></label></div>
-  ${st==='vente'?`<label class="edl">En vente sur<select id="edPlat"><option value="">—</option>${PLATS.map(p=>`<option ${i.plat===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}
+  ${(()=>{const v=i.vp??VP(i);if(!v)return '';const nv=netOf('Vinted',v),ne=netOf('eBay',v);const mv=i.paid!=null?nv-i.paid:null,me=i.paid!=null?ne-i.paid:null;
+    return `<div class="netRow"><span>Net Vinted <b>${eur(nv)}</b>${mv!=null?` <i class="${mv>=0?'okc':'koc'}">(${mv>=0?'+':''}${eur(mv)})</i>`:''}</span><span>Net eBay <b>${eur(ne)}</b>${me!=null?` <i class="${me>=0?'okc':'koc'}">(${me>=0?'+':''}${eur(me)})</i>`:''}</span></div>`})()}
+  ${st==='vente'?`<label class="edl">En vente sur<select id="edPlat"><option value="">—</option>${['Vinted','eBay','Vinted + eBay'].map(p=>`<option ${i.plat===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}
   <label class="edl">Note<input id="edNote" placeholder="ex. petit défaut au dos, toploader…" value="${esc(i.note||'')}"></label>
   ${edSell?sellForm(i):`<button class="addInv" id="edSellBtn">💶 Vendre${i.q>1?' (une partie ou tout)':''}</button>`}
-  <button class="sec" id="edAd" style="width:100%;margin-top:8px">📝 Créer l'annonce (Vinted, Cardmarket…)</button>
+  <button class="sec" id="edAd" style="width:100%;margin-top:8px">📝 Créer l'annonce Vinted / eBay</button>
   <div class="btns" style="margin-top:10px"><a href="#" class="alt" id="edOpen" onclick="return false">Fiche prix</a><a href="#" class="alt" id="edDel" onclick="return false">Supprimer</a></div>
   <button class="close" id="edClose">Fermer</button>`;
 }
@@ -1668,11 +1675,18 @@ function sellForm(i){
   return `<div class="sellf"><div class="edsec" style="margin-top:0">Enregistrer une vente</div>
   <div class="edg2"><label>Quantité vendue<select id="sQ">${Array.from({length:i.q},(_,n)=>`<option ${n+1===i.q?'selected':''}>${n+1}</option>`).join('')}</select></label>
   <label>Prix de vente (pièce)<div class="eu"><input id="sP" inputmode="decimal" value="${p?String(p).replace('.',','):''}"><span>€</span></div></label>
-  <label>Plateforme<select id="sPl">${PLATS.map(x=>`<option ${i.plat===x?'selected':''}>${x}</option>`).join('')}</select></label>
-  <label>Frais / port (total)<div class="eu"><input id="sF" inputmode="decimal" placeholder="0"><span>€</span></div></label></div>
+  <label>Plateforme<select id="sPl">${PLATS.map(x=>`<option ${(i.plat||'Vinted').startsWith(x)?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Frais plateforme (total)<div class="eu"><input id="sF" inputmode="decimal" value="${String(feeOf((i.plat||'Vinted').split(' ')[0],(p||0)*i.q)).replace('.',',')}"><span>€</span></div></label></div>
+  <div class="small" id="sNet"></div>
   <div class="srow"><button class="addInv" id="sOk" style="flex:2">✓ Valider la vente</button><button class="sec" id="sNo" style="flex:1;margin:0">Annuler</button></div></div>`;
 }
 const touch=i=>{i.u=Date.now();saveInv()};
+// Vente : frais recalculés selon la plateforme, la quantité et le prix
+function sellCalc(){const i=inv.find(x=>x.k===edK);if(!i||!$('#sP'))return;const n=+$('#sQ').value,sp=parseEur($('#sP').value)||0,pl=$('#sPl').value;
+  if(!$('#sF').dataset.manual)$('#sF').value=String(feeOf(pl,sp*n)).replace('.',',');
+  const f=parseEur($('#sF').value)||0,net=sp*n-f;$('#sNet').innerHTML=`Tu touches <b>${eur(net)}</b>${i.paid!=null?` · bénéfice <b class="${net-i.paid*n>=0?'okc':'koc'}">${eur(net-i.paid*n)}</b>`:''}`}
+$('#invEd').addEventListener('input',e=>{if(e.target.id==='sF')e.target.dataset.manual='1';if(['sP','sF'].includes(e.target.id))sellCalc()});
+$('#invEd').addEventListener('change',e=>{if(['sQ','sPl'].includes(e.target.id))sellCalc()});
 $('#invEd').addEventListener('click',e=>{
   const i=inv.find(x=>x.k===edK);if(!i)return;const t=e.target;
   const q=t.closest('[data-eq]');if(q){const n=i.q+ +q.dataset.eq;if(n<1){toast('Pour retirer la carte : bouton Supprimer');return}i.q=n;touch(i);drawEd();return}
@@ -1680,7 +1694,7 @@ $('#invEd').addEventListener('click',e=>{
   const et=t.closest('[data-eet]');if(et){i.et=i.et===et.dataset.eet?undefined:et.dataset.eet;touch(i);drawEd();return}
   const cs=t.closest('[data-cs]');if(cs){const n=+cs.dataset.cs;if(!i.pg)i.pg=1;i.cs=i.cs===n?undefined:n;touch(i);drawEd();return}
   if(t.closest('#edFree')){const cl=$('#edCl').value.trim()||classeurs()[0]||'A';i.cl=cl;ls.set('lastCl',cl);Object.assign(i,nextSlot(cl,i));touch(i);drawEd();toast(`📒 ${locTxt(i)}`);return}
-  if(t.closest('#edSellBtn')){edSell=true;drawEd();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
+  if(t.closest('#edSellBtn')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
   if(t.closest('#sNo')){edSell=false;drawEd();return}
   if(t.closest('#sOk')){
     const n=+$('#sQ').value,sp=parseEur($('#sP').value),fee=parseEur($('#sF').value)||0;
@@ -2362,13 +2376,15 @@ document.addEventListener('click',e=>{if(e.target.closest('#compCsv')){
 function adText(i,plat){
   const p=i.vp??(i.price?Math.ceil(VP(i)*10)/10:null),lg={fr:'française',ja:'japonaise',en:'anglaise'}[i.lang]||'';
   const nm=i.fr&&i.lang==='ja'?`${i.fr} (${i.n})`:i.n,et=i.et||'NM';
-  const title=`Carte Pokémon ${nm} ${i.pr||i.no} ${i.lang==='ja'?'JAP':i.lang==='en'?'EN':'FR'}${i.lab?' '+i.lab:''}`;
-  const body=`${title}\n\n• Série : ${i.lang==='ja'?i.sid+(i.sn?' – '+i.sn:''):i.sn}\n• Numéro : ${i.pr||i.no}\n• Langue : ${lg}${i.lab?'\n• Version : '+i.lab:''}\n• État : ${ETAT_TXT[et]} (${et})${i.note&&!/^Bon /.test(i.note)?'\n• Remarque : '+i.note:''}\n\nEnvoi soigné : sleeve + toploader, sous enveloppe rigide.${plat==='vinted'?'\nN\'hésitez pas à regarder mes autres cartes, réduction sur les lots !':''}\n${p?'\nPrix : '+eur(p):''}`;
+  const L3=i.lang==='ja'?'JAP':i.lang==='en'?'EN':'FR';
+  let title=plat==='ebay'?`Carte Pokémon ${nm} ${i.pr||i.no} ${i.lang==='ja'?i.sid:i.sn} ${L3} ${et}${i.lab?' '+i.lab:''}`:`Carte Pokémon ${nm} ${i.pr||i.no} ${L3}${i.lab?' '+i.lab:''}`;
+  if(plat==='ebay'&&title.length>80)title=title.slice(0,80);
+  const body=`${title}\n\n• Série : ${i.lang==='ja'?i.sid+(i.sn?' – '+i.sn:''):i.sn}\n• Numéro : ${i.pr||i.no}\n• Langue : ${lg}${i.lab?'\n• Version : '+i.lab:''}\n• État : ${ETAT_TXT[et]} (${et})${i.note&&!/^Bon /.test(i.note)?'\n• Remarque : '+i.note:''}\n\nEnvoi soigné : sleeve + toploader, sous enveloppe rigide.${plat==='vinted'?'\nN\'hésitez pas à regarder mes autres cartes, réduction sur les lots !':'\nExpédition rapide et suivie. Carte vérifiée avant envoi, photos réelles de la carte vendue.'}\n${p?'\nPrix : '+eur(p):''}`;
   return {title,body,p};
 }
 function adSheet(k,plat){
   const i=inv.find(x=>x.k===k);if(!i)return;plat=plat||'vinted';const a=adText(i,plat);
-  $('#invEd').innerHTML=`<h2>Annonce</h2><div class="chips"><button data-adp="vinted" class="${plat==='vinted'?'on':''}">Vinted</button><button data-adp="cm" class="${plat==='cm'?'on':''}">Cardmarket / autre</button></div>
+  $('#invEd').innerHTML=`<h2>Annonce</h2><div class="chips"><button data-adp="vinted" class="${plat==='vinted'?'on':''}">Vinted</button><button data-adp="ebay" class="${plat==='ebay'?'on':''}">eBay</button></div>
   <label class="edl">Titre<input id="adT" value="${esc(a.title)}"></label>
   <label class="edl">Description<textarea id="adB" rows="11">${esc(a.body)}</textarea></label>
   <div class="srow"><button class="addInv" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
@@ -2395,9 +2411,14 @@ function gridUI(){
   <td><div class="eu"><input data-gs="${k}" inputmode="numeric" value="${grid.sell[k]}"><span>%</span></div></td></tr>`).join('')}</table>
   <div class="edsec">Petites cartes (rachat NM, les autres états suivent)</div>
   <table class="gridT">${T.map((t,i)=>`<tr><td>Cote sous <b>${eur(t.max)}</b></td><td><div class="eu"><input data-gt="${i}" inputmode="numeric" value="${t.pct}"><span>%</span></div></td></tr>`).join('')}<tr><td>À partir de <b>${eur(T.length?T[T.length-1].max:0)}</b></td><td class="sub" style="text-align:right;padding-right:12px">${buyBase('NM')} % (grille)</td></tr></table>
-  <button class="sec" id="gridReset" style="margin-top:8px">Revenir à la grille conseillée</button>`;
+  <button class="sec" id="gridReset" style="margin-top:8px">Revenir à la grille conseillée</button>
+  <div class="edsec">Frais de vente (pour calculer ce que tu touches)</div>
+  <table class="gridT"><tr><th></th><th>Commission</th><th>Fixe / vente</th></tr>${['Vinted','eBay'].map(k=>`<tr><td><b>${k}</b></td><td><div class="eu"><input data-fp="${k}" inputmode="decimal" value="${String(fees[k].pct).replace('.',',')}"><span>%</span></div></td><td><div class="eu"><input data-ff="${k}" inputmode="decimal" value="${String(fees[k].fix).replace('.',',')}"><span>€</span></div></td></tr>`).join('')}</table>
+  <div class="small">Par défaut : Vinted 0 % côté vendeur, eBay 12 % + 0,35 € (ordre de grandeur pour un vendeur pro en cartes). Vérifie tes vrais taux dans ton compte et ajuste.</div>`;
 }
 document.addEventListener('change',e=>{
+  const fp=e.target.dataset?.fp,ff=e.target.dataset?.ff;
+  if(fp||ff){const v=Math.max(0,parseEur(e.target.value)||0);if(fp)fees[fp].pct=v;else fees[ff].fix=v;ls.set('fees',fees);gridUI();toast('✓ Frais enregistrés');return}
   const b=e.target.dataset?.gb,sv=e.target.dataset?.gs,tv=e.target.dataset?.gt;if(!b&&!sv&&tv==null)return;
   const v=Math.min(100,Math.max(1,parseInt(e.target.value)||0));
   if(b){grid.buy[b]=v;if(b==='NM'){cfg.pct=v;ls.set('cfg',cfg);if(typeof sPct!=='undefined'&&sPct){sPct.value=v;$('#sPv').textContent=v+' %'}}}
