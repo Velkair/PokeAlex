@@ -277,9 +277,9 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
   #nav>button.on{color:#151100;background:var(--grad);box-shadow:0 4px 18px rgba(255,180,30,.3)}
   .navRight{display:flex;align-items:center;gap:16px;margin-left:auto}
   .navLang{display:flex;gap:3px;padding:3px;border-radius:13px;background:var(--s1);border:1px solid var(--line)}
-  .navLang button{border:0;background:none;padding:7px 12px;border-radius:10px;font:700 13px var(--num);color:var(--mut)}
-  .navLang button:hover{color:var(--ink)}
-  .navLang button.on{background:var(--s3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+  #nav .navLang button{display:flex;flex-direction:row;gap:5px;border:0;background:none;padding:7px 12px;border-radius:10px;font:700 13px var(--num);color:var(--mut);box-shadow:none}
+  #nav .navLang button:hover{color:var(--ink)}
+  #nav .navLang button.on{background:var(--s3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
   .navRight .st2{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
   .navRight .st2 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
   /* Pages centrées */
@@ -900,7 +900,7 @@ function cardHTML(st){
     const pc=v.base?st.pcx:null;
     const rows=[];
     if(v.p)rows.push(['Cardmarket — tendance',eur(v.p['trend'+v.sfx])],['Cardmarket — moyenne 7 j / 30 j',`${eur(v.p['avg7'+v.sfx])} / ${eur(v.p['avg30'+v.sfx])}`],['Cardmarket — offre la moins chère',eur(v.p['low'+v.sfx])]);
-    if(v.base&&LANG==='fr')rows.push(['Pokécardex — prix moyen',pc===undefined?'<span class="spin sm"></span>':pc?.ok?eur(pc.price):'<span class="mu">indisponible</span>']);
+    if(v.base&&LANG==='fr'&&PCX)rows.push(['Pokécardex — prix moyen',pc===undefined?'<span class="spin sm"></span>':pc?.ok?eur(pc.price):'<span class="mu">indisponible</span>']);
     rows.push(['TCGplayer (US, converti)',v.us?`${eur(v.us*FX)} <span class="mu">(${v.us.toFixed(2).replace('.',',')} $)</span>`:`<span class="mu">${LANG==='ja'?'ne cote pas le japonais':'indisponible'}</span>`]);
     src=`<div class="src">${rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('')}</div>`;
   }
@@ -1556,6 +1556,7 @@ const APP_V='__APP_V__';
   fill(55);
   try{await Promise.race([loadDB(),new Promise(r=>setTimeout(r,6000))])}catch(e){}
   fill(85);
+  if(tab==='recherche'&&!input&&!RES)idle();
   if(DB)msg(`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · prix ${ago(DB.updated)}`);
   fill(100);
   await new Promise(r=>setTimeout(r,Math.max(250,1100-(Date.now()-t0))));
