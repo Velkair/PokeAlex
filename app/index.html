@@ -672,8 +672,8 @@ const LIMO=new Map();let JAP=null;
 async function loadJaP(){
   if(JAP)return JAP;
   const c=await idbGetK('kv','japrices');
-  if(c&&Date.now()-c.got<12*36e5){JAP=c.m;return JAP}
-  try{const m=await getJSON('data/ja-prices.json?d='+dayKey(),2,20000);JAP=m.prices||{};idbPutK('kv','japrices',{got:Date.now(),m:JAP})}catch(e){if(c)JAP=c.m}
+  if(c&&c.av==='__APP_V__'&&Date.now()-c.got<12*36e5){JAP=c.m;return JAP}
+  try{const m=await getJSON('data/ja-prices.json?d='+dayKey(),2,20000);JAP=m.prices||{};idbPutK('kv','japrices',{got:Date.now(),av:'__APP_V__',m:JAP})}catch(e){if(c)JAP=c.m}
   return JAP;
 }
 function limCard(id){
@@ -721,13 +721,13 @@ function loadDB(force){
     if(lang==='ja'){await loadJPN();await loadJaP()}else await loadImgMap();
     if(!force&&MEM[lang]&&DB!==MEM[lang])prepDB(MEM[lang]);
     if(!force&&!DB){const c=await idbGet();if(c&&lang===LANG){c.lang=c.lang||lang;prepDB(c)}}
-    if(DB&&(DB.lang||'fr')===lang&&!DB.partial&&!force&&Date.now()-DB.got<12*36e5)return DB;
+    if(DB&&(DB.lang||'fr')===lang&&!DB.partial&&!force&&DB.av==='__APP_V__'&&Date.now()-DB.got<12*36e5)return DB;
     let d=null;
     try{
       d=await getJSON('data/index'+(lang==='fr'?'':'-'+lang)+'.json?d='+dayKey(),2,25000);
       if(d.pending)d=DB&&(DB.lang||'fr')===lang?null:await fallbackDB();
     }catch(e){if(!DB||(DB.lang||'fr')!==lang)d=await fallbackDB()}
-    if(d&&lang===LANG){d.lang=lang;d.got=Date.now();prepDB(d);idbSet(d)}
+    if(d&&lang===LANG){d.lang=lang;d.got=Date.now();d.av='__APP_V__';prepDB(d);idbSet(d)}
     stateUI();
     return DB;
   })().finally(()=>{if(dbLoading===p)dbLoading=null});
