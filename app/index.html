@@ -679,7 +679,7 @@ async function loadJaP(){
 function limCard(id){
   const o=LIMO.get(id),x=JAP?.[id],S=MEM.ja?.sets?.[o.sid]||{},p=x?.p;
   return {id,localId:o.no,name:o.n,set:{id:o.sid,name:S.n},rarity:x?.r||'',image:null,lim:x||{none:1},cmName:x?.en||'',
-    pricing:p?{cardmarket:{idProduct:x.pid,...p}}:null,variants:{normal:true,reverse:!!(p&&(p['trend-holo']||p['avg30-holo']))}};
+    pricing:p?{cardmarket:{idProduct:x.pid,...p}}:null,variants:{normal:true}};
 }
 function prepDB(d){
   DB=d;byId=new Map();byKey=new Map();MEM[d.lang||'fr']=d;
