@@ -2538,6 +2538,8 @@ document.addEventListener('click',e=>{
 
 /* ---------- Écran de démarrage : vérifie les mises à jour puis charge les cartes ---------- */
 const APP_V='__APP_V__';
+// Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
+setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,fill=p=>$('#spFill').style.width=p+'%';
   const t0=Date.now();
@@ -2548,8 +2550,12 @@ const APP_V='__APP_V__';
     const v=(await r.json()).v;
     if(v&&v!==APP_V&&!APP_V.startsWith('__')&&sessionStorage.getItem('upd')!==v){
       sessionStorage.setItem('upd',v);fill(45);msg('Nouvelle version trouvée : installation…');
-      try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
-      location.reload();return;
+      // Nettoyage limité à 2 s (sur iPhone, ces appels peuvent ne jamais répondre), puis rechargement forcé
+      const clean=(async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}})();
+      await Promise.race([clean,new Promise(r=>setTimeout(r,2000))]);
+      location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+      setTimeout(()=>location.reload(),4000);
+      return;
     }
     fill(40);msg('Application à jour ✓');
   }catch(e){fill(40);msg('Hors connexion : version enregistrée');}
