@@ -1,4 +1,4 @@
-const C='pokealex-v4',SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
+const C='pokealex-__APP_V__',SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{
@@ -10,7 +10,7 @@ self.addEventListener('fetch',e=>{
 // Notifications : alerte « une carte s'envole »
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}
-  e.waitUntil(self.registration.showNotification(d.title||'PokéPrix',{body:d.body||'',icon:'icon-180.png',badge:'icon-180.png',data:{url:d.url||'./#tendances'}}));
+  e.waitUntil(self.registration.showNotification(d.title||'PokéAlex',{body:d.body||'',icon:'icon-180.png',badge:'icon-180.png',data:{url:d.url||'./#tendances'}}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();

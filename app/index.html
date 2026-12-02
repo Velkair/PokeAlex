@@ -258,10 +258,25 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:10;display:flex;align-items:center;justify-content:center;padding:22px}
 #zoom img{max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
 @media (min-width:860px){
-  #app{max-width:1100px;margin:0 auto;left:0;right:0}
-  #vSearch:not([hidden]){display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto auto 1fr;column-gap:18px;padding:0 18px}
+  /* Barre latérale à gauche au lieu du dock */
+  #app{max-width:1500px;margin:0 auto;left:0;right:0;flex-direction:row-reverse}
+  .view{min-width:0}
+  #nav{grid-template-columns:1fr!important;align-content:start;width:96px;max-width:none!important;margin:14px 0 14px 14px!important;gap:6px;padding:10px 8px}
+  #nav button{padding:12px 0 10px;font-size:11px;border-radius:18px}
+  #nav button svg{width:25px;height:25px}
+  .keysHelp{display:block;margin-top:10px;padding:12px 14px;border-radius:20px;background:var(--s1);border:1px solid var(--line);font-size:12.5px;color:var(--mut);line-height:1.9}
+  #vSearch:not([hidden]) .keysHelp{grid-column:2;grid-row:4}
+  /* Listes en plusieurs colonnes */
+  #iList,#sList,#tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:9px;align-content:start}
+  #iList .it,#sList .it,#tList .it{margin:0}
+  #iList .msg,#sList .msg,#tList .msg,#iList .small,#sList .small,#tList .small{grid-column:1/-1}
+  .bar{padding:12px 24px 12px}
+  .bar .srow input{max-width:520px}
+  #toast{bottom:28px}
+  #vSearch:not([hidden]){display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto auto 1fr auto;column-gap:18px;padding:0 18px}
   #vSearch .brand,#vSearch .top{grid-column:1/-1}
   #vSearch #res{grid-column:1;grid-row:3}
+  #vSearch #res{grid-row:3/5}
   #vSearch #pad,#vSearch #padMin{grid-column:2;grid-row:3;align-self:start;margin:6px 0 0}
   #vSearch #padMin{flex-direction:column}
   .ph1{width:120px;height:167px}.noimg{width:120px;height:167px}
@@ -269,10 +284,39 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
   #nav{max-width:560px;margin-left:auto;margin-right:auto;width:100%}
   .scroll{padding-left:24px;padding-right:24px}
 }
+/* Écran de démarrage */
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(70% 50% at 50% 40%,#1a1630 0%,#06080d 70%);transition:opacity .45s ease,visibility .45s}
+#splash.out{opacity:0;visibility:hidden}
+.sp-glow{position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,60,.28),transparent 65%);filter:blur(10px);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12);opacity:.7}}
+.sp-ball{position:relative;width:96px;height:96px;border-radius:50%;background:linear-gradient(180deg,#ff4d4d 0 47%,#14161d 47% 53%,#f4f6fa 53%);box-shadow:0 0 50px rgba(255,80,80,.45),inset 0 -6px 14px rgba(0,0,0,.25);animation:roll 1.6s cubic-bezier(.5,0,.3,1) infinite}
+.sp-ball i{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#f4f6fa;border:6px solid #14161d;box-shadow:0 0 12px #fff8}
+@keyframes roll{0%{transform:rotate(0)}40%{transform:rotate(-18deg)}60%{transform:rotate(14deg)}80%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+.sp-name{position:relative;font:850 40px/1 var(--num);letter-spacing:-1.2px;margin-top:10px}
+.sp-name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sp-bar{position:relative;width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
+.sp-bar span{position:absolute;inset:0 auto 0 0;width:5%;border-radius:3px;background:var(--grad);transition:width .35s ease;box-shadow:0 0 12px rgba(255,190,40,.6)}
+.sp-msg{position:relative;color:var(--mut);font-size:13.5px;font-weight:600;min-height:18px}
+.sp-v{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));color:rgba(255,255,255,.25);font:600 11px var(--num)}
+/* Petite notification en bas */
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);padding:12px 18px;border-radius:16px;background:rgba(22,26,36,.95);border:1px solid var(--line2);box-shadow:0 12px 40px rgba(0,0,0,.5);font-weight:700;font-size:14.5px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:tin .25s ease}
+@keyframes tin{from{opacity:0;transform:translate(-50%,10px)}}
+/* Raccourcis clavier (Mac) */
+.keysHelp{display:none}
+kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;background:var(--s3);border:1px solid var(--line2);font:700 11.5px var(--num);text-align:center;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.spin,#disp .cur{animation:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-live="polite">
+  <div class="sp-glow"></div>
+  <div class="sp-ball"><i></i></div>
+  <div class="sp-name">Poké<b>Alex</b></div>
+  <div class="sp-bar"><span id="spFill"></span></div>
+  <div class="sp-msg" id="spMsg">Démarrage…</div>
+  <div class="sp-v" id="spV"></div>
+</div>
+<div id="toast" hidden></div>
 <div id="app">
 
   <!-- ============ RECHERCHE ============ -->
@@ -283,6 +327,10 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
       <div id="disp" role="button" aria-label="Numéro tapé"></div>
       <button class="sq" id="nameBtn" aria-label="Chercher par nom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
+    <div class="keysHelp"><b style="color:var(--ink)">Raccourcis clavier</b><br>
+      <kbd>0-9</kbd> <kbd>/</kbd> <kbd>lettres</kbd> taper le numéro · <kbd>Entrée</kbd> chercher · <kbd>Échap</kbd> effacer<br>
+      <kbd>⌘</kbd><kbd>Entrée</kbd> ajouter la carte à mon stock · <kbd>Tab</kbd> changer de langue<br>
+      <kbd>⌘</kbd><kbd>F</kbd> chercher par nom · <kbd>⌘</kbd><kbd>1</kbd>…<kbd>5</kbd> changer d'onglet</div>
     <div id="langMenu" hidden><div class="lt">Langue des cartes</div>
       <button data-lang="fr">🇫🇷 Françaises<span>prix Cardmarket FR · TCGplayer</span></button>
       <button data-lang="ja">🇯🇵 Japonaises<span>prix Cardmarket JAP · nom FR traduit</span></button>
@@ -313,7 +361,7 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
       <div class="tot" id="iTot"></div>
       <div class="chips" id="iLang"></div>
       <div class="srow"><input id="iQ" placeholder="Chercher : nom, numéro, série" autocomplete="off"><select id="iSort"><option value="t">Récents</option><option value="v">Valeur ↓</option><option value="n">Nom</option><option value="s">Série</option></select></div>
-      <div class="srow"><button class="sec" id="iAdd" style="flex:2;margin:0">＋ Ajouter une carte</button><button class="sec" id="iRef" style="flex:1;margin:0">↻ Prix</button></div>
+      <div class="srow"><button class="sec" id="iAdd" style="flex:2;margin:0">＋ Ajouter une carte</button><button class="sec" id="iRef" style="flex:1;margin:0">↻ Prix</button><button class="sec" id="iCsv" style="flex:1;margin:0">⬇ Excel</button></div>
     </div>
     <div class="scroll" id="iList"></div>
   </section>
@@ -1098,6 +1146,7 @@ document.addEventListener('click',e=>{
   const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;
   invAdd(invFromState(st));
   a.classList.add('done');a.textContent=`✓ Ajoutée à mon stock (${invCount(st.c.id)} au total)`;
+  toast(`📦 ${st.c.name} ajoutée · ${invCount(st.c.id)} en stock`);
   const tg=card.querySelector('.tags');if(tg){tg.querySelector('.tg.inv')?.remove();tg.insertAdjacentHTML('afterbegin',invBadge(st.c.id))}
 });
 $('#cartToInv').addEventListener('click',()=>{
@@ -1123,6 +1172,7 @@ function invList(){
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="st">${i.price?`<b style="color:var(--ink)">${eur(i.price)}</b> pièce`:'prix inconnu'}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div></div></button>
+    <div class="p">${i.price&&i.q>1?`<b>${eur(i.price*i.q)}</b><span>${i.q} × ${eur(i.price)}</span>`:''}</div>
     <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></div>`).join('')
     +(it.length>400?`<div class="small">${it.length-400} autres : affine la recherche.</div>`:'');
 }
@@ -1155,6 +1205,17 @@ $('#iRef').addEventListener('click',async()=>{
     if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now()}
     b.textContent=`↻ ${++done}/${inv.length}`}}));
   saveInv();b.disabled=false;b.textContent='↻ Prix';invList();
+});
+// Export Excel (CSV, séparateur ; pour Excel français)
+$('#iCsv').addEventListener('click',()=>{
+  if(!inv.length){toast('Ton stock est vide');return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
+  const rows=[['Langue','Nom','Nom FR','Série','Code série','Numéro','Version','Quantité','Prix pièce (€)','Valeur totale (€)','Payé pièce (€)','Ajoutée le']];
+  for(const i of inv)rows.push([LANGS[i.lang]?.code||i.lang,i.n,i.fr||'',i.sn||'',i.sid||'',i.pr||i.no,i.lab||'',i.q,n(i.price),n(i.price?Math.round(i.price*i.q*100)/100:null),n(i.paid),new Date(i.t).toLocaleDateString('fr-FR')]);
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`pokealex-stock-${new Date().toISOString().slice(0,10)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  toast('⬇ Fichier Excel créé');
 });
 // Sauvegarde / restauration du stock (fichier)
 function invExport(){
@@ -1319,9 +1380,46 @@ document.addEventListener('click',e=>{
 window.__pp={variantsOf,decide,parse,find,loadDB,setOf,nkey,fetchCard,setLang,jpFr,loadJPN,get LANG(){return LANG},get DB(){return DB},get byKey(){return byKey}};
 document.body.dataset.lang=LANG;langUI();
 show();idle();
+/* ---------- Écran de démarrage : vérifie les mises à jour puis charge les cartes ---------- */
+const APP_V='__APP_V__';
+(async function boot(){
+  const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,fill=p=>$('#spFill').style.width=p+'%';
+  const t0=Date.now();
+  $('#spV').textContent=APP_V.startsWith('__')?'version locale':'version '+APP_V;
+  fill(15);msg('Recherche de mise à jour…');
+  try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(3500)});
+    const v=(await r.json()).v;
+    if(v&&v!==APP_V&&!APP_V.startsWith('__')&&sessionStorage.getItem('upd')!==v){
+      sessionStorage.setItem('upd',v);fill(45);msg('Nouvelle version trouvée : installation…');
+      try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+      location.reload();return;
+    }
+    fill(40);msg('Application à jour ✓');
+  }catch(e){fill(40);msg('Hors connexion : version enregistrée');}
+  fill(55);
+  try{await Promise.race([loadDB(),new Promise(r=>setTimeout(r,6000))])}catch(e){}
+  fill(85);
+  if(DB)msg(`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · prix ${ago(DB.updated)}`);
+  fill(100);
+  await new Promise(r=>setTimeout(r,Math.max(250,1100-(Date.now()-t0))));
+  sp.classList.add('out');setTimeout(()=>sp.remove(),600);
+})();
+/* ---------- Petite notification ---------- */
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;el.style.animation='none';el.offsetHeight;el.style.animation='';clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
+/* ---------- Raccourcis clavier (Mac) ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  const tabs=['recherche','inv','stock','tendances','reglages'];
+  if((e.metaKey||e.ctrlKey)&&/^[1-5]$/.test(e.key)){e.preventDefault();setTab(tabs[+e.key-1]);return}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){e.preventDefault();if(tab!=='recherche')setTab('recherche');$('#nameBtn').click();return}
+  if(tab!=='recherche')return;
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();const b=document.querySelector('#res .card [data-inv]');if(b)b.click();else toast('Cherche d\'abord une carte');return}
+  if(e.key==='Tab'&&!e.metaKey&&!e.altKey){e.preventDefault();const ks=Object.keys(LANGS);setLang(ks[(ks.indexOf(LANG)+(e.shiftKey?ks.length-1:1))%ks.length]);toast(`${L().flag} Cartes ${L().adjs}`);}
+},true);
 loadDB().catch(()=>{});
 const startTab=location.hash.slice(1);
-if(['tendances','stock','reglages'].includes(startTab))setTab(startTab);
+if(['inv','tendances','stock','reglages'].includes(startTab))setTab(startTab);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
