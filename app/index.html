@@ -1206,7 +1206,7 @@ function cardHTML(st){
       <div class="nums"><div><div class="k">TON MAX NM · ${buyPctV('NM',d.price)} %${LANG!=='fr'?` · <span class="lg">${L().flag} ${L().code}</span>`:''}</div>
       <div class="bid">${eur(bid(d.price))}</div></div>
       <div class="r"><div class="k">PRIX MARCHÉ</div><span class="px">${eur(d.price)}</span></div></div>
-      <div class="etRow">${['EX','GD','LP','PL','PO'].map(e=>`<span><b>${e}</b> ${eur(bidAt(d.price,buyPctV(e,d.price)))}</span>`).join('')}${tierPct(d.price)!=null?`<span class="tierN">petite carte : palier ${tierPct(d.price)} %</span>`:''}</div>
+      <div class="etRow">${['EX','GD','LP','PL','PO'].map(e=>{const x=bidAt(d.price,buyPctV(e,d.price));return `<span><b>${e}</b> ${x>0?eur(x):'—'}</span>`}).join('')}${tierPct(d.price)!=null?`<span class="tierN">petite carte : palier ${tierPct(d.price)} %</span>`:''}</div>
       <span class="pill p-${d.conf}"><i></i>${CONF[d.conf]}</span>
       <div class="why">${esc(d.why)}</div>
       <div class="shop"><label for="sh-${esc(c.id)}">Prix en boutique</label><input id="sh-${esc(c.id)}" class="shopIn" data-id="${esc(c.id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="ex. 4,50" value="${st.shop!=null?String(st.shop).replace('.',','):''}"><span class="eu">€</span></div>
@@ -1385,8 +1385,10 @@ function drawRes(){
   for(const o of others){const v=cached(o.id);if(v){const el=document.getElementById('pp-'+o.id);if(el)el.innerHTML=quickPrice(v.d)}}
   $('#res').scrollTop=0;
 }
-async function loadMain(id,seq){
+async function loadMain(id,seq,retry){
   const v=await fetchCard(id);
+  // Réseau capricieux (boutique, brocante) : une 2e tentative automatique avant d'afficher l'erreur
+  if(!v&&!retry&&seq===searchSeq){await new Promise(r=>setTimeout(r,1500));if(seq===searchSeq)return loadMain(id,seq,true);return}
   if(seq!==searchSeq||!RES||RES.mainId!==id)return;
   const el=document.getElementById('card-'+id);
   if(!v){if(el)el.querySelector('.dec').outerHTML=`<div class="dec c-aucun"><div class="k">PAS DE CONNEXION</div><div class="why">La base de prix ne répond pas et cette carte n'a jamais été consultée sur ce téléphone. Vérifie le réseau puis touche OK pour réessayer.</div></div>`;return}
@@ -2337,8 +2339,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pinIn
 function clientPanel(d,c){
   if(!d)return `<div class="dec cli"><div class="k">Prix du marché</div><div class="why">Pas de vente récente enregistrée pour cette carte.</div></div>`;
   return `<div class="dec cli"><div class="cliRow"><div><div class="k">Prix du marché · Cardmarket</div><div class="mk">${eur(d.price)}</div></div>
-    <div class="r"><div class="k">Notre offre</div><div class="of">${eur(offerOf(d.price,'NM'))}</div></div></div>
-    <div class="cliEt">${['EX','GD','LP','PL','PO'].map(e=>`<span>${e} <b>${eur(offerOf(d.price,e))}</b></span>`).join('')}</div>
+    <div class="r"><div class="k">Notre offre</div><div class="of">${offerOf(d.price,'NM')>0?eur(offerOf(d.price,'NM')):'<span style="font-size:20px">en lot</span>'}</div></div></div>
+    <div class="cliEt">${['EX','GD','LP','PL','PO'].map(e=>{const x=offerOf(d.price,e);return x>0?`<span>${e} <b>${eur(x)}</b></span>`:''}).join('')}</div>
     <div class="small">Offre pour une carte Near Mint (NM), et selon l'état ci-dessus. Prix du marché : moyenne des ventes du jour sur Cardmarket, la place de marché de référence en Europe.</div></div>`;
 }
 
