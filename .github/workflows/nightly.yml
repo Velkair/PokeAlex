@@ -2,9 +2,9 @@ name: Calcul de nuit et mise en ligne
 
 on:
   schedule:
-    - cron: "30 4 * * *"   # 5 h 30 heure de Paris (hiver)
-    - cron: "17 5 * * *"   # secours si GitHub a sauté l'horaire précédent
-    - cron: "43 6 * * *"   # second secours
+    - cron: "41 5 * * *"   # 6 h 41 heure de Paris (hiver) : calcul ~10 min, notification vers 7 h
+    - cron: "29 6 * * *"   # secours si GitHub a sauté l'horaire précédent (7 h 29)
+    - cron: "47 7 * * *"   # second secours (8 h 47)
   workflow_dispatch:
   push:
     branches: [main]
