@@ -349,6 +349,7 @@ h2 .ico,h3 .ico{color:var(--acc,#f6a823)}
 @media screen and (max-width:760px){.labs.a4,.labs.tl{transform-origin:top left;zoom:.48}}
 @media print{@page{size:A4;margin:8mm}.lab{border-color:#ddd}}
 .histBox{margin-top:10px}.histBox .spark svg{height:76px}.histBox:empty{display:none}
+.vtl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .scanImg{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:12px}
 .homeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.homeRow .catBtn{margin:0}
 .catBtn.on{background:var(--grad);color:#151100;border-color:transparent}
@@ -2943,6 +2944,16 @@ function huntUrl(site){
   if(site==='ebay.com')p.set('LH_PrefLoc','2');else if(hunt.loc==='fr')p.set('LH_PrefLoc','1');else if(hunt.loc==='eu')p.set('LH_PrefLoc','3');
   return `https://www.${site}/sch/i.html?`+p.toString();
 }
+function vintedQ(co){
+  const game={pokemon:'pokemon',onepiece:'one piece',all:''}[hunt.game]??'pokemon';
+  const g=hunt.min==='10'?' 10':'';
+  return (co==='gradée'?'carte gradée'+g:co+g)+(game?' '+game:'');
+}
+function vintedUrl(co){
+  const p=new URLSearchParams({search_text:vintedQ(co),order:'newest_first',currency:'EUR'});
+  if(hunt.max)p.set('price_to',hunt.max);if(hunt.lo)p.set('price_from',hunt.lo);
+  return 'https://www.vinted.fr/catalog?'+p.toString();
+}
 function huntSheet(){
   const ch=(k,opts)=>`<div class="chips wrap">${opts.map(([v,l])=>`<button data-hk="${k}" data-hv="${v}" class="${hunt[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
   gSheet(`<h2>💎 Chasse aux gradées</h2>
@@ -2959,6 +2970,9 @@ function huntSheet(){
     <a href="${esc(huntUrl('ebay.fr'))}" target="_blank" rel="noopener"><b>🔍 Voir les annonces sur eBay.fr</b><span>${hunt.cos.length} sociétés · note ${hunt.min}+ · ${hunt.lo?hunt.lo+' à ':'jusqu\'à '}${hunt.max||'∞'} €</span></a>
     <a href="${esc(huntUrl('ebay.com'))}" target="_blank" rel="noopener"><b>🌍 Voir sur eBay.com (international)</b><span>plus de choix, mais frais de port et douane possibles</span></a>
   </div>
+  <div class="edsec">Sur Vinted (une recherche par société, les plus récentes d'abord)</div>
+  <div class="glinks vtl">${[...hunt.cos,'gradée'].map(c=>`<a href="${esc(vintedUrl(c))}" target="_blank" rel="noopener"><b>🛍️ ${esc(c==='gradée'?'« carte gradée »':c)}</b><span>${esc(vintedQ(c))} · ${hunt.lo?hunt.lo+' à ':'jusqu\'à '}${hunt.max||'∞'} €</span></a>`).join('')}</div>
+  <div class="small">Vinted ne sait pas chercher plusieurs sociétés d'un coup : ouvre chaque lien, puis touche « Sauvegarder la recherche » dans Vinted pour être prévenu des nouvelles annonces. À ce prix, beaucoup d'annonces sont des cartes « état PSA 10 » non gradées : vérifie le slab et le n° de certificat sur la photo.</div>
   <div class="small">Astuce : une carte gradée à 10 € n'est intéressante que si sa cote gradée est au-dessus. Avant d'acheter, vérifie aussi le n° de certificat sur le site de la société de gradation (les fausses étiquettes existent).</div>
   <button class="close" data-gclose="1">Fermer</button>`);
 }
