@@ -1762,7 +1762,7 @@ $('#invEd').addEventListener('click',e=>{
   if(t.closest('#edFree')){const cl=$('#edCl').value.trim()||classeurs()[0]||'A';i.cl=cl;ls.set('lastCl',cl);Object.assign(i,nextSlot(cl,i));touch(i);drawEd();toast(`📒 ${locTxt(i)}`);return}
   if(t.closest('#grOn')){i.gr={co:'PSA',n:'10',cert:'',v:null};touch(i);drawEd();return}
   if(t.closest('#grOff')){delete i.gr;touch(i);drawEd();return}
-  if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n,q=`${nm} ${i.pr||i.no}`;$('#invSheet').hidden=true;gradeSheet({title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,q,qEn:i.lang==='en'?q:'',enP:i.lang==='fr'?enName(i.id,'fr',null):null,co:i.gr.co,n:i.gr.n});return}
+  if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n;$('#invSheet').hidden=true;gradeSheet({title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,no:i.pr||i.no,set:i.lang==='ja'?'japanese':i.sn,nameEn:i.lang==='en'?i.n:'',setEn:i.lang==='en'?i.sn:'',enP:i.lang==='fr'?enName(i.id,'fr',null):null,co:i.gr.co,n:i.gr.n});return}
   if(t.closest('#edSellBtn')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
   if(t.closest('#sNo')){edSell=false;drawEd();return}
   if(t.closest('#sOk')){
@@ -2263,38 +2263,40 @@ const enNameCache={};
 async function enName(id,lang,fallback){
   if(lang==='en')return fallback;
   if(enNameCache[id])return enNameCache[id];
-  if(lang==='fr'){try{const r=await fetch('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(id),{signal:AbortSignal.timeout(4000)});if(r.ok){const j=await r.json();if(j.name)return enNameCache[id]=j.name}}catch(e){}}
+  if(lang==='fr'){try{const r=await fetch('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(id),{signal:AbortSignal.timeout(4000)});if(r.ok){const j=await r.json();if(j.name)return enNameCache[id]={name:j.name,set:j.set?.name||''}}}catch(e){}}
   return fallback;
 }
-function gradeLinks(q,qEn,co,n){
-  const g=co&&co!=='Autre'?`${co} ${n||''}`.trim():'';
-  const E=x=>encodeURIComponent(x.replace(/-(?=(ex|EX|GX|V|VMAX|VSTAR)\b)/g,' ').replace(/\s+/g,' ').trim());
+function gradeLinks(ctx){
+  const g=[ctx.co,ctx.n].filter(Boolean).join(' ');
+  const E=x=>encodeURIComponent(String(x).replace(/-(?=(ex|EX|GX|V|VMAX|VSTAR)\b)/g,' ').replace(/\s+/g,' ').trim());
+  const sold='&LH_Sold=1&LH_Complete=1&_sop=13';
   return [
-    ['eBay.fr · ventes réussies',`https://www.ebay.fr/sch/i.html?_nkw=${E(q+' '+g)}&LH_Sold=1&LH_Complete=1`],
-    ['eBay.com · ventes réussies (monde)',`https://www.ebay.com/sch/i.html?_nkw=${E(qEn+' '+g)}&LH_Sold=1&LH_Complete=1`],
-    ['PriceCharting · cote par note',`https://www.pricecharting.com/search-products?q=${E(qEn)}&type=prices`],
-    ['PSA · prix réalisés aux enchères',`https://www.google.com/search?q=${E('site:psacard.com/auctionprices '+qEn)}`]
+    ['eBay.fr · ventes réussies (nom + numéro)',`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+ctx.no+' '+g)}${sold}`,`${ctx.name} ${ctx.no} ${g}`],
+    ['eBay.fr · recherche large (nom + série)',`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+(ctx.set||'')+' '+g)}${sold}`,`${ctx.name} ${ctx.set||''} ${g}`],
+    ['eBay.com · ventes réussies (monde)',`https://www.ebay.com/sch/i.html?_nkw=${E(ctx.nameEn+' '+ctx.no+' '+g)}${sold}`,`${ctx.nameEn} ${ctx.no} ${g}`],
+    ['PriceCharting · cote par note',`https://www.pricecharting.com/search-products?q=${E(ctx.nameEn+' '+ctx.noShort)}&type=prices`,'toutes les notes, en dollars'],
+    ['PSA · prix réalisés aux enchères',`https://www.google.com/search?q=${E('site:psacard.com/auctionprices '+ctx.nameEn+' '+(ctx.setEn||''))}`,'historique des ventes PSA']
   ];
 }
 let grCtx=null;
 async function gradeSheet(ctx){
-  grCtx=ctx;ctx.co=ctx.co||'PSA';ctx.n=ctx.n||'10';
-  const draw=()=>{const L2=gradeLinks(ctx.q,ctx.qEn||ctx.q,ctx.co,ctx.n);
-    gSheet(`<h2>💎 Prix des cartes gradées</h2><div class="small" style="margin:-6px 0 10px">${esc(ctx.title)}<br>Ventes réellement conclues, pour la société et la note choisies. Fais la moyenne des 3 à 5 dernières ventes.</div>
+  grCtx=ctx;if(ctx.co==null)ctx.co='PSA';if(ctx.n==null)ctx.n='';ctx.nameEn=ctx.nameEn||ctx.name;ctx.noShort=String(ctx.no).split('/')[0].replace(/^0+(?=\d)/,'');
+  const draw=()=>{const L2=gradeLinks(ctx);
+    gSheet(`<h2>💎 Prix des cartes gradées</h2><div class="small" style="margin:-6px 0 10px">${esc(ctx.title)}<br>Ventes réellement conclues (les 90 derniers jours sur eBay). Fais la moyenne des 3 à 5 dernières ventes de la même note.</div>
     <div class="chips wrap">${GCOS.filter(x=>x!=='Autre').map(x=>`<button data-gco="${x}" class="${ctx.co===x?'on':''}">${x}</button>`).join('')}</div>
-    <div class="chips wrap" style="margin-top:6px">${['10','9.5','9','8','7'].map(x=>`<button data-gn="${x}" class="${ctx.n===x?'on':''}">${x}</button>`).join('')}</div>
-    <div class="glinks">${L2.map(([t,u],i)=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${i<2?esc(((i?ctx.qEn:ctx.q)+' '+ctx.co+' '+ctx.n).trim()):'toutes les notes'}</span></a>`).join('')}</div>
-    <div class="small">Recherche : « ${esc(ctx.q)} »${ctx.qEn&&ctx.qEn!==ctx.q?` / « ${esc(ctx.qEn)} »`:''}. Les sites américains affichent des prix en dollars.</div>
+    <div class="chips wrap" style="margin-top:6px">${[['','Toutes notes'],['10','10'],['9.5','9.5'],['9','9'],['8','8'],['7','7']].map(([v,l])=>`<button data-gn="${v}" class="${ctx.n===v?'on':''}">${l}</button>`).join('')}</div>
+    <div class="glinks">${L2.map(([t,u,d])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${esc(String(d).replace(/\s+/g,' ').trim())}</span></a>`).join('')}</div>
+    <div class="small">Peu ou pas de résultat ? Choisis « Toutes notes » ou essaie la recherche large : certaines cartes gradées (surtout en français) se vendent rarement. Les sites américains affichent des prix en dollars.</div>
     <button class="close" data-gclose="1">Fermer</button>`)};
   draw();ctx.draw=draw;
-  if(!ctx.qEn&&ctx.enP){const en=await ctx.enP;if(en&&grCtx===ctx){ctx.qEn=ctx.q.replace(ctx.name,en);draw()}}
+  if(ctx.enP){const en=await ctx.enP;if(en&&grCtx===ctx){ctx.nameEn=en.name;ctx.setEn=en.set;draw()}}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-grade]');
   if(b){const card=b.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;const c=st.c;
     const no=printed(c.localId,c.set?.id).replace(/<[^>]+>/g,'');const nm=c.cmName||c.name;
-    const q=`${LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name} ${no}`.trim();
-    gradeSheet({title:`${c.name} · ${c.set?.name||''} · ${no}`,name:LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name,q,qEn:LANG==='en'||c.cmName?`${nm} ${no}`:'',enP:LANG==='fr'?enName(c.id,'fr',null):null});return}
+    const name=LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name;
+    gradeSheet({title:`${c.name} · ${c.set?.name||''} · ${no}`,name,no,set:LANG==='ja'?'japanese':(c.set?.name||''),nameEn:LANG==='en'?c.name:(c.cmName||''),setEn:LANG==='en'?c.set?.name:(LANG==='ja'?'japanese':''),enP:LANG==='fr'?enName(c.id,'fr',null):null});return}
   const co=e.target.closest('[data-gco]');if(co&&grCtx){grCtx.co=co.dataset.gco;grCtx.draw();return}
   const n=e.target.closest('[data-gn]');if(n&&grCtx){grCtx.n=n.dataset.gn;grCtx.draw();return}
 });
