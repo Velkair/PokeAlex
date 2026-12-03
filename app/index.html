@@ -2350,8 +2350,8 @@ function huntUrl(site){
   const ph=[];for(const c of hunt.cos)for(const g of grades)ph.push(`"${c} ${g}"`);
   const game={pokemon:'pokemon',onepiece:'"one piece"',all:'(pokemon,"one piece")'}[hunt.game]||'pokemon';
   const lang={fr:'(fr,français,francaise,french)',ja:'(jap,japonaise,japanese,jp)',en:'(eng,anglaise,english)'}[hunt.lang]||'';
-  const q=`${game} ${lang} (${ph.join(',')}) -proxy -custom -metal -sticker -fake`;
-  const p=new URLSearchParams({_nkw:q.replace(/\s+/g,' ').trim(),_sop:'15'});
+  const q=`${game} ${lang} (${ph.join(',')}) -proxy -custom -metal -sticker -fake -ready -potentiel -potential -candidate -candidat -"comme neuf"`;
+  const p=new URLSearchParams({_nkw:q.replace(/\s+/g,' ').trim(),_sop:'15',LH_ItemCondition:'2750'});
   if(hunt.max)p.set('_udhi',hunt.max);if(hunt.lo)p.set('_udlo',hunt.lo);
   if(hunt.type==='bin')p.set('LH_BIN','1');else if(hunt.type==='auc')p.set('LH_Auction','1');
   if(site==='ebay.com')p.set('LH_PrefLoc','2');else if(hunt.loc==='fr')p.set('LH_PrefLoc','1');else if(hunt.loc==='eu')p.set('LH_PrefLoc','3');
@@ -2360,7 +2360,7 @@ function huntUrl(site){
 function huntSheet(){
   const ch=(k,opts)=>`<div class="chips wrap">${opts.map(([v,l])=>`<button data-hk="${k}" data-hv="${v}" class="${hunt[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
   gSheet(`<h2>💎 Chasse aux gradées</h2>
-  <div class="small" style="margin:-6px 0 10px">Annonces eBay <b>en cours</b>, de la moins chère à la plus chère (livraison comprise), pour toutes les sociétés de gradation choisies. Vérifie ensuite la cote de chaque carte avec 💎 dans la recherche.</div>
+  <div class="small" style="margin:-6px 0 10px">Uniquement les annonces eBay en état <b>« Gradée »</b> (carte sous slab), de la moins chère à la plus chère (livraison comprise), pour toutes les sociétés de gradation choisies. Vérifie ensuite la cote de chaque carte avec 💎 dans la recherche.</div>
   <div class="edsec">Jeu</div>${ch('game',[['pokemon','Pokémon'],['onepiece','One Piece'],['all','Les deux']])}
   <div class="edsec">Langue des cartes</div>${ch('lang',[['','Toutes'],['fr','🇫🇷 FR'],['ja','🇯🇵 JAP'],['en','🇬🇧 EN']])}
   <div class="edsec">Sociétés de gradation</div><div class="chips wrap">${['PSA','PCA','CGC','Collect Aura','BGS','SGC'].map(c=>`<button data-hco="${c}" class="${hunt.cos.includes(c)?'on':''}">${c}</button>`).join('')}</div>
