@@ -147,17 +147,22 @@ export function buildPcjSupplement(st, idx, cm) {
 
   const cards = [], sets = {}, prices = {};
   for (const [F, v] of map) {
-    const rows = v.missing.map(([id]) => [id, st.det[id]]).filter(([, d]) => d && d[0]);
+    const rows = v.missing.map(([id]) => [id, st.det[id]]).filter(([, d]) => d && /\d/.test(d[0]));
     if (!rows.length) continue;
-    const code = v.set || F;
+    // Dossiers officiels dont la série existe (vide) chez TCGdex : on garde son nom
+    const ALIAS = { "L1-Bhg": "L1a", "L1-Bss": "L1b", "L2-B": "L2", "L3-B": "L3" };
+    const code = v.set || ALIAS[F] || F;
     const nos = haveNo.get(code) || new Set();
-    if (!v.set) {
+    if (!v.set && !idx.sets[code]?.n) {
       const dens = multi(rows.map(([, d]) => d[1]));
       const den = [...dens].sort((a, b) => b[1] - a[1])[0][0];
       const prods = multi(rows.map(([, d]) => d[2]).filter(Boolean));
-      const prod = [...prods].sort((a, b) => b[1] - a[1])[0]?.[0] || F;
+      const top = [...prods].sort((a, b) => b[1] - a[1])[0];
+      const promo = /(^|-)P$|P$/.test(F) && !/^\d+$/.test(den);
+      const prod = promo ? "Cartes promo " + F : top && top[1] >= rows.length / 2 ? top[0] : F;
       const ids = rows.map(([id]) => +id).sort((a, b) => a - b);
-      sets[code] = { n: prod, of: /^\d+$/.test(den) ? +den : 0, tot: rows.length, ab: F, se: "", rel: relOf(ids[ids.length >> 1]), pc: 1 };
+      const era = [[/^SV|^sv/, 2023], [/^M\d|^MC|^MBG|^M-P/, 2025], [/^S\d|^S[A-Z]|^S-P/, 2020], [/^SM/, 2017], [/^XY|^CP/, 2014], [/^BW/, 2011], [/^L\d|^LL|^LP/, 2010], [/^DPt/, 2009], [/^DP/, 2007], [/^PCG|^ADV/, 2005]].find(([r]) => r.test(F));
+      sets[code] = { n: prod, of: /^\d+$/.test(den) ? +den : 0, tot: rows.length, ab: F, se: "", rel: era ? Date.UTC(era[1], 0, 1) : relOf(ids[ids.length >> 1]), pc: 1 };
     }
     const pad = v.set ? (idx.cards.find((c) => c[0].startsWith(code + "-"))?.[1].length || 3) : 3;
     for (const [cid, d] of rows) {
