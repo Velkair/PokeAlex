@@ -2945,13 +2945,18 @@ function huntUrl(site){
   return `https://www.${site}/sch/i.html?`+p.toString();
 }
 function vintedQ(co){
-  const game={pokemon:'pokemon',onepiece:'one piece',all:''}[hunt.game]??'pokemon';
-  const g=hunt.min==='10'?' 10':'';
-  return (co==='gradée'?'carte gradée'+g:co+g)+(game?' '+game:'');
+  // Vinted mélange les mots (« PSA pokemon » ramène toutes les cartes Pokémon) : on cherche la société + la note,
+  // la catégorie « cartes à l'unité » fait le reste
+  const g=hunt.min==='10'?' 10':hunt.min==='9.5'?' 9.5':'';
+  const game=hunt.game==='onepiece'?' one piece':'';
+  return (co==='gradée'?'carte gradée':co)+g+game;
 }
 function vintedUrl(co){
+  // catégorie Vinted « Cartes à collectionner à l'unité » (4875) : évite les vêtements « PSA » et les lots
   const p=new URLSearchParams({search_text:vintedQ(co),order:'newest_first',currency:'EUR'});
-  if(hunt.max)p.set('price_to',hunt.max);if(hunt.lo)p.set('price_from',hunt.lo);
+  p.append('catalog[]','4875');
+  if(hunt.max)p.set('price_to',hunt.max);
+  const lo=Math.max(+hunt.lo||0,+(hunt.vlo??2)||0);if(lo)p.set('price_from',String(lo));
   return 'https://www.vinted.fr/catalog?'+p.toString();
 }
 function huntSheet(){
@@ -2971,8 +2976,11 @@ function huntSheet(){
     <a href="${esc(huntUrl('ebay.com'))}" target="_blank" rel="noopener"><b>🌍 Voir sur eBay.com (international)</b><span>plus de choix, mais frais de port et douane possibles</span></a>
   </div>
   <div class="edsec">Sur Vinted (une recherche par société, les plus récentes d'abord)</div>
-  <div class="glinks vtl">${[...hunt.cos,'gradée'].map(c=>`<a href="${esc(vintedUrl(c))}" target="_blank" rel="noopener"><b>🛍️ ${esc(c==='gradée'?'« carte gradée »':c)}</b><span>${esc(vintedQ(c))} · ${hunt.lo?hunt.lo+' à ':'jusqu\'à '}${hunt.max||'∞'} €</span></a>`).join('')}</div>
-  <div class="small">Vinted ne sait pas chercher plusieurs sociétés d'un coup : ouvre chaque lien, puis touche « Sauvegarder la recherche » dans Vinted pour être prévenu des nouvelles annonces. À ce prix, beaucoup d'annonces sont des cartes « état PSA 10 » non gradées : vérifie le slab et le n° de certificat sur la photo.</div>
+  <label class="edl">Ignorer les annonces en dessous de<div class="eu"><input id="hVlo" inputmode="decimal" value="${esc(hunt.vlo??'2')}"><span>€</span></div></label>
+  <div class="small" style="margin-top:-4px">Les fausses annonces « appât » sont presque toutes à 1 € : elles disparaissent avec un minimum de 2 €.</div>
+  ${(+hunt.max||99)<12?`<div class="small koc" style="margin:6px 0">⚠ Sous ${eur(+hunt.max||0)}, il n'existe quasiment pas de vraie carte gradée : faire grader une carte coûte au moins 8 à 15 € (Collect Aura, PCA) et plus de 20 € chez PSA. Tu ne trouveras surtout que des cartes « état PSA 10 » non gradées. Essaie plutôt <button class="lnk2" data-hmax="15">jusqu'à 15 €</button> ou <button class="lnk2" data-hmax="25">25 €</button>.</div>`:''}
+  <div class="glinks vtl">${[...hunt.cos,'gradée'].map(c=>`<a href="${esc(vintedUrl(c))}" target="_blank" rel="noopener" data-vq="${esc(vintedQ(c))}"><b>🛍️ ${esc(c==='gradée'?'« carte gradée »':c)}</b><span>${esc(vintedQ(c))} · ${hunt.lo?hunt.lo+' à ':'jusqu\'à '}${hunt.max||'∞'} €</span></a>`).join('')}</div>
+  <div class="small"><b>Le mot-clé est copié à chaque appui</b> : si l'appli Vinted s'ouvre sans l'appliquer, colle-le dans sa barre de recherche, puis mets ton prix max et trie par « Plus récents ». Vinted ne sait pas chercher plusieurs sociétés d'un coup : ouvre chaque lien, puis touche « Sauvegarder la recherche » dans Vinted pour être prévenu des nouvelles annonces. À ce prix, beaucoup d'annonces sont des cartes « état PSA 10 » non gradées : vérifie le slab et le n° de certificat sur la photo.</div>
   <div class="small">Astuce : une carte gradée à 10 € n'est intéressante que si sa cote gradée est au-dessus. Avant d'acheter, vérifie aussi le n° de certificat sur le site de la société de gradation (les fausses étiquettes existent).</div>
   <button class="close" data-gclose="1">Fermer</button>`);
 }
@@ -2980,7 +2988,9 @@ document.addEventListener('click',e=>{
   const k=e.target.closest('[data-hk]');if(k){hunt[k.dataset.hk]=k.dataset.hv;ls.set('hunt',hunt);huntSheet();return}
   const c=e.target.closest('[data-hco]');if(c){const x=c.dataset.hco;hunt.cos=hunt.cos.includes(x)?hunt.cos.filter(y=>y!==x):[...hunt.cos,x];if(!hunt.cos.length)hunt.cos=[x];ls.set('hunt',hunt);huntSheet();return}
 });
-document.addEventListener('change',e=>{if(e.target.id==='hMax'||e.target.id==='hLo'){const v=parseFloat(String(e.target.value).replace(',','.').replace(/[^\d.]/g,''));hunt[e.target.id==='hMax'?'max':'lo']=isNaN(v)?'':String(v);ls.set('hunt',hunt);huntSheet()}});
+document.addEventListener('click',e=>{const v=e.target.closest('[data-vq]');if(v){try{navigator.clipboard.writeText(v.dataset.vq)}catch(_){}toast('📋 « '+v.dataset.vq+' » copié : colle-le dans Vinted si besoin')}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hmax]');if(b){hunt.max=b.dataset.hmax;ls.set('hunt',hunt);huntSheet()}});
+document.addEventListener('change',e=>{if(e.target.id==='hVlo'){const v=parseFloat(String(e.target.value).replace(',','.'));hunt.vlo=isNaN(v)?'0':String(v);ls.set('hunt',hunt);huntSheet();return}if(e.target.id==='hMax'||e.target.id==='hLo'){const v=parseFloat(String(e.target.value).replace(',','.').replace(/[^\d.]/g,''));hunt[e.target.id==='hMax'?'max':'lo']=isNaN(v)?'':String(v);ls.set('hunt',hunt);huntSheet()}});
 
 /* ---------- Mode client ---------- */
 function applyClient(){
