@@ -114,6 +114,7 @@ for (const l of ["ja", "en"]) {
 { const sup = await store.get("w-jasup"), pcs = await store.get("w-pcjsup"); if (sup) out("ja-prices.json", { updated: sup.updated, prices: { ...sup.prices, ...(pcs?.prices || {}) } }); }
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
+out("offline-fr.json", await store.get("w-offline"));
 out("meta.json", { updated: Date.now() });
 log("publié dans", OUT, fs.readdirSync(OUT).join(", "));
 

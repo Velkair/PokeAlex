@@ -294,7 +294,7 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .it.mv{flex-wrap:wrap;align-items:flex-start}
 /* Vue client */
 .clientBtn{height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:750 12.5px var(--num);white-space:nowrap;cursor:pointer}
-html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([data-client]) #lotBtn{display:none!important}
+html:not([data-client]):not([data-lotmode]) .basketBtn,html:not([data-client]):not([data-lotmode]) .addLot,html:not([data-client]):not([data-lotmode]) #lotBtn{display:none!important}
 .etRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.etRow span{font-size:12px;padding:4px 8px;border-radius:8px;background:rgba(var(--w),.06);color:var(--mut);font-family:var(--num)}.etRow b{color:var(--ink)}
 .netRow{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mut)}.netRow b{color:var(--ink);font-family:var(--num)}.netRow i{font-style:normal;font-weight:700}.etRow .tierN{background:rgba(255,181,71,.15);color:var(--warn)}
 .cliEt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.cliEt span{font-size:13px;padding:5px 10px;border-radius:9px;background:rgba(var(--w),.07);color:var(--mut)}.cliEt b{color:var(--ink);font-family:var(--num)}
@@ -316,6 +316,17 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 .resTop{display:flex;gap:8px;margin:0 0 10px}
 .resTop button{flex:1;padding:9px 10px;border-radius:12px;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);color:var(--ink);font:700 14px var(--num);cursor:pointer}
 #vSearch .brand .lo{cursor:pointer}
+.iact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.iact:empty{display:none}.iact button{flex:1;min-width:130px;padding:8px 10px;border-radius:12px;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);color:var(--ink);font-weight:700;font-size:13px}
+.scanImg{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:12px}
+.homeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.homeRow .catBtn{margin:0}
+.catBtn.on{background:var(--grad);color:#151100;border-color:transparent}
+.lotAdm{margin:12px 0;padding:12px;border-radius:16px;border:1px solid rgba(128,128,128,.25)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}
+.kpis div{padding:10px 12px;border-radius:14px;border:1px solid rgba(128,128,128,.22)}.kpis span{display:block;font-size:12px;opacity:.7}.kpis b{font:800 19px var(--num)}
+.mbars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:8px 0 4px}.mbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10.5px;gap:3px}
+.mbars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--grad);min-height:2px}.mbars i.neg{background:#e5484d}
+.adCp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.adCp button{padding:10px 4px;border-radius:12px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.08);color:var(--ink);font-weight:700;font-size:13px}
+@media (max-width:1023px){.top .sq{width:52px}#disp{font-size:min(30px,7.2vw);padding:0 12px}}
 .catBtn{display:block;margin:14px auto 0;padding:11px 18px;border-radius:14px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.08);color:var(--ink);font:700 15px var(--num);cursor:pointer}
 .catQ{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:transparent;color:var(--ink);font-size:16px;margin-bottom:10px;box-sizing:border-box}
 .catList{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -646,6 +657,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
     <div class="top">
       <button class="sq lang" id="langBtn" aria-label="Langue des cartes"></button>
       <div id="disp" role="button" aria-label="Numéro tapé"></div>
+      <button class="sq pro" id="scanBtn" aria-label="Scanner la carte (photo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="7" width="8" height="10" rx="1.2"/></svg></button><input type="file" id="scanIn" accept="image/*" capture="environment" hidden>
       <button class="sq" id="nameBtn" aria-label="Chercher par nom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
     <div class="keysHelp"><b style="color:var(--ink)">Raccourcis clavier</b><br>
@@ -917,6 +929,7 @@ function nkey(x){const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^([A-
 let cfg=Object.assign({ref:'med',pct:60,rnd:0.1},ls.get('cfg',{}));
 let brand=ls.get('brand',{name:'',siret:'',addr:'',contact:'',logo:''});
 let cli=Object.assign({pct:Math.max(30,(cfg.pct||60)-5),pin:''},ls.get('cli',{}));
+let OFF=null,wish=ls.get('wish',[]),lotMode=ls.get('lotMode',false);
 let CLIENT=(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})();
 let lot=ls.get('lot',[]);
 let reg=ls.get('reg',[]);
@@ -978,13 +991,14 @@ async function fetchCard(id,lang){
   lang=lang||LANG;const key=lang==='fr'?id:lang+':'+id;
   if(lang==='ja'&&LIMO.has(id)){await loadJaP();return {t:Date.now(),d:limCard(id)}}
   const m=CC.get(key);if(m&&!m.stale&&Date.now()-m.t<FRESH)return m;
+  if(navigator.onLine===false&&!m){const c0=await idbGetK('cards',key);if(c0)return {...c0,stale:true};const o=await offFetch(id,lang);if(o)return o}
   const c=m||await idbGetK('cards',key);
   if(c&&!c.stale&&Date.now()-c.t<FRESH){CC.set(key,c);return c}
   const ens=lang==='fr'&&byId.get(id)?.ens&&(DB?.lang||'fr')==='fr'?byId.get(id):null;
   try{let d=await getJSON(`https://api.tcgdex.net/v2/${ens?'en':lang}/cards/`+encodeURIComponent(id),3,7000);
     if(ens&&d){const S=setOf(ens.sid);d={...d,enName:d.name,name:ens.n,ensrc:1,set:{...(d.set||{}),name:S.n||d.set?.name}}}
     const v={t:Date.now(),d};CC.set(key,v);idbPutK('cards',key,v);return v}
-  catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return null}
+  catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return await offFetch(id,lang)}
 }
 const cached=id=>CC.get(LANG==='fr'?id:LANG+':'+id);
 async function fallbackDB(){
@@ -996,7 +1010,7 @@ function loadDB(force){
   if(dbLoading&&dbLang===LANG)return dbLoading;
   const lang=LANG;dbLang=lang;
   const p=(async()=>{
-    if(lang==='ja'){await loadJPN();await loadJaP()}else await loadImgMap();
+    if(lang==='ja'){await loadJPN();await loadJaP()}else{await loadImgMap();setTimeout(()=>loadOff(),2500)}
     if(!force&&MEM[lang]&&DB!==MEM[lang])prepDB(MEM[lang]);
     if(!force&&!DB){const c=await idbGet();if(c&&lang===LANG){c.lang=c.lang||lang;prepDB(c)}}
     if(DB&&(DB.lang||'fr')===lang&&!DB.partial&&!force&&DB.av==='__APP_V__'&&Date.now()-DB.got<12*36e5)return DB;
@@ -1286,11 +1300,12 @@ function cardHTML(st){
       <div class="tags">${tags}${invBadge(c.id)}${isProxyImg(c.id,c.image)?'<span class="tg">📷 photo : même illustration, autre édition</span>':''}</div>
     </div></div>
     ${panel}${vers}
-    ${st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
+    ${st.stale&&c.offline?`<div class="note" style="color:var(--warn)">📴 Hors connexion : prix Cardmarket gardés sur ton téléphone (calcul du ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}).</div>`:st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
     <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${sparkHTML(v)}${src}${notes}</details>
-    <button class="addLot" data-lot="1">🧺 Ajouter au panier de rachat</button>
+    <button class="addLot" data-lot="1">${CLIENT?'🧺 Ajouter au panier de rachat':'🧺 Ajouter au lot'}</button>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
     <button class="gradeBtn pro" data-grade="1">💎 Prix des cartes gradées (ventes réussies)</button>
+    <button class="gradeBtn pro" data-wish="1">🎯 Liste de recherche (alerte quand le prix baisse)</button>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.cmName||c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
   </div>`;
 }
@@ -1537,7 +1552,7 @@ function idle(){
   padMode(true);
   $('#res').innerHTML=cartBar()+`<div class="hello"><div class="big">Tape le numéro de la carte</div>
     <div class="langNow">${L().flag} Cartes ${L().adjs}</div>
-    <button class="catBtn" data-cat="">📚 Parcourir toutes les séries ${L().code}</button>
+    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button><button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button></div>
     <div class="sub">${DESK?'Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.':'La recherche part toute seule dès que le numéro est complet.'}</div>
     ${DESK?welcomeHTML():''}
     ${hist.length?`<div class="sub" style="margin-top:16px">Dernières recherches</div><div class="ex">${hist.map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:`<div class="sub" style="margin-top:16px">Exemples</div><div class="ex">${L().ex.map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>`}</div>`;
@@ -1662,14 +1677,14 @@ function nextSlot(cl,skip){
 }
 function invView(){
   const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
-  $('#iMode').innerHTML=[['stock','En stock'],['sold','Ventes'],['reg','Achats'],['stats','Bilan']].map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
+  $('#iMode').innerHTML=[['stock','En stock'],['sold','Ventes'],['reg','Achats'],['wish','🎯 Recherchées'],['stats','Bilan']].map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
   const xm=isf.mode==='reg'||isf.mode==='stats';
-  $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats';$('#iAdd').parentElement.hidden=xm;
-  $('#iSt').innerHTML=isf.mode!=='stock'?'':[['all','Tous statuts'],...Object.entries(STATUS)].map(([k,l])=>`<button data-is="${k}" class="${isf.st===k?'on':''}">${l}</button>`).join('');
+  $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
+  $('#iSt').innerHTML=isf.mode!=='stock'?'':[['all','Tous statuts'],...Object.entries(STATUS),['dort',`😴 Qui dort (${STK().filter(sleeps).length})`]].map(([k,l])=>`<button data-is="${k}" class="${isf.st===k?'on':''}">${l}</button>`).join('');
   const cls=classeurs();if(isf.cl!=='all'&&isf.cl!=='none'&&!cls.includes(isf.cl))isf.cl='all';
   $('#iCl').innerHTML=`<option value="all">Tous les classeurs</option>${cls.map(c=>`<option ${isf.cl===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="none" ${isf.cl==='none'?'selected':''}>Pas encore rangées</option>`;
-  $('#iCl').hidden=isf.mode==='sold';
+  $('#iCl').hidden=isf.mode==='sold'||isf.mode==='wish';
   $('#iSort').innerHTML=(isf.mode==='sold'?[['t','Plus récentes'],['b','Bénéfice ↓'],['n','Nom']]:[['t','Récents'],['r','Rangement (classeur)'],['v','Valeur ↓'],['n','Nom'],['s','Série']]).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   if(![...$('#iSort').options].some(o=>o.value===isf.sort))isf.sort='t';
   $('#iSort').value=isf.sort;invList();
@@ -1680,8 +1695,9 @@ function invList(){
   $('#iMv').innerHTML=isf.mode!=='stock'?'':movesBar();
   if(isf.mode==='reg')return regList();
   if(isf.mode==='stats')return statsList();
+  if(isf.mode==='wish')return wishList();
   if(isf.mode==='sold')return soldList(SOLD().filter(match));
-  let it=STK().filter(i=>match(i)&&(isf.st==='all'||stOf(i)===isf.st)&&(isf.cl==='all'||(isf.cl==='none'?!i.cl:i.cl===isf.cl)));
+  let it=STK().filter(i=>match(i)&&(isf.st==='all'||(isf.st==='dort'?sleeps(i):stOf(i)===isf.st))&&(isf.cl==='all'||(isf.cl==='none'?!i.cl:i.cl===isf.cl)));
   const cmp={q:(a,b)=>b.q-a.q,p:(a,b)=>(VP(b)||0)-(VP(a)||0),l:(a,b)=>a.lang.localeCompare(b.lang),t:(a,b)=>b.t-a.t,v:(a,b)=>(VP(b)||0)*b.q-(VP(a)||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||ncmp(a.no,b.no),r:locCmp,e:(a,b)=>ncmp(a.et,b.et),st:(a,b)=>stOf(a).localeCompare(stOf(b))}[isf.sort]||((a,b)=>b.t-a.t);
   it.sort(cmp);
   const nb=it.reduce((a,i)=>a+i.q,0),val=it.reduce((a,i)=>a+(VP(i)||0)*i.q,0),wp=it.filter(i=>i.paid!=null),paid=wp.reduce((a,i)=>a+i.paid*i.q,0),pv=wp.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
@@ -1698,8 +1714,9 @@ function invList(){
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="st">${pxTxt(i)}${mvTag(i)}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
-    <div class="ichips"><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</div></div></button>
-    <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></div>`}).join('')
+    <div class="ichips">${sleepTag(i)}<span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</div></div></button>
+    <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div>
+    <div class="iact">${sleeps(i)&&askP(i)!=null?`<button data-lower="${esc(i.k)}">💶 Baisser à ${eur(Math.max(0.5,Math.round(askP(i)*(1-dropPct(i)/100)*10)/10))}</button>`:''}<button data-adq="${esc(i.k)}">📝 Annonce Vinted</button></div></div>`}).join('')
     +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'');
 }
 function soldList(it){
@@ -1731,6 +1748,7 @@ function delItem(i){inv=inv.filter(x=>x!==i);invDel[i.k]=Date.now();ls.set('invD
 $('#iList').addEventListener('click',e=>{
   const row=e.target.closest('[data-k]');if(!row)return;
   const i=inv.find(x=>x.k===row.dataset.k);if(!i)return;
+  const aq=e.target.closest('[data-adq]');if(aq){invEdit(aq.dataset.adq);adSheet(aq.dataset.adq);return}
   const ub=e.target.closest('[data-undo]');
   if(ub){
     if(!ub.classList.contains('arm')){ub.classList.add('arm');ub.textContent='Annuler ?';setTimeout(()=>{if(ub.isConnected){ub.classList.remove('arm');ub.textContent='↩'}},2500);return}
@@ -1913,7 +1931,7 @@ document.addEventListener('click',e=>{
 // Prix calculés chaque nuit par GitHub (prices.json du dépôt privé), lus au plus toutes les 3 h
 async function pullServerPrices(){
   if(Date.now()-ls.get('prT',0)<3*36e5)return;
-  try{const r=await ghApi('prices.json');if(!r.ok)return;const j=JSON.parse(b64d((await r.json()).content));ls.set('prT',Date.now());ls.set('prU',j.updated||0);
+  try{const r=await ghApi('prices.json');if(!r.ok)return;const j=JSON.parse(b64d((await r.json()).content));ls.set('prT',Date.now());ls.set('prU',j.updated||0);ls.set('wishP',j.w||{});
     let ch=0;for(const i of STK()){const x=j.p?.[i.k];if(x&&x.t>(i.pt||0)){notePrice(i,x.p,x.t);ch++}}
     if(ch){ls.set('inv',inv);ls.set('moves',moves);if(tab==='inv')invList();const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`)}
   }catch(e){}
@@ -1965,7 +1983,8 @@ function mergeInv(remote){
   for(const k of Object.keys(del))if(Date.now()-del[k]>90*864e5)delete del[k]; // on oublie les suppressions de plus de 3 mois
   out.sort((a,b)=>b.t-a.t);
   const rm=new Map();for(const b of [...(remote.reg||[]),...reg]){const o=rm.get(b.k);if(!o||(o.u||0)<(b.u||0))rm.set(b.k,b)}
-  return {inv:out,del,reg:[...rm.values()].sort((a,b)=>b.d-a.d)};
+  const wm=new Map();for(const w of [...(remote.wish||[]),...wish]){const o=wm.get(w.k);if(!o||(o.u||0)<(w.u||0))wm.set(w.k,w)}
+  return {inv:out,del,reg:[...rm.values()].sort((a,b)=>b.d-a.d),wish:[...wm.values()].filter(w=>!(del[w.k]&&del[w.k]>=(w.u||w.t||0))).sort((a,b)=>b.t-a.t)};
 }
 async function syncNow(){
   if(!sync.on||!sync.token)return;
@@ -1982,8 +2001,8 @@ async function syncNow(){
       const m=mergeInv(remote);
       if(!sync.ntfy&&remote.cfg?.ntfy){sync.ntfy=remote.cfg.ntfy;ls.set('sync',sync)}
       m.cfg={...(remote.cfg||{}),...(sync.ntfy?{ntfy:sync.ntfy}:{})};
-      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[]}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg});
-      inv=m.inv;invDel=m.del;reg=m.reg;ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);
+      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[]}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish});
+      inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
       if(before!==after){
         const body={message:`Stock : ${STK().reduce((a,i)=>a+i.q,0)} cartes (${navigator.platform||'appareil'})`,content:b64e(JSON.stringify({app:'PokeAlex',v:1,date:new Date().toISOString(),...m},null,1))};
         if(sha)body.sha=sha;
@@ -2036,7 +2055,7 @@ window.addEventListener('focus',()=>{if(Date.now()-(sync.last||0)>15000)syncNow(
 
 /* ================= Réglages ================= */
 const sPct=$('#sPct');
-function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · liste mise à jour ${ago(DB.updated)} · prix en direct${DB.partial?' · base simplifiée (la base complète arrive avec le calcul de nuit)':''}`:'Chargement…'}
+function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · liste mise à jour ${ago(DB.updated)} · prix en direct${OFF?.p?' · hors ligne : '+Object.keys(OFF.p).length.toLocaleString('fr-FR')+' prix gardés sur ce téléphone ('+ago(OFF.updated||OFF.got)+')':''}${DB.partial?' · base simplifiée (la base complète arrive avec le calcul de nuit)':''}`:'Chargement…'}
 function mvUI(){
   const el=$('#mvBox');if(!el)return;
   const u=ls.get('prU',0);
@@ -2223,7 +2242,7 @@ document.addEventListener('click',e=>{
 /* ================= Démarrage ================= */
 window.__pp={variantsOf,decide,parse,find,loadDB,setOf,nkey,fetchCard,setLang,jpFr,loadJPN,get LANG(){return LANG},get DB(){return DB},get byKey(){return byKey}};
 document.body.dataset.lang=LANG;langUI();
-show();idle();
+applyLotMode();show();idle();
 /* ---------- Version Mac (grand écran) : un vrai site ---------- */
 const DESKQ=matchMedia('(min-width:1024px)');
 DESK=DESKQ.matches;
@@ -2414,6 +2433,153 @@ document.addEventListener('touchend',()=>{if(!box)return;const b=box;box=null;
   else{b.style.transform='';setTimeout(()=>b.style.transition='',230)}
   drag=false});}
 
+/* ---------- Mode hors ligne : prix de toutes les cartes gardés sur le téléphone (brocantes sans réseau) ---------- */
+async function loadOff(force){
+  if(!OFF){const c=await idbGetK('kv','offfr');if(c)OFF=c}
+  if(navigator.onLine!==false&&(force||!OFF||Date.now()-OFF.got>12*36e5)){
+    try{const m=await getJSON('data/offline-fr.json?d='+dayKey(),1,60000);if(m?.p){OFF={got:Date.now(),updated:m.updated,p:m.p};idbPutK('kv','offfr',OFF);if(typeof dbInfo==='function'&&$('#dbInfo'))dbInfo()}}catch(e){}
+  }
+  return OFF;
+}
+function offCard(id){
+  const a=OFF?.p?.[id];if(!a)return null;
+  const o=byId.get(id),S=o?setOf(o.sid):{};
+  const K=['idProduct','trend','avg7','avg30','low','avg1','trend-holo','avg7-holo','avg30-holo','low-holo'],cm={};
+  K.forEach((x,i)=>{if(a[i])cm[x]=a[i]});
+  return {id,localId:o?.no||'',name:o?.n||id,set:{id:o?.sid||'',name:S.n||''},rarity:'',image:o?imgObj(o).image:null,
+    variants:{normal:!(a[10]&2),holo:!!(a[10]&2),reverse:!!(a[10]&1)},pricing:{cardmarket:cm},offline:1};
+}
+async function offFetch(id,lang){if(lang==='ja')return null;await loadOff();const d=offCard(id);return d?{t:OFF.updated||OFF.got,d,stale:true}:null}
+
+/* ---------- Scanner une carte : photo → lecture du numéro (OCR sur le téléphone) → recherche ---------- */
+let TESS=null,tessW=null;
+function loadTess(){return TESS||(TESS=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;ko(new Error('ocr'))};document.head.appendChild(s)}))}
+async function tessWorker(){
+  if(tessW)return tessW;
+  const T=await loadTess();
+  tessW=await T.createWorker('eng',1,{});
+  await tessW.setParameters({tessedit_char_whitelist:'0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',tessedit_pageseg_mode:'11'});
+  return tessW;
+}
+// Zone du bas de la carte, agrandie et contrastée (le numéro y est imprimé en petit)
+function scanCanvas(bmp,y0,y1,x0=0,x1=1,inv=false){
+  const W=bmp.width,H=bmp.height,sy=Math.round(H*y0),sh=Math.round(H*(y1-y0)),sx=Math.round(W*x0),sw=Math.round(W*(x1-x0));
+  const sc=Math.min(4,2400/sw),c=document.createElement('canvas');c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);
+  const x=c.getContext('2d');x.filter=`grayscale(1) contrast(1.7)${inv?' invert(1)':''}`;x.drawImage(bmp,sx,sy,sw,sh,0,0,c.width,c.height);return c;
+}
+function numCands(txt){
+  const out=[],fix=s=>s.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1');
+  const re=/([A-Z]{0,4})\s?([0-9OoIl]{1,3})\s*[\/7]\s*([A-Z]{0,4})\s?([0-9OoIl]{2,3})/g;let m;
+  for(const line of txt.split('\n')){re.lastIndex=0;while((m=re.exec(line))){const a=m[1]+fix(m[2]),b=m[3]+fix(m[4]);if(/\d/.test(a)&&/\d/.test(b))out.push(a+'/'+b)}}
+  // promos sans dénominateur : SWSH080, SVP 123…
+  for(const m2 of txt.matchAll(/\b(SWSH|SVP|SV|SM|XY|BW)\s?([0-9OoIl]{2,3})\b/g))out.push(m2[1]+fix(m2[2]));
+  return [...new Set(out)];
+}
+async function scanFile(f){
+  if(!f)return;
+  const url=URL.createObjectURL(f);
+  gSheet(`<h2>📷 Lecture du numéro…</h2><img src="${url}" class="scanImg" alt=""><div class="spin"></div><div class="small" id="scanMsg">Première fois : chargement du lecteur (quelques secondes).</div>`);
+  try{
+    await loadDB();
+    const bmp=await createImageBitmap(f);
+    const w=await tessWorker();
+    $('#scanMsg')&&($('#scanMsg').textContent='Lecture en cours…');
+    let c=[];
+    const all=new Set();
+    // zones essayées tour à tour : bas de carte, coin bas gauche / droit agrandi, texte clair sur fond sombre, carte entière
+    for(const z of [[.82,1],[.84,1,0,.55],[.84,1,.45,1],[.82,1,0,1,true],[.84,1,0,.55,true],[.7,1],[0,1]]){
+      const r=await w.recognize(scanCanvas(bmp,...z));for(const x of numCands(r.data.text||''))all.add(x);c=[...all];
+      if(c.some(x=>{const q=parse(x);return q&&find(q).length}))break;
+    }
+    const ok=c.filter(x=>{const q=parse(x);return q&&find(q).length});
+    if(ok.length===1){gClose();input=ok[0];fresh=true;show();search(input);toast('📷 Numéro lu : '+ok[0]);return}
+    const list=ok.length?ok:c;
+    gSheet(`<h2>📷 ${list.length?'Quel numéro ?':'Numéro non lu'}</h2><img src="${url}" class="scanImg" alt="">
+      ${list.length?`<div class="ex">${list.map(x=>`<button data-scanq="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'<div class="small">Je n\'ai pas réussi à lire le numéro. Prends la carte bien à plat, en entier, sans reflet, puis réessaie — ou tape le numéro.</div>'}
+      <button class="addInv" id="scanAgain">📷 Reprendre une photo</button><button class="close" data-gclose="1">Fermer</button>`);
+  }catch(e){
+    gSheet(`<h2>📷 Scan indisponible</h2><div class="small">Le lecteur de numéro n'a pas pu se charger (il faut du réseau la première fois). Tape le numéro au clavier.</div><button class="close" data-gclose="1">Fermer</button>`);
+  }
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#scanBtn')||e.target.closest('#scanAgain')){e.preventDefault();const i=$('#scanIn');i.value='';i.click();return}
+  const q=e.target.closest('[data-scanq]');if(q){gClose();input=q.dataset.scanq;fresh=true;show();search(input)}
+});
+document.addEventListener('change',e=>{if(e.target.id==='scanIn')scanFile(e.target.files[0])});
+
+/* ---------- Liste de recherche : cartes voulues + prix cible (alerte ntfy la nuit) ---------- */
+const saveWish=()=>{ls.set('wish',wish);if(typeof syncSoon==='function')syncSoon()};
+const wishAlive=()=>wish.filter(w=>!(invDel[w.k]&&invDel[w.k]>=(w.u||w.t||0)));
+function wishSheet(st){
+  const it=invFromState(st),k='w|'+it.lang+'|'+it.id+'|'+(it.lab||''),ex=wish.find(w=>w.k===k);
+  const def=ex?.target??(it.price?Math.max(0.5,Math.round(it.price*0.85*2)/2):'');
+  gSheet(`<h2>🎯 Liste de recherche</h2>
+    <div class="small" style="margin:-6px 0 10px"><b>${esc(it.fr||it.n)}</b> · ${esc(it.pr)}${it.lab?' · '+esc(it.lab):''} · ${L().flag} ${L().code}<br>Cote actuelle : <b>${eur(it.price)}</b>. Tu reçois une notification (ntfy) le matin où la cote passe sous ton prix.</div>
+    <label class="edl">Mon prix cible<div class="eu"><input id="wT" inputmode="decimal" value="${def!==''?String(def).replace('.',','):''}"><span>€</span></div></label>
+    ${it.pid?'':'<div class="small koc">Pas de fiche Cardmarket reliée : la carte sera listée, mais sans alerte automatique.</div>'}
+    <button class="addInv" id="wOk">✓ ${ex?'Modifier':'Ajouter à ma liste'}</button>
+    ${ex?'<button class="sec" id="wDel" style="width:100%">Retirer de ma liste</button>':''}
+    <button class="close" data-gclose="1">Fermer</button>`);
+  $('#gIn').dataset.wk=k;$('#gIn')._wit=it;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-wish]');if(b){const card=b.closest('.card'),st=card&&CS.get(card.dataset.id);if(st)wishSheet(st);return}
+  if(e.target.closest('#wOk')){const it=$('#gIn')._wit,k=$('#gIn').dataset.wk,t=parseEur($('#wT').value);if(!it)return;
+    const ex=wish.find(w=>w.k===k);
+    if(ex)Object.assign(ex,{target:t,u:Date.now()});else wish.unshift({k,id:it.id,lang:it.lang,n:it.n,fr:it.fr,sid:it.sid,sn:it.sn,no:it.no,pr:it.pr,lab:it.lab,img:it.img,pid:it.pid,price:it.price,target:t,t:Date.now(),u:Date.now()});
+    delete invDel[k];ls.set('invDel',invDel);saveWish();gClose();toast('🎯 Ajoutée à ta liste de recherche');return}
+  if(e.target.closest('#wDel')){const k=$('#gIn').dataset.wk;wish=wish.filter(w=>w.k!==k);invDel[k]=Date.now();ls.set('invDel',invDel);saveWish();gClose();toast('Retirée de ta liste');if(tab==='inv')invList()}
+});
+function wishList(){
+  const W=ls.get('wishP',{}),q=fold(isf.q.trim());
+  const it=wishAlive().filter(w=>(isf.lang==='all'||w.lang===isf.lang)&&(!q||fold([w.n,w.fr,w.sn,w.sid,w.pr].join(' ')).includes(q)));
+  const cur=w=>W[w.k]?.p??w.price,hits=it.filter(w=>w.target!=null&&cur(w)!=null&&cur(w)<=w.target);
+  $('#iTot').innerHTML=`<span>Cartes recherchées</span><b>${it.length}</b><span>Sous ton prix aujourd'hui</span><b class="${hits.length?'okc':''}">${hits.length}</b><span class="sub">Alerte ntfy chaque matin quand une cote passe sous ton prix</span><b></b>`;
+  if(!it.length){$('#iList').innerHTML='<div class="msg">Ta liste de recherche est vide.<br>Cherche une carte puis touche <b>🎯 Liste de recherche</b>.</div>';return}
+  it.sort((a,b)=>{const ha=cur(a)!=null&&a.target!=null&&cur(a)<=a.target,hb=cur(b)!=null&&b.target!=null&&cur(b)<=b.target;return hb-ha||b.t-a.t});
+  $('#iList').innerHTML=it.map(w=>{const c=cur(w),hit=c!=null&&w.target!=null&&c<=w.target,lw=W[w.k]?.low;
+    return `<div class="it" data-wk="${esc(w.k)}"><button class="lnk" data-wopen="1">${imgTag({id:w.id,no:w.no,sid:w.sid,image:w.img,lang:w.lang})}
+    <div class="b"><div class="nm">${esc(w.n)}</div>${w.fr&&w.lang==='ja'?`<div class="fr">≈ ${esc(w.fr)}</div>`:''}
+    <div class="st"><span class="ilg ${esc(w.lang)}">${LANGS[w.lang]?.code||''}</span>${esc(w.lang==='ja'?w.sid:w.sn)} · ${esc(w.pr||w.no)}${w.lab?' · '+esc(w.lab):''}</div>
+    <div class="st">Cote <b style="color:var(--ink)">${eur(c)}</b>${lw?` · dès ${eur(lw)}`:''} · ton prix <b>${eur(w.target)}</b></div>
+    <div class="ichips">${hit?'<span class="ic s-vente">✅ Sous ton prix : achète !</span>':w.target&&c?`<span class="ic">encore ${eur(c-w.target)} au-dessus</span>`:''}</div></div></button>
+    <div class="qty"><button data-wedit="1" aria-label="Modifier">✏️</button></div></div>`}).join('');
+}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-wk]');if(!r||!e.target.closest('#iList'))return;
+  const w=wish.find(x=>x.k===r.dataset.wk);if(!w)return;
+  if(e.target.closest('[data-wedit]')){const t=prompt('Ton prix cible pour '+(w.fr||w.n)+' (€) — vide = retirer de la liste',w.target!=null?String(w.target).replace('.',','):'');if(t===null)return;
+    if(!t.trim()){wish=wish.filter(x=>x!==w);invDel[w.k]=Date.now();ls.set('invDel',invDel)}else{w.target=parseEur(t);w.u=Date.now()}saveWish();invList();return}
+  if(e.target.closest('[data-wopen]'))showCard(w.id,w.lang);
+},true);
+
+/* ---------- Stock qui dort : cartes non vendues depuis longtemps → baisse de prix conseillée ---------- */
+const DAY=864e5;
+const ageD=i=>Math.floor((Date.now()-(i.lw||i.t||Date.now()))/DAY);
+const sleeps=i=>i.st!=='vendu'&&stOf(i)!=='garde'&&ageD(i)>=60;
+const dropPct=i=>ageD(i)>=180?25:ageD(i)>=120?20:10;
+const askP=i=>i.vp??VP(i);
+const sleepTag=i=>sleeps(i)?`<span class="ic warn">😴 ${ageD(i)} j · baisse conseillée −${dropPct(i)} %</span>`:'';
+function lowerPrice(i){const b=askP(i);if(b==null)return;i.vp=Math.max(0.5,Math.round(b*(1-dropPct(i)/100)*10)/10);if(stOf(i)==='stock')i.st='vente';i.lw=Date.now();i.u=Date.now();saveInv()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lower]');if(!b)return;e.preventDefault();e.stopPropagation();const i=inv.find(x=>x.k===b.dataset.lower);if(i){const old=askP(i);lowerPrice(i);toast(`💶 ${i.fr||i.n} : ${eur(old)} → ${eur(i.vp)} (compteur remis à zéro)`);invList()}},true);
+
+/* ---------- Mode lot (achat d'un lot / classeur entier) : panier visible aussi hors mode client ---------- */
+function applyLotMode(){document.documentElement.toggleAttribute('data-lotmode',!!lotMode);document.querySelectorAll('[data-lotmode-t]').forEach(b=>{b.classList.toggle('on',!!lotMode);b.innerHTML=lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'});if(typeof refreshLot==='function')refreshLot()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-lotmode-t]')){lotMode=!lotMode;ls.set('lotMode',lotMode);applyLotMode();toast(lotMode?'📦 Mode lot : ajoute chaque carte au lot (bouton 🧺)':'Mode lot désactivé');if(lotMode&&tab==='recherche'&&!RES)idle()}});
+const lotResale=()=>lot.reduce((a,x)=>{const v=x.price==null?null:netOf('Vinted',Math.round(x.price*sellPct(x.et))/100);return a+(v||0)*x.q},0);
+// Offre globale pour tout le lot : répartie au prorata de la cote de chaque carte
+function lotGlobal(total){
+  const mk=lot.reduce((a,x)=>a+(x.price||0)*x.q,0);if(!mk||total==null)return;
+  let rest=Math.round(total*100);
+  lot.forEach((x,i)=>{const share=i===lot.length-1?rest/100/x.q:Math.floor((x.price||0)/mk*total*100/x.q)/100;x.offer=Math.max(0,Math.round(share*100)/100);rest-=Math.round(x.offer*x.q*100)});
+  saveLot();
+}
+function lotToStock(){
+  const d=new Date().toLocaleDateString('fr-FR'),lieu=($('#lotLieu')?.value||'').trim();
+  for(const x of lot)invAdd({id:x.id,lang:x.lang,n:x.n,fr:x.fr,sid:x.sid,sn:x.sn,no:x.no,pr:x.pr,lab:x.lab,img:x.img,price:x.price,pt:Date.now(),paid:x.offer,q:x.q,et:x.et,pid:x.pid,note:'Lot du '+d+(lieu?' · '+lieu:'')});
+  const n=lot.reduce((a,x)=>a+x.q,0);lot=[];saveLot();gClose();toast(`📦 ${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} à ton stock`);
+}
+
 /* ---------- Catalogue : toutes les séries et toutes leurs cartes ---------- */
 let catQ='';
 const natNo=(a,b)=>String(a.no).localeCompare(String(b.no),'en',{numeric:true});
@@ -2571,7 +2737,7 @@ document.addEventListener('click',e=>{
 });
 function openLot(){
   const n=lot.reduce((a,x)=>a+x.q,0),mk=lot.reduce((a,x)=>a+(lotMarket(x)||0)*x.q,0),of=lot.reduce((a,x)=>a+(x.offer||0)*x.q,0);
-  gSheet(`<div class="lotH">${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><h2 style="margin:0">Panier de rachat</h2><div class="sub">${esc(brandName())} · ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
+  gSheet(`<div class="lotH">${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><h2 style="margin:0">${CLIENT?'Panier de rachat':'📦 Lot en cours'}</h2><div class="sub">${esc(brandName())} · ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
   ${lot.length?`<div class="lotL">${lot.map((x,i)=>`<div class="lotR" data-li="${i}">${imgTag({id:x.id,no:x.no,sid:x.sid,image:x.img,lang:x.lang})}
     <div class="b"><div class="nm">${esc(x.fr||x.n)}${x.q>1?` <span class="sub">× ${x.q}</span>`:''}</div><div class="st"><span class="ilg ${esc(x.lang)}">${LANGS[x.lang]?.code||''}</span>${esc(x.lang==='ja'?x.sid:x.sn)} · ${esc(x.pr)}${x.lab?' · '+esc(x.lab):''}</div>
     <div class="ets">${['NM','EX','GD','LP','PL','PO'].map(k=>`<button data-let="${k}" class="${x.et===k?'on':''}" title="${ETAT_TXT[k]}">${k}</button>`).join('')}</div></div>
@@ -2580,7 +2746,12 @@ function openLot(){
     <div class="qty"><button data-lq="-1">−</button><b>${x.q}</b><button data-lq="1">+</button></div></div></div>`).join('')}</div>
   <div class="tot lotT"><span>Cartes</span><b>${n}</b><span>Valeur marché (Cardmarket)</span><b>${eur(mk)}</b><span style="font-size:18px;font-weight:800">Notre offre</span><b style="font-size:24px" class="okc">${eur(of)}</b></div>
   <div class="small">Offre selon l'état (${ETS.map(e=>e+' '+buyBase(e)+' %').join(' · ')} de la cote Cardmarket)${(grid.tiers||[]).length?', moins pour les cartes à petite valeur':''}.</div>
-  <button class="addInv" id="lotBon">✓ Offre acceptée → bon de rachat</button>
+  ${CLIENT?'':(()=>{const rs=lotResale();return `<div class="lotAdm"><div class="tot"><span>Revente estimée (Vinted, selon l'état)</span><b>${eur(rs)}</b><span>Bénéfice estimé si tu paies ${eur(of)}</span><b class="${rs-of>=0?'okc':'koc'}">${eur(rs-of)}${of?' <span class="sub">('+Math.round((rs-of)/of*100)+' %)</span>':''}</b></div>
+    <label class="edl">Offre globale pour tout le lot<div class="eu"><input id="lotG" inputmode="decimal" placeholder="${String(Math.round(of)).replace('.',',')}"><span>€</span></div></label>
+    <div class="small">Tape le prix négocié pour le lot entier : il est réparti sur chaque carte au prorata de sa cote (c'est le prix payé enregistré dans ton stock).</div>
+    <label class="edl">Lieu (facultatif)<input id="lotLieu" placeholder="brocante, boutique, live…" autocomplete="off"></label>
+    <button class="addInv" id="lotStock">✓ Lot acheté → ajouter à mon stock</button></div>`})()}
+  <button class="${CLIENT?'addInv':'sec'}" id="lotBon" style="${CLIENT?'':'width:100%'}">${CLIENT?'✓ Offre acceptée → bon de rachat':'📝 Faire un bon de rachat (vendeur particulier)'}</button>
   <div class="btns" style="margin-top:8px"><a href="#" class="alt" id="lotClear" onclick="return false">Vider le panier</a></div>`
   :'<div class="small">Le panier est vide. Cherche une carte puis touche <b>🧺 Ajouter au panier de rachat</b>.</div>'}
   <button class="close" data-gclose="1">Fermer</button>`);
@@ -2592,8 +2763,9 @@ $('#gIn').addEventListener('click',e=>{
   const p=e.target.closest('[data-lpct]');if(p){cli.pct=Math.min(100,Math.max(10,cli.pct+ +p.dataset.lpct));ls.set('cli',cli);lot.forEach(x=>x.offer=offerOf(lotMarket(x)));saveLot();openLot();return}
   const cl=e.target.closest('#lotClear');if(cl){if(!cl.classList.contains('arm')){cl.classList.add('arm');cl.textContent='Confirmer : vider';return}lot=[];saveLot();gClose();return}
   if(e.target.closest('#lotBon')){bonForm();return}
+  if(e.target.closest('#lotStock')){lotToStock();return}
 });
-$('#gIn').addEventListener('change',e=>{const i=e.target.closest('.lotOf');if(!i)return;const x=lot[+i.closest('[data-li]').dataset.li];x.offer=parseEur(i.value);saveLot();openLot()});
+$('#gIn').addEventListener('change',e=>{if(e.target.id==='lotG'){lotGlobal(parseEur(e.target.value));openLot();return}const i=e.target.closest('.lotOf');if(!i)return;const x=lot[+i.closest('[data-li]').dataset.li];x.offer=parseEur(i.value);saveLot();openLot()});
 
 /* ---------- Bon de rachat (avec signature) + registre des achats ---------- */
 let sigDirty=false;
@@ -2690,10 +2862,27 @@ function statsList(){
   const top=[...V].filter(i=>i.paid!=null).sort((a,b)=>profit(b)-profit(a)).slice(0,5);
   $('#iTot').innerHTML=`<span>Valeur du stock</span><b class="okc">${eur(val)}</b><span>Payé pour le stock actuel</span><b>${eur(paidS)}</b><span>Total des rachats (bons)</span><b>${eur(inv0)}</b><span>Chiffre d'affaires (ventes)</span><b>${eur(ca)}</b><span>Bénéfice réalisé</span><b class="${ben>=0?'okc':'koc'}">${eur(ben)}</b><span class="sub">Export pour ta compta</span><b><button class="lnk2" id="compCsv">⬇ Exporter ›</button></b>`;
   const months=Object.keys(M).sort().reverse();
-  $('#iList').innerHTML=`<div class="statB"><h3>Par mois</h3>${months.length?`<table class="stt"><tr><th>Mois</th><th>Rachats</th><th>Ventes</th><th>Bénéfice</th></tr>${months.map(k=>{const r=M[k];return `<tr><td>${new Date(k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</td><td>${eur(r.a)}</td><td>${eur(r.ca)}</td><td class="${r.b>=0?'okc':'koc'}">${eur(r.b)}</td></tr>`}).join('')}</table>`:'<div class="small">Pas encore d\'achats ni de ventes enregistrés.</div>'}</div>
+  const wp=V.filter(i=>i.paid!=null),paidV=wp.reduce((a,i)=>a+i.paid*i.q,0),benV=wp.reduce((a,i)=>a+profit(i),0);
+  const dly=V.filter(i=>i.d&&i.t&&i.d>i.t).map(i=>(i.d-i.t)/864e5),avgD=dly.length?Math.round(dly.reduce((a,b)=>a+b,0)/dly.length):null;
+  const zz=S.filter(sleeps),zv=zz.reduce((a,i)=>a+(askP(i)||0)*i.q,0),zp=zz.filter(i=>i.paid!=null).reduce((a,i)=>a+i.paid*i.q,0);
+  const cm=mk(Date.now()),pm=(()=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-1);return mk(x)})();
+  const last6=[...Array(6)].map((_,j)=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-5+j);return mk(x)}),mx=Math.max(1,...last6.map(k=>Math.abs(M[k]?.b||0)));
+  const kpi=`<div class="statB"><h3>En un coup d'œil</h3><div class="kpis">
+    <div><span>Bénéfice ce mois</span><b class="${(M[cm]?.b||0)>=0?'okc':'koc'}">${eur(M[cm]?.b||0)}</b><span>mois dernier : ${eur(M[pm]?.b||0)}</span></div>
+    <div><span>Marge moyenne</span><b>${paidV?Math.round(benV/paidV*100)+' %':'—'}</b><span>sur le prix payé</span></div>
+    <div><span>Délai moyen de vente</span><b>${avgD!=null?avgD+' j':'—'}</b><span>de l'achat à la vente</span></div>
+    <div><span>Argent immobilisé</span><b>${eur(paidS)}</b><span>payé pour le stock actuel</span></div></div>
+    <div class="mbars">${last6.map(k=>{const b=M[k]?.b||0;return `<div><b style="font-size:10.5px">${b?Math.round(b)+'€':''}</b><i class="${b<0?'neg':''}" style="height:${Math.max(2,Math.abs(b)/mx*80)}%"></i><span>${new Date(k+'-01').toLocaleDateString('fr-FR',{month:'short'})}</span></div>`}).join('')}</div>
+    <div class="small">Bénéfice des 6 derniers mois.</div></div>
+  <div class="statB"><h3>😴 Stock qui dort</h3>${zz.length?`<div class="row2"><span>${(n=>n+' carte'+(n>1?'s':''))(zz.reduce((a,i)=>a+i.q,0))} en stock depuis plus de 60 jours</span><b>${eur(zv)}</b></div>${zp?`<div class="row2"><span>Argent bloqué dedans</span><b>${eur(zp)}</b></div>`:''}
+    ${zz.sort((a,b)=>ageD(b)-ageD(a)).slice(0,6).map(i=>`<div class="row2"><span>${esc(i.fr||i.n)} <span class="sub">${esc(i.pr||'')} · ${ageD(i)} j</span></span><button class="lnk2" data-lower="${esc(i.k)}">${eur(askP(i))} → ${eur(Math.max(0.5,Math.round(askP(i)*(1-dropPct(i)/100)*10)/10))}</button></div>`).join('')}
+    <button class="sec" data-godort="1" style="width:100%;margin-top:8px">Voir toutes les cartes qui dorment ›</button>
+    <div class="small">Baisse conseillée : −10 % après 60 jours, −20 % après 120 jours, −25 % après 180 jours. Toucher un prix l'applique et passe la carte « En vente ».</div>`:'<div class="small">Aucune carte en stock depuis plus de 60 jours 👍</div>'}</div>`;
+  $('#iList').innerHTML=kpi+`<div class="statB"><h3>Par mois</h3>${months.length?`<table class="stt"><tr><th>Mois</th><th>Rachats</th><th>Ventes</th><th>Bénéfice</th></tr>${months.map(k=>{const r=M[k];return `<tr><td>${new Date(k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</td><td>${eur(r.a)}</td><td>${eur(r.ca)}</td><td class="${r.b>=0?'okc':'koc'}">${eur(r.b)}</td></tr>`}).join('')}</table>`:'<div class="small">Pas encore d\'achats ni de ventes enregistrés.</div>'}</div>
   <div class="statB"><h3>Ventes par plateforme</h3>${Object.keys(pl).length?Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar2"><span>${esc(k)}</span><i style="width:${Math.max(4,v/Math.max(...Object.values(pl))*100)}%"></i><b>${eur(v)}</b></div>`).join(''):'<div class="small">Aucune vente.</div>'}</div>
   <div class="statB"><h3>Meilleures ventes</h3>${top.length?top.map(i=>`<div class="row2"><span>${esc(i.fr||i.n)} <span class="sub">${esc(i.pr||'')}</span></span><b class="okc">+${eur(profit(i))}</b></div>`).join(''):'<div class="small">Aucune vente avec prix d\'achat.</div>'}</div>`;
 }
+document.addEventListener('click',e=>{if(e.target.closest('[data-godort]')){isf.mode='stock';isf.st='dort';invView()}});
 document.addEventListener('click',e=>{if(e.target.closest('#compCsv')){
   const n=v=>v==null?'':String(v).replace('.',',');
   const rows=[['Date','Type','Pièce','Description','Plateforme / paiement','Montant (€)','Frais (€)','Coût d\'achat (€)','Bénéfice (€)']];
@@ -2719,7 +2908,11 @@ function adSheet(k,plat){
   $('#invEd').innerHTML=`<h2>Annonce</h2><div class="chips"><button data-adp="vinted" class="${plat==='vinted'?'on':''}">Vinted</button>${useEbay?`<button data-adp="ebay" class="${plat==='ebay'?'on':''}">eBay</button>`:''}</div>
   <label class="edl">Titre<input id="adT" value="${esc(a.title)}"></label>
   <label class="edl">Description<textarea id="adB" rows="11">${esc(a.body)}</textarea></label>
-  <div class="srow"><button class="addInv" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
+  ${plat==='vinted'?`<label class="edl">Prix<div class="eu"><input id="adP" inputmode="decimal" value="${a.p!=null?String(a.p).replace('.',','):''}"><span>€</span></div></label>
+  <div class="adCp"><button data-cp="adT">📋 Titre</button><button data-cp="adB">📋 Description</button><button data-cp="adP">📋 Prix</button></div>
+  <a class="addInv" href="https://www.vinted.fr/items/new" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🛍️ Ouvrir Vinted (nouvelle annonce)</a>
+  <div class="small">Vinted a un champ pour chaque info : copie le titre, colle-le, puis la description, puis le prix. Ajoute tes propres photos (recto + verso).</div>`:''}
+  <div class="srow"><button class="${plat==='vinted'?'sec':'addInv'}" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
   ${i.st!=='vente'?`<button class="sec" id="adSet" style="width:100%;margin-top:8px">🏷️ Passer la carte « En vente »${a.p?' à '+eur(a.p):''}</button>`:''}`;
   $('#invEd').dataset.ad=k;
 }
@@ -2728,6 +2921,7 @@ $('#invEd').addEventListener('click',async e=>{
   if(e.target.closest('#edAd')){adSheet(edK);return}
   if(!k)return;
   const pb=e.target.closest('[data-adp]');if(pb){adSheet(k,pb.dataset.adp);return}
+  const cp=e.target.closest('[data-cp]');if(cp){const el=$('#'+cp.dataset.cp);try{await navigator.clipboard.writeText(el.value);toast('📋 '+cp.textContent.replace('📋','').trim()+' copié')}catch(_){el.select();toast('Sélectionne et copie le texte')}return}
   if(e.target.closest('#adCopy')){try{await navigator.clipboard.writeText($('#adT').value+'\n\n'+$('#adB').value);toast('📋 Annonce copiée')}catch(_){toast('Copie impossible : sélectionne le texte')}return}
   if(e.target.closest('#adSet')){const i=inv.find(x=>x.k===k);if(i){i.st='vente';const a=adText(i);if(i.vp==null&&a.p)i.vp=a.p;i.u=Date.now();saveInv();toast('🏷️ Carte en vente')}delete $('#invEd').dataset.ad;edK=k;drawEd();return}
   if(e.target.closest('#adBack')){delete $('#invEd').dataset.ad;edK=k;drawEd()}

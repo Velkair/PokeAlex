@@ -52,6 +52,12 @@ async function analyse(id, st, prev) {
   const pids = new Set([c.pricing?.cardmarket?.idProduct, ...(c.variants_detailed || []).map((v) => v.pricing?.cardmarket?.idProduct || v.thirdParty?.cardmarket)].filter(Boolean));
   for (const pid of pids) (st.pids[pid] = st.pids[pid] || []).push(c.id);
   const p = c.pricing?.cardmarket;
+  // Prix gardés pour le mode hors ligne de l'app (brocantes sans réseau)
+  if (p?.idProduct) {
+    const z = (x) => (x > 0 ? r2(x) : 0);
+    const a = [p.idProduct, z(p.trend), z(p.avg7), z(p.avg30), z(p.low), z(p.avg1), z(p["trend-holo"]), z(p["avg7-holo"]), z(p["avg30-holo"]), z(p["low-holo"]), (c.variants?.reverse ? 1 : 0) + (c.variants?.holo && !c.variants?.normal ? 2 : 0)];
+    (st.off = st.off || {})[id] = a;
+  }
   if (!p || ![p.trend, p.avg7, p.avg30, p.avg, p.low].some((x) => x > 0)) { st.nocm.push(c.id); return; }
   const t = p.trend > 0 ? p.trend : null, a7 = p.avg7 > 0 ? p.avg7 : null, a30 = p.avg30 > 0 ? p.avg30 : null;
   const vals = [t, a7, a30].filter(Boolean).sort((x, y) => x - y);
@@ -137,6 +143,7 @@ export async function watchStep(store, budgetMs = 22000) {
   movers.sort((a, b) => Math.max(b.rise, b.jump) - Math.max(a.rise, a.jump));
   await store.set("w-result", { updated: Date.now(), checked: st.ids.length, movers: [...movers.slice(0, 400), ...movers.slice(400).filter((m) => m.alert)] });
   await store.set("w-snap", st.snap);
+  if (st.off) await store.set("w-offline", { updated: Date.now(), p: st.off });
   await store.set("w-state", null);
 
   const notified = (await store.get("w-notified")) || {};

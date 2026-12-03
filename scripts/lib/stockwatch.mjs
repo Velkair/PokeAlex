@@ -36,7 +36,8 @@ const eur = (v) => v.toFixed(2).replace(".", ",") + " €";
 export async function stockWatch({ repo, token, log = console.log }) {
   const gh = api(repo, token);
   const { data: stock } = await gh.get("stock.json");
-  if (!stock?.inv) return { skipped: "stock vide" };
+  if (!stock?.inv && !stock?.wish) return { skipped: "stock vide" };
+  stock.inv = stock.inv || [];
   const items = stock.inv.filter((i) => i.st !== "vendu" && i.pid);
   const guide = await (await fetch(CM, { signal: AbortSignal.timeout(120000) })).json();
   const G = new Map(guide.priceGuides.map((g) => [g.idProduct, g]));
@@ -58,7 +59,34 @@ export async function stockWatch({ repo, token, log = console.log }) {
     }
     p[i.k] = { p: v, ref: nref, t: now };
   }
-  await gh.put("prices.json", { updated: now, p }, sha, `Prix du jour : ${Object.keys(p).length} cartes, ${moves.length} alerte(s)`);
+  // Liste de recherche : cartes voulues sous un prix cible
+  const del = stock.del || {};
+  const wish = (stock.wish || []).filter((w) => w.pid && !(del[w.k] && del[w.k] >= (w.u || w.t || 0)));
+  const pw = old?.w || {}, w = {}, hits = [];
+  for (const x of wish) {
+    const g = G.get(+x.pid);
+    if (!g) continue;
+    const rev = /reverse/i.test(x.lab || "");
+    const v = rev ? med(g, "-holo") || med(g, "") : med(g, "");
+    const low = (rev ? g["low-holo"] : g.low) || null;
+    if (v == null) continue;
+    const under = x.target != null && v <= x.target;
+    const was = pw[x.k]?.hit;
+    // une seule alerte quand la cote passe sous le prix ; on réarme si elle remonte de 5 %
+    const hit = under ? true : was && v <= x.target * 1.05 ? was : false;
+    if (under && !was) hits.push({ ...x, v, low });
+    w[x.k] = { p: v, low, t: now, hit };
+  }
+  await gh.put("prices.json", { updated: now, p, w }, sha, `Prix du jour : ${Object.keys(p).length} cartes, ${moves.length} alerte(s), ${hits.length} recherche(s)`);
+  if (hits.length && stock.cfg?.ntfy) {
+    const lines = hits.slice(0, 12).map((h) => `🎯 ${h.fr || h.n} ${h.pr || ""} (${(h.lang || "").toUpperCase()}) : cote ${eur(h.v)} ≤ ton prix ${eur(h.target)}${h.low ? " · dès " + eur(h.low) : ""}`);
+    const r = await fetch("https://ntfy.sh/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ topic: stock.cfg.ntfy, title: `Liste de recherche : ${hits.length} carte${hits.length > 1 ? "s" : ""} à ton prix`, message: lines.join("\n"), tags: ["dart"], click: "https://velkair.github.io/PokeAlex/#inv" }),
+    });
+    log("alerte recherche", r.status, hits.length);
+  }
   const topic = stock.cfg?.ntfy;
   if (moves.length && topic) {
     moves.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
@@ -72,5 +100,5 @@ export async function stockWatch({ repo, token, log = console.log }) {
     });
     log("alerte stock", r.status, moves.length);
   }
-  return { cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic) };
+  return { cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic), wish: wish.length, hits: hits.length };
 }
