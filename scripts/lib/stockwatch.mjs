@@ -83,7 +83,7 @@ export async function stockWatch({ repo, token, log = console.log }) {
     const r = await fetch("https://ntfy.sh/", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ topic: stock.cfg.ntfy, title: `Liste de recherche : ${hits.length} carte${hits.length > 1 ? "s" : ""} à ton prix`, message: lines.join("\n"), tags: ["dart"], click: "https://velkair.github.io/PokeAlex/#inv" }),
+      body: JSON.stringify({ topic: stock.cfg.ntfy, title: `Liste de recherche : ${hits.length} carte${hits.length > 1 ? "s" : ""} à ton prix`, message: lines.join("\n"), tags: ["dart"], click: "https://velkair.github.io/PokeAlex/#wish" }),
     });
     log("alerte recherche", r.status, hits.length);
   }
