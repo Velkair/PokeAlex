@@ -309,7 +309,9 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 .ic.gr{background:rgba(170,120,255,.18);color:#c9a2ff}[data-theme=light] .ic.gr{color:#7a3fd8}
 .gcalc{margin:12px 0 6px;padding:12px 14px;border-radius:16px;background:rgba(170,120,255,.08);border:1px solid rgba(170,120,255,.35)}
 .gcalc>b{display:block;font-size:15px;margin-bottom:4px}
-.gcalc input{width:100%;height:46px;border-radius:13px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:800 18px var(--num);padding:0 12px;margin:8px 0}
+.gcIns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.gcalc input{width:100%;height:46px;border-radius:13px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:800 17px var(--num);padding:0 24px 0 10px}
+.gcalc .eu span{right:9px;top:13px;font-size:14px}
 .gcRes{display:flex;gap:10px;margin:4px 0 6px}.gcRes span{flex:1;display:flex;flex-direction:column;font-size:12px;color:var(--mut);padding:10px;border-radius:12px;background:var(--s1)}
 .gcRes b{font:850 22px var(--num);color:var(--ink);margin-top:2px}.gcRes i{font-style:normal;font-size:11.5px}.gcRes .mx b{color:var(--ok)}
 .glinks{display:flex;flex-direction:column;gap:8px;margin:14px 0 8px}
@@ -2287,15 +2289,16 @@ function gradeLinks(ctx){
 }
 let grCtx=null;
 let grRate=ls.get('grRate',70); // rachat carte gradée : % du prix de vente constaté
-function gcOut(txt){
-  const xs=String(txt||'').replace(/€/g,' ').split(/[\s;]+/).map(x=>parseEur(x)).filter(x=>x>0).sort((a,b)=>a-b);
+function gcOut(arr){
+  const xs=(arr||[]).map(x=>parseEur(x)).filter(x=>x>0).sort((a,b)=>a-b);
   if(!xs.length)return `<div class="small">Ton max sera ${grRate} % du prix de vente constaté (réglable dans Réglages → Prix de rachat).</div>`;
   const med=xs.length%2?xs[(xs.length-1)/2]:(xs[xs.length/2-1]+xs[xs.length/2])/2;
   const max=bidAt(med,grRate),cl=bidAt(med,Math.max(10,grRate-5));
   return `<div class="gcRes"><span>Prix de vente retenu<b>${eur(med)}</b><i>médiane de ${xs.length} vente${xs.length>1?'s':''}</i></span><span class="mx">Ton max · ${grRate} %<b>${eur(max)}</b></span></div>
   <div class="small">Offre de départ conseillée : <b>${eur(cl)}</b> (${Math.max(10,grRate-5)} %). Prix en dollars : convertis-les en euros avant de les taper.</div>`;
 }
-document.addEventListener('input',e=>{if(e.target.id==='gcIn'&&grCtx){grCtx.sales=e.target.value;$('#gcOut').innerHTML=gcOut(e.target.value)}});
+document.addEventListener('input',e=>{const g=e.target.dataset?.gi;if(g!=null&&grCtx){(grCtx.salesA=grCtx.salesA||[])[+g]=e.target.value;$('#gcOut').innerHTML=gcOut(grCtx.salesA)}});
+document.addEventListener('keydown',e=>{const g=e.target.dataset?.gi;if(g!=null&&e.key==='Enter'){e.preventDefault();const n=document.querySelector(`[data-gi="${+g+1}"]`);if(n)n.focus();else e.target.blur()}});
 async function gradeSheet(ctx){
   grCtx=ctx;if(ctx.co==null)ctx.co='';if(ctx.n==null)ctx.n='';ctx.nameEn=ctx.nameEn||ctx.name;ctx.noShort=String(ctx.no).split('/')[0].replace(/^0+(?=\d)/,'');
   const draw=()=>{const L2=gradeLinks(ctx);
@@ -2304,9 +2307,9 @@ async function gradeSheet(ctx){
     <div class="chips wrap" style="margin-top:6px">${[['','Toutes notes'],['10','10'],['9.5','9.5'],['9','9'],['8','8'],['7','7']].map(([v,l])=>`<button data-gn="${v}" class="${ctx.n===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="glinks">${L2.map(([t,u,d])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${esc(String(d).replace(/\(PSA,PCA[^)]*\)/,'toutes sociétés').replace(/\s+/g,' ').trim())}</span></a>`).join('')}</div>
     <div class="gcalc"><b>💶 Ton prix de rachat</b>
-      <div class="small">Tape les prix des 3 à 5 dernières ventes (même société, même note), séparés par un espace.</div>
-      <input id="gcIn" inputmode="decimal" placeholder="ex. 450 480 430" value="${esc(ctx.sales||'')}" autocomplete="off">
-      <div id="gcOut">${gcOut(ctx.sales)}</div></div>
+      <div class="small">Tape le prix des 3 à 5 dernières ventes (même société, même note), une vente par case.</div>
+      <div class="gcIns">${[0,1,2,3,4].map(k=>`<div class="eu"><input class="gcI" data-gi="${k}" inputmode="decimal" placeholder="Vente ${k+1}" value="${esc((ctx.salesA||[])[k]||'')}" autocomplete="off"><span>€</span></div>`).join('')}</div>
+      <div id="gcOut">${gcOut(ctx.salesA)}</div></div>
     <div class="small">Peu ou pas de résultat ? Choisis « Toutes notes » ou essaie la recherche large : certaines cartes gradées (surtout en français) se vendent rarement. Les sites américains affichent des prix en dollars.</div>
     <button class="close" data-gclose="1">Fermer</button>`)};
   draw();ctx.draw=draw;
