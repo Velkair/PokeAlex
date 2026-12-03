@@ -318,6 +318,7 @@ html:not([data-client]):not([data-lotmode]) .basketBtn,html:not([data-client]):n
 #vSearch .brand .lo{cursor:pointer}
 .iact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.iact:empty{display:none}.iact button{flex:1;min-width:130px;padding:8px 10px;border-radius:12px;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);color:var(--ink);font-weight:700;font-size:13px}
 @media (max-width:1023px){.mseg{display:grid!important;grid-template-columns:repeat(4,auto);overflow:visible!important}.mseg button{padding-left:6px!important;padding-right:6px!important;font-size:13px!important;white-space:nowrap}}
+.syncWarn{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 14px;border-radius:14px;border:1px solid rgba(229,154,47,.5);background:rgba(229,154,47,.12);color:var(--ink);font-weight:700;font-size:13.5px;cursor:pointer}
 .scanImg{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:12px}
 .homeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.homeRow .catBtn{margin:0}
 .catBtn.on{background:var(--grad);color:#151100;border-color:transparent}
@@ -730,7 +731,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
       <div class="srow"><input id="fTxt" type="search" placeholder="Filtrer : nom ou série" autocomplete="off"><select id="fSort"><option value="p">Prix ↑</option><option value="pd">Prix ↓</option><option value="n">Nom</option><option value="s">Série</option></select></div>
       <div id="sInfo" class="small"></div>
       <label class="tog"><input type="checkbox" id="fWarn"> Afficher aussi les prix douteux <span id="wN"></span></label>
-      <button id="wlBtn" class="wlbtn">Mode liste de souhaits</button>
+      <button id="wlBtn" class="wlbtn">🛒 Achat groupé sur Cardmarket</button>
       <div id="wlBox" hidden>
         <div class="wlbar"><div id="wlFill"></div></div>
         <div class="wlrow"><span id="wlTxt"></span><label class="tog" style="margin:0"><input type="checkbox" id="wlHide"> Masquer les ajoutées</label></div>
@@ -1719,7 +1720,7 @@ function invView(){
 function invList(){
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
-  $('#iMv').innerHTML=isf.mode!=='stock'?'':movesBar();
+  $('#iMv').innerHTML=(isf.mode!=='stock'?'':movesBar())+(!sync.on&&inv.length?'<button class="syncWarn" data-gosync="1">⚠ Ton stock n\'est enregistré que sur cet appareil. Active la synchronisation (sauvegarde + iPhone ↔ Mac) ›</button>':'');
   if(isf.mode==='reg')return regList();
   if(isf.mode==='stats')return statsList();
   if(isf.mode==='wish')return wishList();
@@ -1760,7 +1761,8 @@ function soldList(it){
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}</div>
     <div class="st">${new Date(i.d||i.t).toLocaleDateString('fr-FR')}${i.plat?' · '+esc(i.plat):''}${i.fee?' · frais '+eur(i.fee):''}</div></div>
     <div class="p"><b>${eur((i.sp||0)*i.q)}</b>${i.paid!=null?`<span class="${profit(i)>=0?'':'koc'}">${profit(i)>=0?'+':''}${eur(profit(i))}</span>`:'<span class="sub">achat ?</span>'}</div>
-    <button class="del" data-undo="1" aria-label="Annuler la vente">↩</button></div>`).join('');
+    <button class="del" data-undo="1" aria-label="Annuler la vente">↩</button>
+    <div class="iact"><button data-fac="${esc(i.k)}">🧾 Facture${i.fac?' '+esc(i.fac):''}</button></div></div>`).join('');
 }
 const profit=i=>((i.sp||0)-(i.paid||0))*i.q-(i.fee||0);
 $('#iMode').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;isf.mode=b.dataset.im;isf.sort='t';invView()});
@@ -1843,6 +1845,7 @@ function sellForm(i){
   <label>Prix de vente (pièce)<div class="eu"><input id="sP" inputmode="decimal" value="${p?String(p).replace('.',','):''}"><span>€</span></div></label>
   <label>Plateforme<select id="sPl">${PLATS_().map(x=>`<option ${(i.plat||'Vinted').startsWith(x)?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Frais plateforme (total)<div class="eu"><input id="sF" inputmode="decimal" value="${String(feeOf((i.plat||'Vinted').split(' ')[0],(p||0)*i.q)).replace('.',',')}"><span>€</span></div></label></div>
+  <label class="edl">Acheteur (pseudo Vinted ou nom, pour la facture)<input id="sB" autocomplete="off" placeholder="facultatif"></label>
   <div class="small" id="sNet"></div>
   <div class="srow"><button class="addInv" id="sOk" style="flex:2">✓ Valider la vente</button><button class="sec" id="sNo" style="flex:1;margin:0">Annuler</button></div></div>`;
 }
@@ -1869,7 +1872,7 @@ $('#invEd').addEventListener('click',e=>{
     const n=+$('#sQ').value,sp=parseEur($('#sP').value),fee=parseEur($('#sF').value)||0;
     if(sp==null){$('#sP').focus();toast('Indique le prix de vente');return}
     const {k,st,vp,...rest}=i; // le rangement est gardé : « Annuler la vente » remet la carte à sa place
-    inv.unshift({...rest,k:'v|'+Date.now()+'|'+i.k,from:i.k,st:'vendu',q:n,sp,fee,plat:$('#sPl').value,d:Date.now(),t:Date.now(),u:Date.now()});
+    inv.unshift({...rest,k:'v|'+Date.now()+'|'+i.k,from:i.k,st:'vendu',q:n,sp,fee,plat:$('#sPl').value,buyer:($('#sB')?.value||'').trim(),d:Date.now(),t:Date.now(),u:Date.now()});
     if(n>=i.q)delItem(i);else{i.q-=n;i.u=Date.now()}
     saveInv();$('#invSheet').hidden=true;invList();
     toast(`💶 Vente enregistrée : ${eur(sp*n)}${i.paid!=null?` · bénéfice ${eur((sp-i.paid)*n-fee)}`:''}`);return;
@@ -2159,7 +2162,7 @@ function sChips(){
   $('#fMax').innerHTML=MAXS.map(m=>`<button data-m="${m}" class="${sf.max===m?'on':''}">≤ ${eur(m).replace(',00','')}</button>`).join('');
   $('#fRar').innerHTML=RARS.map(([k,l])=>`<button data-r="${k}" class="${sf.rar===k?'on':''}">${l}</button>`).join('');
   $('#fTxt').value=sf.txt;$('#fSort').value=sf.sort;$('#fWarn').checked=sf.warn;
-  $('#wlBtn').classList.toggle('on',sf.wl);$('#wlBtn').textContent=sf.wl?'Quitter le mode liste de souhaits':'Mode liste de souhaits';
+  $('#wlBtn').classList.toggle('on',sf.wl);$('#wlBtn').textContent=sf.wl?'Terminer l\'achat groupé':'🛒 Achat groupé sur Cardmarket';
   $('#wlBox').hidden=!sf.wl;$('#wlHide').checked=sf.wlHide;
 }
 const saveSf=()=>{ls.set('sf',sf);sChips();sList()};
@@ -2629,6 +2632,40 @@ function lotToStock(){
   const n=lot.reduce((a,x)=>a+x.q,0);lot=[];saveLot();gClose();toast(`📦 ${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} à ton stock`);
 }
 
+/* ---------- Facture de vente + livre des recettes (obligations micro-entreprise) ---------- */
+const tvaTxt=()=>brand.tva??'TVA non applicable, art. 293 B du CGI';
+function facNo(i){
+  if(i.fac)return i.fac;
+  const y=new Date(i.d||Date.now()).getFullYear(),pre='F'+y+'-';
+  const n=1+Math.max(0,...inv.filter(x=>x.fac&&x.fac.startsWith(pre)).map(x=>+x.fac.slice(pre.length)||0));
+  i.fac=pre+String(n).padStart(4,'0');i.u=Date.now();saveInv();return i.fac;
+}
+function facHTML(i){
+  const d=new Date(i.d||i.t),tot=(i.sp||0)*i.q;
+  return `<div class="bon">
+  <div class="bh"><div>${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<b>${esc(brandName())}</b><div>${esc(brand.addr||'')}</div><div>${brand.siret?'SIRET '+esc(brand.siret):''}</div><div>${esc(brand.contact||'')}</div></div>
+  <div class="br"><h1>FACTURE</h1><div>N° <b>${esc(i.fac)}</b></div><div>Date : ${d.toLocaleDateString('fr-FR')}</div>${i.plat?`<div>Vente via ${esc(i.plat)}</div>`:''}</div></div>
+  <div class="bs"><b>Client</b><div>${esc(i.buyer||'Client particulier')}</div></div>
+  <div class="tw"><table><thead><tr><th>Désignation</th><th>Langue</th><th>Série · n°</th><th>État</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>
+  <tr><td>Carte Pokémon ${esc(i.fr||i.n)}${i.lab?' ('+esc(i.lab)+')':''}${i.gr?' — gradée '+esc(i.gr.co+' '+i.gr.n):''}</td><td>${LANGS[i.lang]?.code||''}</td><td>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}</td><td>${esc(i.gr?'—':(i.et||'NM'))}</td><td>${i.q}</td><td>${eur(i.sp)}</td><td><b>${eur(tot)}</b></td></tr>
+  </tbody><tfoot><tr><td colspan="5">TOTAL À PAYER</td><td></td><td><b>${eur(tot)}</b></td></tr></tfoot></table></div>
+  <p class="bm">${esc(tvaTxt())}.${i.plat?` Paiement reçu via ${esc(i.plat)}.`:''} Facture acquittée.</p></div>`;
+}
+function printFac(i){
+  facNo(i);
+  $('#printArea').innerHTML=facHTML(i)+`<div class="noprint pbtn"><button class="primary" onclick="window.print()">🖨 Imprimer / Enregistrer en PDF</button><button class="close" onclick="document.getElementById('printArea').hidden=true">Fermer</button></div>`;
+  $('#printArea').hidden=false;$('#printArea').scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-fac]');if(f){e.preventDefault();e.stopPropagation();const i=inv.find(x=>x.k===f.dataset.fac);if(i)printFac(i);return}
+  if(e.target.closest('#recCsv')){
+    const n=v=>v==null?'':String(v).replace('.',',');
+    const rows=[['Date d\'encaissement','N° facture','Client','Nature de la vente','Quantité','Montant encaissé (€)','Frais plateforme (€)','Mode de règlement']];
+    for(const i of [...SOLD()].sort((a,b)=>(a.d||a.t)-(b.d||b.t)))rows.push([new Date(i.d||i.t).toLocaleDateString('fr-FR'),i.fac||'',i.buyer||'',`Vente de marchandise : carte Pokémon ${i.fr||i.n} ${i.pr||''} (${LANGS[i.lang]?.code||''})`,i.q,n(Math.round((i.sp||0)*i.q*100)/100),n(i.fee||0),i.plat||'']);
+    dlCsv(rows,'livre-des-recettes');
+  }
+},true);
+
 /* ---------- Catalogue : toutes les séries et toutes leurs cartes ---------- */
 let catQ='';
 const natNo=(a,b)=>String(a.no).localeCompare(String(b.no),'en',{numeric:true});
@@ -2908,7 +2945,7 @@ function statsList(){
   const val=S.reduce((a,i)=>a+(VP(i)||0)*i.q,0),paidS=S.filter(i=>i.paid!=null).reduce((a,i)=>a+i.paid*i.q,0);
   const pl={};for(const i of V){const k=i.plat||'Autre';pl[k]=(pl[k]||0)+(i.sp||0)*i.q}
   const top=[...V].filter(i=>i.paid!=null).sort((a,b)=>profit(b)-profit(a)).slice(0,5);
-  $('#bTot').innerHTML=`<span>Valeur du stock</span><b class="okc">${eur(val)}</b><span>Payé pour le stock actuel</span><b>${eur(paidS)}</b><span>Total des rachats (bons)</span><b>${eur(inv0)}</b><span>Chiffre d'affaires (ventes)</span><b>${eur(ca)}</b><span>Bénéfice réalisé</span><b class="${ben>=0?'okc':'koc'}">${eur(ben)}</b><span class="sub">Export pour ta compta</span><b><button class="lnk2" id="compCsv">⬇ Exporter ›</button></b>`;
+  $('#bTot').innerHTML=`<span>Valeur du stock</span><b class="okc">${eur(val)}</b><span>Payé pour le stock actuel</span><b>${eur(paidS)}</b><span>Total des rachats (bons)</span><b>${eur(inv0)}</b><span>Chiffre d'affaires (ventes)</span><b>${eur(ca)}</b><span>Bénéfice réalisé</span><b class="${ben>=0?'okc':'koc'}">${eur(ben)}</b><span class="sub">Export pour ta compta</span><b><button class="lnk2" id="compCsv">⬇ Exporter ›</button></b><span class="sub">Livre des recettes (obligatoire en micro-entreprise)</span><b><button class="lnk2" id="recCsv">⬇ Exporter ›</button></b>`;
   const months=Object.keys(M).sort().reverse();
   const wp=V.filter(i=>i.paid!=null),paidV=wp.reduce((a,i)=>a+i.paid*i.q,0),benV=wp.reduce((a,i)=>a+profit(i),0);
   const dly=V.filter(i=>i.d&&i.t&&i.d>i.t).map(i=>(i.d-i.t)/864e5),avgD=dly.length?Math.round(dly.reduce((a,b)=>a+b,0)/dly.length):null;
@@ -2930,7 +2967,7 @@ function statsList(){
   <div class="statB"><h3>Ventes par plateforme</h3>${Object.keys(pl).length?Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar2"><span>${esc(k)}</span><i style="width:${Math.max(4,v/Math.max(...Object.values(pl))*100)}%"></i><b>${eur(v)}</b></div>`).join(''):'<div class="small">Aucune vente.</div>'}</div>
   <div class="statB"><h3>Meilleures ventes</h3>${top.length?top.map(i=>`<div class="row2"><span>${esc(i.fr||i.n)} <span class="sub">${esc(i.pr||'')}</span></span><b class="okc">+${eur(profit(i))}</b></div>`).join(''):'<div class="small">Aucune vente avec prix d\'achat.</div>'}</div>`;
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-godort]')){isf.mode='stock';isf.st='dort';setTab('inv')}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-gosync]')){setTab('reglages');setSection('sync');return}if(e.target.closest('[data-godort]')){isf.mode='stock';isf.st='dort';setTab('inv')}});
 document.addEventListener('click',e=>{if(e.target.closest('#compCsv')){
   const n=v=>v==null?'':String(v).replace('.',',');
   const rows=[['Date','Type','Pièce','Description','Plateforme / paiement','Montant (€)','Frais (€)','Coût d\'achat (€)','Bénéfice (€)']];
@@ -2957,7 +2994,7 @@ function adSheet(k,plat){
   <label class="edl">Titre<input id="adT" value="${esc(a.title)}"></label>
   <label class="edl">Description<textarea id="adB" rows="11">${esc(a.body)}</textarea></label>
   ${plat==='vinted'?`<label class="edl">Prix<div class="eu"><input id="adP" inputmode="decimal" value="${a.p!=null?String(a.p).replace('.',','):''}"><span>€</span></div></label>
-  <div class="adCp"><button data-cp="adT">📋 Titre</button><button data-cp="adB">📋 Description</button><button data-cp="adP">📋 Prix</button></div>
+  <div class="adCp"><button data-cpy="adT">📋 Titre</button><button data-cpy="adB">📋 Description</button><button data-cpy="adP">📋 Prix</button></div>
   <a class="addInv" href="https://www.vinted.fr/items/new" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🛍️ Ouvrir Vinted (nouvelle annonce)</a>
   <div class="small">Vinted a un champ pour chaque info : copie le titre, colle-le, puis la description, puis le prix. Ajoute tes propres photos (recto + verso).</div>`:''}
   <div class="srow"><button class="${plat==='vinted'?'sec':'addInv'}" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
@@ -2969,7 +3006,7 @@ $('#invEd').addEventListener('click',async e=>{
   if(e.target.closest('#edAd')){adSheet(edK);return}
   if(!k)return;
   const pb=e.target.closest('[data-adp]');if(pb){adSheet(k,pb.dataset.adp);return}
-  const cp=e.target.closest('[data-cp]');if(cp){const el=$('#'+cp.dataset.cp);try{await navigator.clipboard.writeText(el.value);toast('📋 '+cp.textContent.replace('📋','').trim()+' copié')}catch(_){el.select();toast('Sélectionne et copie le texte')}return}
+  const cp=e.target.closest('[data-cpy]');if(cp){const el=$('#'+cp.dataset.cpy);try{await navigator.clipboard.writeText(el.value);toast('📋 '+cp.textContent.replace('📋','').trim()+' copié')}catch(_){el.select();toast('Sélectionne et copie le texte')}return}
   if(e.target.closest('#adCopy')){try{await navigator.clipboard.writeText($('#adT').value+'\n\n'+$('#adB').value);toast('📋 Annonce copiée')}catch(_){toast('Copie impossible : sélectionne le texte')}return}
   if(e.target.closest('#adSet')){const i=inv.find(x=>x.k===k);if(i){i.st='vente';const a=adText(i);if(i.vp==null&&a.p)i.vp=a.p;i.u=Date.now();saveInv();toast('🏷️ Carte en vente')}delete $('#invEd').dataset.ad;edK=k;drawEd();return}
   if(e.target.closest('#adBack')){delete $('#invEd').dataset.ad;edK=k;drawEd()}
@@ -3015,11 +3052,12 @@ document.addEventListener('click',e=>{if(e.target.closest('#gridReset')){grid=JS
 /* ---------- Mon entreprise (réglages) ---------- */
 function brandUI(){
   const el=$('#brandBox');if(!el)return;
-  el.innerHTML=`<div class="small">Affiché sur la vue client et sur les bons de rachat.</div>
+  el.innerHTML=`<div class="small">Affiché sur la vue client, les bons de rachat et les factures.</div>
   <label class="edl">Nom de l'entreprise<input id="brName" value="${esc(brand.name)}" placeholder="ex. Alex Cartes"></label>
   <label class="edl">SIRET<input id="brSiret" value="${esc(brand.siret)}" inputmode="numeric"></label>
   <label class="edl">Adresse<input id="brAddr" value="${esc(brand.addr)}"></label>
   <label class="edl">Téléphone / e-mail / Instagram<input id="brContact" value="${esc(brand.contact)}"></label>
+  <label class="edl">Mention TVA (factures)<input id="brTva" value="${esc(brand.tva??'TVA non applicable, art. 293 B du CGI')}"></label>
   <div class="srow" style="align-items:center">${brand.logo?`<img src="${esc(brand.logo)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff">`:''}<label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin:0;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">${brand.logo?'Changer le logo':'Ajouter mon logo'}<input type="file" id="brLogo" accept="image/*" hidden></label>${brand.logo?'<button class="sec" id="brLogoDel" style="margin:0">Retirer</button>':''}</div>
   <div class="edsec">Vue client</div>
   <div class="small">L'offre montrée au client suit ta grille de rachat selon l'état (ci-dessous).</div>
@@ -3028,7 +3066,7 @@ function brandUI(){
 }
 document.addEventListener('change',async e=>{
   const id=e.target.id;
-  const map={brName:'name',brSiret:'siret',brAddr:'addr',brContact:'contact'};
+  const map={brName:'name',brSiret:'siret',brAddr:'addr',brContact:'contact',brTva:'tva'};
   if(map[id]){brand[map[id]]=e.target.value.trim();ls.set('brand',brand);applyClient();return}
   if(id==='brLogo'&&e.target.files[0]){const f=e.target.files[0];const img=new Image();img.onload=()=>{const s=Math.min(1,256/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);brand.logo=c.toDataURL('image/png');ls.set('brand',brand);brandUI();applyClient();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
 });
