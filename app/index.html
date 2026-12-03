@@ -319,6 +319,36 @@ html:not([data-client]):not([data-lotmode]) .basketBtn,html:not([data-client]):n
 .iact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.iact:empty{display:none}.iact button{flex:1;min-width:130px;padding:8px 10px;border-radius:12px;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);color:var(--ink);font-weight:700;font-size:13px}
 @media (max-width:1023px){.mseg{display:grid!important;grid-template-columns:repeat(4,auto);overflow:visible!important}.mseg button{padding-left:6px!important;padding-right:6px!important;font-size:13px!important;white-space:nowrap}}
 .syncWarn{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 14px;border-radius:14px;border:1px solid rgba(229,154,47,.5);background:rgba(229,154,47,.12);color:var(--ink);font-weight:700;font-size:13.5px;cursor:pointer}
+/* Icônes dessinées + hiérarchie des boutons (un seul bouton principal par écran) */
+.ico{display:inline-flex!important;vertical-align:-.2em;margin-right:.42em;flex:none}
+#iList .it{flex-wrap:wrap}#iLab{white-space:nowrap}#iList .it>.iact{flex:1 1 100%}
+@media (max-width:1023px){#iMode{display:grid!important;grid-template-columns:repeat(4,auto);overflow:visible!important}#iMode button{padding-left:6px!important;padding-right:6px!important;font-size:13px!important}
+#vInv .srow:has(#iAdd){flex-wrap:wrap}#vInv #iAdd{flex:1 1 100%!important}}.ico.solo{margin-right:0}
+.ico svg.i{width:1.12em;height:1.12em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2 .ico,h3 .ico{color:var(--acc,#f6a823)}
+.addInv{background:var(--grad)!important;color:#151100!important;border-color:transparent!important;box-shadow:0 6px 18px rgba(255,190,40,.25);font-weight:800!important}
+:root .gradeBtn,:root[data-theme] .gradeBtn{background:var(--s2);border:1px solid var(--line2);color:var(--ink);font-weight:700;font-size:14px;height:44px}
+.addLot{background:transparent!important}
+.btns a{display:inline-flex;align-items:center;justify-content:center}
+.cAv{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--grad);color:#151100;font:800 18px var(--num)}
+.fck{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid rgba(128,128,128,.45);background:transparent;color:transparent;font-weight:900}.fck.on{background:var(--grad);border-color:transparent;color:#151100}
+.fselBar{position:sticky;bottom:0;z-index:3;padding:10px 0;background:linear-gradient(transparent,var(--bg,#0b0e14) 30%)}
+.labs{display:grid;gap:0;background:#fff;color:#111;margin:0 auto}
+.labs.a4{grid-template-columns:repeat(3,70mm);grid-auto-rows:42mm;width:210mm}
+.labs.tl{grid-template-columns:repeat(3,56mm);grid-auto-rows:25mm;width:180mm;gap:3mm}
+.lab{box-sizing:border-box;border:1px dashed #bbb;padding:2.5mm 3mm;display:flex;gap:2.5mm;overflow:hidden;font-family:-apple-system,system-ui,sans-serif}
+.lab .lq{flex:none;width:18mm;height:18mm;align-self:center}.lab .lq svg{width:100%;height:100%}
+.labs.tl .lab .lq{width:14mm;height:14mm}
+.lab .lt{flex:1;min-width:0;display:flex;flex-direction:column}
+.lab .lb{font-size:6.5pt;letter-spacing:.06em;text-transform:uppercase;color:#777;font-weight:700}
+.lab .ln{font-size:10.5pt;font-weight:800;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.labs.tl .lab .ln{font-size:8.5pt;-webkit-line-clamp:1}
+.lab .ls{font-size:7.5pt;color:#444;margin-top:.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab .lf{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline}.lab .lf span{font-size:7.5pt;font-weight:700;color:#555}.lab .lf b{font-size:15pt;font-weight:900}
+.labs.tl .lab .lf b{font-size:12pt}
+@media screen and (max-width:760px){.labs.a4,.labs.tl{transform-origin:top left;zoom:.48}}
+@media print{@page{size:A4;margin:8mm}.lab{border-color:#ddd}}
+.histBox{margin-top:10px}.histBox .spark svg{height:76px}.histBox:empty{display:none}
 .scanImg{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:12px}
 .homeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.homeRow .catBtn{margin:0}
 .catBtn.on{background:var(--grad);color:#151100;border-color:transparent}
@@ -716,7 +746,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
       <div class="chips" id="iLang"></div>
       <div class="chips" id="iSt"></div>
       <div class="srow"><input id="iQ" placeholder="Chercher : nom, numéro, série, classeur" autocomplete="off"><select id="iCl"></select><select id="iSort"></select></div>
-      <div class="srow"><button class="sec" id="iAdd" style="flex:2;margin:0">＋ Ajouter une carte</button><button class="sec" id="iRef" style="flex:1;margin:0">↻ Prix</button><button class="sec" id="iCsv" style="flex:1;margin:0">⬇ Excel</button></div>
+      <div class="srow"><button class="sec" id="iAdd" style="flex:2;margin:0">＋ Ajouter une carte</button><button class="sec" id="iRef" style="flex:1;margin:0">↻ Prix</button><button class="sec" id="iCsv" style="flex:1;margin:0">⬇ Excel</button><button class="sec" id="iLab" style="flex:1;margin:0">🏷️ Étiquettes</button></div>
     </div>
     <div class="scroll" id="iList"></div>
   </section>
@@ -948,7 +978,7 @@ function nkey(x){const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^([A-
 let cfg=Object.assign({ref:'med',pct:60,rnd:0.1},ls.get('cfg',{}));
 let brand=ls.get('brand',{name:'',siret:'',addr:'',contact:'',logo:''});
 let cli=Object.assign({pct:Math.max(30,(cfg.pct||60)-5),pin:''},ls.get('cli',{}));
-let OFF=null,wish=ls.get('wish',[]),lotMode=ls.get('lotMode',false);
+let OFF=null,wish=ls.get('wish',[]),lotMode=ls.get('lotMode',false),fsel=new Set(),lastInvIt=null;
 let CLIENT=(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})();
 let lot=ls.get('lot',[]);
 let reg=ls.get('reg',[]);
@@ -1320,7 +1350,8 @@ function cardHTML(st){
     </div></div>
     ${panel}${vers}
     ${st.stale&&c.offline?`<div class="note" style="color:var(--warn)">📴 Hors connexion : prix Cardmarket gardés sur ton téléphone (calcul du ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}).</div>`:st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
-    <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${sparkHTML(v)}${src}${notes}</details>
+    ${CLIENT||LANG==='ja'?'':`<div class="histBox" data-hist="${esc(c.id)}" data-sid="${esc(sid)}">${sparkHTML(v)}</div>`}
+    <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${CLIENT||LANG==='ja'?sparkHTML(v):''}${src}${notes}</details>
     <button class="addLot" data-lot="1">${CLIENT?'🧺 Ajouter au panier de rachat':'🧺 Ajouter au lot'}</button>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
     <button class="gradeBtn pro" data-grade="1">💎 Prix des cartes gradées (ventes réussies)</button>
@@ -1703,16 +1734,16 @@ function nextSlot(cl,skip){
   let n=0;while(used.has(n))n++;return{pg:Math.floor(n/9)+1,cs:n%9+1};
 }
 function invView(){
-  if(isf.mode==='wish'||isf.mode==='stats')isf.mode='stock';
+  if(isf.mode==='wish'||isf.mode==='stats')isf.mode='stock';if(isf.mode!=='sold')isf.fsel=false;
   const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
-  $('#iMode').innerHTML=[['stock','En stock'],['sold','Ventes'],['reg','Achats']].map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
+  $('#iMode').innerHTML=[['stock','En stock'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']].map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
-  const xm=isf.mode==='reg'||isf.mode==='stats';
+  const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts';
   $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
   $('#iSt').innerHTML=isf.mode!=='stock'?'':[['all','Tous statuts'],...Object.entries(STATUS),['dort',`😴 Qui dort (${STK().filter(sleeps).length})`]].map(([k,l])=>`<button data-is="${k}" class="${isf.st===k?'on':''}">${l}</button>`).join('');
   const cls=classeurs();if(isf.cl!=='all'&&isf.cl!=='none'&&!cls.includes(isf.cl))isf.cl='all';
   $('#iCl').innerHTML=`<option value="all">Tous les classeurs</option>${cls.map(c=>`<option ${isf.cl===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="none" ${isf.cl==='none'?'selected':''}>Pas encore rangées</option>`;
-  $('#iCl').hidden=isf.mode==='sold'||isf.mode==='wish';
+  $('#iCl').hidden=isf.mode==='sold'||isf.mode==='wish'||isf.mode==='contacts';$('#iSort').hidden=isf.mode==='contacts';
   $('#iSort').innerHTML=(isf.mode==='sold'?[['t','Plus récentes'],['b','Bénéfice ↓'],['n','Nom']]:[['t','Récents'],['r','Rangement (classeur)'],['v','Valeur ↓'],['n','Nom'],['s','Série']]).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   if(![...$('#iSort').options].some(o=>o.value===isf.sort))isf.sort='t';
   $('#iSort').value=isf.sort;invList();
@@ -1724,10 +1755,11 @@ function invList(){
   if(isf.mode==='reg')return regList();
   if(isf.mode==='stats')return statsList();
   if(isf.mode==='wish')return wishList();
+  if(isf.mode==='contacts')return contactsList();
   if(isf.mode==='sold')return soldList(SOLD().filter(match));
   let it=STK().filter(i=>match(i)&&(isf.st==='all'||(isf.st==='dort'?sleeps(i):stOf(i)===isf.st))&&(isf.cl==='all'||(isf.cl==='none'?!i.cl:i.cl===isf.cl)));
   const cmp={q:(a,b)=>b.q-a.q,p:(a,b)=>(VP(b)||0)-(VP(a)||0),l:(a,b)=>a.lang.localeCompare(b.lang),t:(a,b)=>b.t-a.t,v:(a,b)=>(VP(b)||0)*b.q-(VP(a)||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||ncmp(a.no,b.no),r:locCmp,e:(a,b)=>ncmp(a.et,b.et),st:(a,b)=>stOf(a).localeCompare(stOf(b))}[isf.sort]||((a,b)=>b.t-a.t);
-  it.sort(cmp);
+  it.sort(cmp);lastInvIt=it;
   const nb=it.reduce((a,i)=>a+i.q,0),val=it.reduce((a,i)=>a+(VP(i)||0)*i.q,0),wp=it.filter(i=>i.paid!=null),paid=wp.reduce((a,i)=>a+i.paid*i.q,0),pv=wp.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
   const unr=STK().filter(i=>!i.cl).length;
   $('#iTot').innerHTML=`<span>Cartes</span><b>${nb} <span class="sub">(${it.length} différentes)</span></b><span>Valeur marché</span><b class="okc">${eur(val)}</b>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}${unr&&isf.cl!=='none'?`<span class="sub">${unr} carte${unr>1?'s':''} pas encore rangée${unr>1?'s':''}</span><b><button class="lnk2" data-unr="1">Voir ›</button></b>`:''}`;
@@ -1753,16 +1785,16 @@ function soldList(it){
   const nb=it.reduce((a,i)=>a+i.q,0),ca=it.reduce((a,i)=>a+(i.sp||0)*i.q,0),fee=it.reduce((a,i)=>a+(i.fee||0),0);
   const wp=it.filter(i=>i.paid!=null),ben=wp.reduce((a,i)=>a+profit(i),0);
   const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const mo=it.filter(i=>(i.d||i.t)>=m0.getTime()).reduce((a,i)=>a+(i.sp||0)*i.q,0);
-  $('#iTot').innerHTML=`<span>Cartes vendues</span><b>${nb}</b><span>Chiffre d'affaires</span><b class="okc">${eur(ca)}</b><span>Ce mois-ci</span><b>${eur(mo)}</b>${fee?`<span>Frais</span><b>${eur(fee)}</b>`:''}${wp.length?`<span>Bénéfice${wp.length<it.length?' (ventes avec prix d\'achat)':''}</span><b class="${ben>=0?'okc':'koc'}">${eur(ben)}</b>`:''}`;
+  $('#iTot').innerHTML=`<span>Cartes vendues</span><b>${nb}</b><span>Chiffre d'affaires</span><b class="okc">${eur(ca)}</b><span>Ce mois-ci</span><b>${eur(mo)}</b>${fee?`<span>Frais</span><b>${eur(fee)}</b>`:''}${wp.length?`<span>Bénéfice${wp.length<it.length?' (ventes avec prix d\'achat)':''}</span><b class="${ben>=0?'okc':'koc'}">${eur(ben)}</b>`:''}<span class="sub">Plusieurs ventes à un même acheteur</span><b><button class="lnk2" id="fselOn">${isf.fsel?'Annuler la sélection':'🧾 Facture groupée ›'}</button></b>`;
   if(!it.length){$('#iList').innerHTML=`<div class="msg">Aucune vente enregistrée.<br>Dans <b>En stock</b>, touche une carte puis <b>💶 Vendre</b>.</div>`;return}
-  $('#iList').innerHTML=it.map(i=>`<div class="it" data-k="${esc(i.k)}">
-    ${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
+  $('#iList').innerHTML=(isf.fsel?'<div class="small" style="margin:0 2px 8px">Coche les ventes à mettre sur la même facture.</div>':'')+it.map(i=>`<div class="it" data-k="${esc(i.k)}">
+    ${isf.fsel?`<button class="fck${fsel.has(i.k)?' on':''}" data-fsel="${esc(i.k)}" aria-label="Choisir">✓</button>`:''}${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
     <div class="b"><div class="nm">${esc(i.n)}${i.q>1?` <span class="sub">× ${i.q}</span>`:''}</div>
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}</div>
     <div class="st">${new Date(i.d||i.t).toLocaleDateString('fr-FR')}${i.plat?' · '+esc(i.plat):''}${i.fee?' · frais '+eur(i.fee):''}</div></div>
     <div class="p"><b>${eur((i.sp||0)*i.q)}</b>${i.paid!=null?`<span class="${profit(i)>=0?'':'koc'}">${profit(i)>=0?'+':''}${eur(profit(i))}</span>`:'<span class="sub">achat ?</span>'}</div>
     <button class="del" data-undo="1" aria-label="Annuler la vente">↩</button>
-    <div class="iact"><button data-fac="${esc(i.k)}">🧾 Facture${i.fac?' '+esc(i.fac):''}</button></div></div>`).join('');
+    <div class="iact"><button data-fac="${esc(i.k)}">🧾 Facture${i.fac?' '+esc(i.fac):''}</button></div></div>`).join('')+(isf.fsel?`<div class="fselBar"><button class="addInv" id="fselGo" ${fsel.size?'':'disabled'}>🧾 Créer la facture (${fsel.size} vente${fsel.size>1?'s':''})</button></div>`:'');
 }
 const profit=i=>((i.sp||0)-(i.paid||0))*i.q-(i.fee||0);
 $('#iMode').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;isf.mode=b.dataset.im;isf.sort='t';invView()});
@@ -2666,6 +2698,200 @@ document.addEventListener('click',e=>{
   }
 },true);
 
+/* ---------- Icônes : un seul jeu d'icônes dessinées à la place des emojis des boutons et titres ---------- */
+const ICO={
+  '📦':'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  '💎':'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21L8 9l4-6 4 6-4 12"/>',
+  '🎯':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  '🧺':'<path d="M4 10h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8z"/><path d="M8 10l3-6M16 10l-3-6M9 14v3M15 14v3"/>',
+  '📚':'<path d="M4 19V5a1 1 0 0 1 1-1h4v16H5a1 1 0 0 1-1-1z"/><path d="M9 4h4v16H9M15 5l3.5-1 3 15-3.5 1z"/>',
+  '🛒':'<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/>',
+  '📒':'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  '💶':'<path d="M18 7a6 6 0 1 0 0 10"/><path d="M4 10h9M4 14h9"/>',
+  '📝':'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+  '✏':'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+  '🧾':'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  '📋':'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>',
+  '🛍':'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  '🏷':'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  '📷':'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  '🖨':'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  '⬇':'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  '↻':'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  '＋':'<path d="M12 5v14M5 12h14"/>',
+  '✓':'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  '⚠':'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  '👤':'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  '☀':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  '🌙':'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  '😴':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  '📊':'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+  '🔍':'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  '🌍':'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  '↩':'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  '👥':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  '🔗':'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+};
+const icoSvg=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+const ICK=Object.keys(ICO);
+function iconize(root){
+  for(const el of (root||document).querySelectorAll('button,a,h2,h3,.ic')){
+    const t=el.firstChild;if(!t||t.nodeType!==3)continue;
+    const s=t.nodeValue.replace(/^\s+/,'');if(!s)continue;
+    const k=ICK.find(x=>s.startsWith(x));if(!k)continue;
+    const rest=s.slice(k.length).replace(/^️/,'').replace(/^\s+/,'');
+    const sp=document.createElement('span');sp.className='ico';sp.innerHTML=icoSvg(k);if(!rest&&el.childNodes.length===1)sp.classList.add('solo');
+    t.nodeValue=rest;el.insertBefore(sp,t);
+  }
+}
+let icoQ=false;
+new MutationObserver(()=>{if(icoQ)return;icoQ=true;requestAnimationFrame(()=>{icoQ=false;iconize()})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+iconize();
+
+/* ---------- Montant à déclarer à l'URSSAF (ventes encaissées du mois) ---------- */
+let urs=Object.assign({rate:13.4,m:0},ls.get('urs',{}));
+function urssafHTML(){
+  const d0=new Date();d0.setDate(1);d0.setHours(0,0,0,0);d0.setMonth(d0.getMonth()-urs.m);const d1=new Date(d0);d1.setMonth(d1.getMonth()+1);
+  const V=SOLD().filter(i=>{const t=i.d||i.t;return t>=d0.getTime()&&t<d1.getTime()});
+  const ca=Math.round(V.reduce((a,i)=>a+(i.sp||0)*i.q,0)*100)/100,co=Math.round(ca*urs.rate)/100;
+  const mn=d0.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  return `<div class="statB"><h3>💶 À déclarer à l'URSSAF</h3>
+  <div class="chips">${[[0,'Ce mois'],[1,'Mois dernier'],[2,'Il y a 2 mois']].map(([k,l])=>`<button data-ursm="${k}" class="${urs.m===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="kpis"><div><span>Chiffre d'affaires · ${mn}</span><b>${eur(ca)}</b><span>${V.reduce((a,i)=>a+i.q,0)} carte(s) vendue(s)</span></div><div><span>Cotisations estimées</span><b>${eur(co)}</b><span>taux ${String(urs.rate).replace('.',',')} %</span></div></div>
+  <div class="srow"><button class="sec" data-urscp="${Math.round(ca)}" style="margin:0">📋 Copier ${Math.round(ca)} €</button><a class="sec" href="https://autoentrepreneur.urssaf.fr" target="_blank" rel="noopener" style="margin:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">🔗 Déclarer sur l'URSSAF</a></div>
+  <label class="edl">Taux total appliqué<div class="eu"><input id="ursRate" inputmode="decimal" value="${String(urs.rate).replace('.',',')}"><span>%</span></div></label>
+  <div class="small">13,4 % = 12,3 % de cotisations (vente de marchandises) + 0,1 % de formation professionnelle + 1 % de versement libératoire. Avec l'ACRE, mets ton taux réduit. Le montant à déclarer s'arrondit à l'euro. Si ta micro-entreprise a d'autres activités, leur chiffre d'affaires est à déclarer en plus.</div></div>`;
+}
+document.addEventListener('click',async e=>{
+  const m=e.target.closest('[data-ursm]');if(m){urs.m=+m.dataset.ursm;ls.set('urs',urs);statsList();return}
+  const c=e.target.closest('[data-urscp]');if(c){try{await navigator.clipboard.writeText(c.dataset.urscp);toast('📋 Montant copié : '+c.dataset.urscp+' €')}catch(_){toast(c.dataset.urscp+' €')}}
+});
+document.addEventListener('change',e=>{if(e.target.id==='ursRate'){const v=parseEur(e.target.value);if(v!=null&&v>=0&&v<60){urs.rate=v;ls.set('urs',urs);statsList()}}});
+
+/* ---------- Facture groupée : plusieurs ventes pour un même acheteur ---------- */
+function facNoGroup(items){
+  const same=items.every(x=>x.fac&&x.fac===items[0].fac);if(same)return items[0].fac;
+  const y=new Date().getFullYear(),pre='F'+y+'-';
+  const n=1+Math.max(0,...inv.filter(x=>x.fac&&x.fac.startsWith(pre)).map(x=>+x.fac.slice(pre.length)||0));
+  const no=pre+String(n).padStart(4,'0');for(const i of items){i.fac=no;i.u=Date.now()}saveInv();return no;
+}
+function facGroupHTML(items,buyer){
+  const no=items[0].fac,d=new Date(Math.max(...items.map(i=>i.d||i.t))),tot=items.reduce((a,i)=>a+(i.sp||0)*i.q,0);
+  const pl=[...new Set(items.map(i=>i.plat).filter(Boolean))].join(', ');
+  return `<div class="bon">
+  <div class="bh"><div>${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<b>${esc(brandName())}</b><div>${esc(brand.addr||'')}</div><div>${brand.siret?'SIRET '+esc(brand.siret):''}</div><div>${esc(brand.contact||'')}</div></div>
+  <div class="br"><h1>FACTURE</h1><div>N° <b>${esc(no)}</b></div><div>Date : ${d.toLocaleDateString('fr-FR')}</div>${pl?`<div>Vente via ${esc(pl)}</div>`:''}</div></div>
+  <div class="bs"><b>Client</b><div>${esc(buyer||'Client particulier')}</div></div>
+  <div class="tw"><table><thead><tr><th>Désignation</th><th>Langue</th><th>Série · n°</th><th>État</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>
+  ${items.map(i=>`<tr><td>Carte Pokémon ${esc(i.fr||i.n)}${i.lab?' ('+esc(i.lab)+')':''}${i.gr?' — gradée '+esc(i.gr.co+' '+i.gr.n):''}</td><td>${LANGS[i.lang]?.code||''}</td><td>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}</td><td>${esc(i.gr?'—':(i.et||'NM'))}</td><td>${i.q}</td><td>${eur(i.sp)}</td><td><b>${eur((i.sp||0)*i.q)}</b></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="5">TOTAL À PAYER (${items.reduce((a,i)=>a+i.q,0)} carte${items.reduce((a,i)=>a+i.q,0)>1?'s':''})</td><td></td><td><b>${eur(tot)}</b></td></tr></tfoot></table></div>
+  <p class="bm">${esc(tvaTxt())}.${pl?` Paiement reçu via ${esc(pl)}.`:''} Facture acquittée.</p></div>`;
+}
+function printFacGroup(items){
+  const buyers=[...new Set(items.map(i=>i.buyer).filter(Boolean))];
+  let buyer=buyers[0]||'';
+  if(buyers.length>1){const b=prompt('Plusieurs acheteurs dans la sélection. Nom du client sur la facture :',buyers[0]);if(b===null)return;buyer=b.trim()}
+  facNoGroup(items);for(const i of items)if(buyer&&!i.buyer)i.buyer=buyer;saveInv();
+  $('#printArea').innerHTML=facGroupHTML(items,buyer)+`<div class="noprint pbtn"><button class="primary" onclick="window.print()">🖨 Imprimer / Enregistrer en PDF</button><button class="close" onclick="document.getElementById('printArea').hidden=true">Fermer</button></div>`;
+  $('#printArea').hidden=false;$('#printArea').scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#fselOn')){isf.fsel=!isf.fsel;fsel.clear();invList();return}
+  const c=e.target.closest('[data-fsel]');if(c){e.preventDefault();e.stopPropagation();const k=c.dataset.fsel;fsel.has(k)?fsel.delete(k):fsel.add(k);c.classList.toggle('on',fsel.has(k));const b=$('#fselGo');if(b){b.disabled=!fsel.size;b.textContent=`🧾 Créer la facture (${fsel.size} vente${fsel.size>1?'s':''})`}return}
+  if(e.target.closest('#fselGo')){const items=SOLD().filter(i=>fsel.has(i.k));if(!items.length)return;isf.fsel=false;fsel.clear();invList();printFacGroup(items)}
+},true);
+
+/* ---------- Fichier contacts : vendeurs (bons de rachat) et acheteurs (ventes) ---------- */
+function contacts(){
+  const S=new Map(),B=new Map();
+  for(const b of reg){const k=fold((b.seller.pre+' '+b.seller.nom).trim());if(!k)continue;const c=S.get(k)||{k,name:`${b.seller.pre} ${b.seller.nom.toUpperCase()}`,tel:'',adr:'',n:0,tot:0,last:0,items:[]};
+    c.n+=b.items.reduce((a,x)=>a+x.q,0);c.tot+=b.total;c.last=Math.max(c.last,b.d);c.tel=c.tel||b.seller.tel||'';c.adr=c.adr||b.seller.adr||'';c.items.push(b);S.set(k,c)}
+  for(const i of SOLD()){if(!i.buyer)continue;const k=fold(i.buyer.trim());const c=B.get(k)||{k,name:i.buyer.trim(),n:0,tot:0,last:0,items:[]};
+    c.n+=i.q;c.tot+=(i.sp||0)*i.q;c.last=Math.max(c.last,i.d||i.t);c.items.push(i);B.set(k,c)}
+  const so=(a,b)=>b.last-a.last;return {S:[...S.values()].sort(so),B:[...B.values()].sort(so)};
+}
+function contactsList(){
+  const {S,B}=contacts(),q=fold(isf.q.trim()),f=c=>!q||fold(c.name+' '+(c.tel||'')).includes(q);
+  const s=S.filter(f),b=B.filter(f);
+  $('#iTot').innerHTML=`<span>Vendeurs (tes rachats)</span><b>${S.length}</b><span>Acheteurs (tes ventes)</span><b>${B.length}</b><span>Clients fidèles (2 fois ou plus)</span><b>${[...S,...B].filter(c=>c.items.length>1).length}</b>`;
+  const row=(c,t)=>`<div class="it"><button class="lnk" data-ct="${t}|${esc(c.k)}"><span class="cAv">${esc(c.name.trim()[0]||'?').toUpperCase()}</span><div class="b"><div class="nm">${esc(c.name)}${c.items.length>1?' <span class="ic s-vente">fidèle</span>':''}</div><div class="st">${c.items.length} ${t==='S'?'rachat':'achat'}${c.items.length>1?'s':''} · ${c.n} carte${c.n>1?'s':''} · dernier le ${new Date(c.last).toLocaleDateString('fr-FR')}</div>${c.tel?`<div class="st">${esc(c.tel)}</div>`:''}</div><div class="p"><b>${eur(c.tot)}</b><span class="sub">${t==='S'?'payé':'encaissé'}</span></div></button></div>`;
+  $('#iList').innerHTML=(s.length||b.length)?`${s.length?`<div class="grp">Vendeurs · ils t'ont vendu des cartes</div>${s.map(c=>row(c,'S')).join('')}`:''}${b.length?`<div class="grp">Acheteurs · ils t'ont acheté des cartes</div>${b.map(c=>row(c,'B')).join('')}`:''}`
+    :'<div class="msg">Aucun contact pour l\'instant.<br>Les vendeurs viennent de tes <b>bons de rachat</b>, les acheteurs du champ « Acheteur » quand tu enregistres une vente.</div>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ct]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const [t,k]=b.dataset.ct.split('|'),{S,B}=contacts(),c=(t==='S'?S:B).find(x=>x.k===k);if(!c)return;
+  gSheet(`<h2>${t==='S'?'📦':'💶'} ${esc(c.name)}</h2><div class="small" style="margin:-6px 0 10px">${t==='S'?'Vendeur':'Acheteur'} · ${c.items.length} transaction${c.items.length>1?'s':''} · ${eur(c.tot)}${c.tel?' · '+esc(c.tel):''}${c.adr?'<br>'+esc(c.adr):''}</div>
+  ${t==='S'?c.items.map(x=>`<div class="row2"><span>Bon ${esc(x.no)} · ${new Date(x.d).toLocaleDateString('fr-FR')}<br><span class="sub">${x.items.map(y=>esc(y.fr||y.n)).slice(0,4).join(', ')}${x.items.length>4?'…':''}</span></span><button class="lnk2" data-bonk="${esc(x.k)}">${eur(x.total)} ›</button></div>`).join('')
+  :c.items.map(x=>`<div class="row2"><span>${esc(x.fr||x.n)} <span class="sub">${esc(x.pr||'')} · ${new Date(x.d||x.t).toLocaleDateString('fr-FR')}${x.plat?' · '+esc(x.plat):''}</span></span><b>${eur((x.sp||0)*x.q)}</b></div>`).join('')}
+  <button class="close" data-gclose="1">Fermer</button>`);
+},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bonk]');if(b){const x=reg.find(r=>r.k===b.dataset.bonk);if(x){gClose();printBon(x)}}});
+
+/* ---------- Étiquettes de prix (toploaders, stand, boutique) ---------- */
+let labOpt=Object.assign({fmt:'a4',what:'vente',qr:true,brand:true},ls.get('labOpt',{}));
+let QRL=null;
+function loadQR(){return QRL||(QRL=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{QRL=null;ko()};document.head.appendChild(s)}))}
+const labPrice=i=>{const p=i.vp??VP(i);return p==null?null:Math.ceil(p*2)/2};
+function labItems(){
+  const base=STK().filter(i=>stOf(i)!=='garde');
+  return labOpt.what==='vente'?base.filter(i=>stOf(i)==='vente'):labOpt.what==='aff'?(lastInvIt||base):base;
+}
+function labSheet(){
+  const n=labItems().reduce((a,i)=>a+i.q,0);
+  const ch=(k,opts)=>`<div class="chips wrap">${opts.map(([v,l])=>`<button data-lab="${k}" data-lv="${v}" class="${labOpt[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
+  gSheet(`<h2>🏷️ Étiquettes de prix</h2>
+  <div class="small" style="margin:-6px 0 10px">Planche à imprimer (ou PDF) avec le nom, la série, le numéro, la langue, l'état et ton prix de vente. Le QR code ouvre la fiche Cardmarket de la carte : ton client voit la cote officielle.</div>
+  <div class="edsec">Cartes</div>${ch('what',[['vente','En vente'],['tout','Tout mon stock (hors collection)'],['aff','Cartes affichées dans la liste']])}
+  <div class="edsec">Format</div>${ch('fmt',[['a4','Planche A4 (21 étiquettes 70 × 42 mm)'],['tl','Petites (toploader, 56 × 25 mm)']])}
+  <label class="chk"><input type="checkbox" id="labQr" ${labOpt.qr?'checked':''}> QR code vers Cardmarket</label>
+  <label class="chk"><input type="checkbox" id="labBr" ${labOpt.brand?'checked':''}> Nom de mon entreprise</label>
+  <button class="addInv" id="labGo" ${n?'':'disabled'}>🖨 Créer ${n} étiquette${n>1?'s':''}</button>
+  <button class="close" data-gclose="1">Fermer</button>`);
+}
+async function labPrint(){
+  const it=labItems();let qr=null;
+  if(labOpt.qr){try{qr=await loadQR()}catch(e){toast('QR codes indisponibles (réseau) : étiquettes sans QR')}}
+  const one=i=>{const p=labPrice(i);let q='';
+    if(qr&&i.pid){const g=qr(0,'M');g.addData(cmLink(i.pid,i.n));g.make();q=`<div class="lq">${g.createSvgTag({cellSize:2,margin:0,scalable:true})}</div>`}
+    return `<div class="lab">${q}<div class="lt">${labOpt.brand&&brand.name?`<div class="lb">${esc(brand.name)}</div>`:''}<div class="ln">${esc(i.lang==='ja'&&i.fr?i.fr:i.n)}</div>
+      <div class="ls">${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)} · ${LANGS[i.lang]?.code||''}${i.lab?' · '+esc(i.lab):''}</div>
+      <div class="lf"><span>${i.gr?esc(i.gr.co+' '+i.gr.n):esc(i.et||'NM')}</span><b>${p!=null?eur(p):'—'}</b></div></div></div>`};
+  const all=[];for(const i of it)for(let k=0;k<i.q;k++)all.push(one(i));
+  $('#printArea').innerHTML=`<div class="labs ${labOpt.fmt}">${all.join('')}</div><div class="noprint pbtn"><button class="primary" onclick="window.print()">🖨 Imprimer / Enregistrer en PDF</button><button class="close" onclick="document.getElementById('printArea').hidden=true">Fermer</button></div>`;
+  gClose();$('#printArea').hidden=false;$('#printArea').scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#iLab')){labSheet();return}
+  const b=e.target.closest('[data-lab]');if(b){labOpt[b.dataset.lab]=b.dataset.lv;ls.set('labOpt',labOpt);labSheet();return}
+  if(e.target.closest('#labGo')){labPrint()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='labQr'){labOpt.qr=e.target.checked;ls.set('labOpt',labOpt)}if(e.target.id==='labBr'){labOpt.brand=e.target.checked;ls.set('labOpt',labOpt)}});
+
+
+/* ---------- Courbe du prix sur 3 mois (historique enregistré chaque nuit par PokéAlex) ---------- */
+const HIST=new Map();
+function loadHist(sid){if(!HIST.has(sid))HIST.set(sid,getJSON('data/h-'+sid.replace(/[^a-zA-Z0-9._-]/g,'_')+'.json?d='+dayKey(),1,15000).catch(()=>null));return HIST.get(sid)}
+function histHTML(days,a){
+  const pts=a.map((y,i)=>[i,y]).filter(p=>p[1]>0).slice(-92);
+  if(pts.length<7)return '';
+  const ys=pts.map(p=>p[1]),mn=Math.min(...ys),mx=Math.max(...ys),W=300,H=74,pad=6,i0=pts[0][0],i1=pts[pts.length-1][0];
+  const X=i=>pad+(i-i0)/(i1-i0||1)*(W-2*pad),Y=y=>mx===mn?H/2:H-pad-(y-mn)/(mx-mn)*(H-2*pad);
+  const ch=ys[ys.length-1]/ys[0]-1,col=ch>=0.02?'var(--ok)':ch<=-0.02?'var(--bad)':'var(--mut)';
+  const d=k=>new Date(days[k]).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const line=pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+  return `<div class="spark"><div class="k">Prix sur ${Math.round((i1-i0))} jours <b style="color:${col}">${ch>=0?'+':''}${Math.round(ch*100)} %</b> <span class="sub">(relevé chaque nuit)</span></div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon fill="${col}" opacity=".12" points="${X(i0)},${H} ${line} ${X(i1)},${H}"/><polyline fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" points="${line}"/></svg>
+  <div class="spl"><span>${d(i0)}<b>${eur(ys[0])}</b></span><span>plus bas<b>${eur(mn)}</b></span><span>plus haut<b>${eur(mx)}</b></span><span>${d(i1)}<b>${eur(ys[ys.length-1])}</b></span></div></div>`;
+}
+function fillHists(){
+  document.querySelectorAll('.histBox:not([data-done])').forEach(async el=>{
+    el.dataset.done=1;const h=await loadHist(el.dataset.sid),a=h?.p?.[el.dataset.hist];
+    if(!a)return;const x=histHTML(h.days,a);if(x&&el.isConnected)el.innerHTML=x;
+  });
+}
+new MutationObserver(()=>requestAnimationFrame(fillHists)).observe(document.body,{childList:true,subtree:true});
+
 /* ---------- Catalogue : toutes les séries et toutes leurs cartes ---------- */
 let catQ='';
 const natNo=(a,b)=>String(a.no).localeCompare(String(b.no),'en',{numeric:true});
@@ -2963,7 +3189,7 @@ function statsList(){
     ${zz.sort((a,b)=>ageD(b)-ageD(a)).slice(0,6).map(i=>`<div class="row2"><span>${esc(i.fr||i.n)} <span class="sub">${esc(i.pr||'')} · ${ageD(i)} j</span></span><button class="lnk2" data-lower="${esc(i.k)}">${eur(askP(i))} → ${eur(Math.max(0.5,Math.round(askP(i)*(1-dropPct(i)/100)*10)/10))}</button></div>`).join('')}
     <button class="sec" data-godort="1" style="width:100%;margin-top:8px">Voir toutes les cartes qui dorment ›</button>
     <div class="small">Baisse conseillée : −10 % après 60 jours, −20 % après 120 jours, −25 % après 180 jours. Toucher un prix l'applique et passe la carte « En vente ».</div>`:'<div class="small">Aucune carte en stock depuis plus de 60 jours 👍</div>'}</div>`;
-  $('#bList').innerHTML=kpi+`<div class="statB"><h3>Par mois</h3>${months.length?`<table class="stt"><tr><th>Mois</th><th>Rachats</th><th>Ventes</th><th>Bénéfice</th></tr>${months.map(k=>{const r=M[k];return `<tr><td>${new Date(k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</td><td>${eur(r.a)}</td><td>${eur(r.ca)}</td><td class="${r.b>=0?'okc':'koc'}">${eur(r.b)}</td></tr>`}).join('')}</table>`:'<div class="small">Pas encore d\'achats ni de ventes enregistrés.</div>'}</div>
+  $('#bList').innerHTML=urssafHTML()+kpi+`<div class="statB"><h3>Par mois</h3>${months.length?`<table class="stt"><tr><th>Mois</th><th>Rachats</th><th>Ventes</th><th>Bénéfice</th></tr>${months.map(k=>{const r=M[k];return `<tr><td>${new Date(k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</td><td>${eur(r.a)}</td><td>${eur(r.ca)}</td><td class="${r.b>=0?'okc':'koc'}">${eur(r.b)}</td></tr>`}).join('')}</table>`:'<div class="small">Pas encore d\'achats ni de ventes enregistrés.</div>'}</div>
   <div class="statB"><h3>Ventes par plateforme</h3>${Object.keys(pl).length?Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar2"><span>${esc(k)}</span><i style="width:${Math.max(4,v/Math.max(...Object.values(pl))*100)}%"></i><b>${eur(v)}</b></div>`).join(''):'<div class="small">Aucune vente.</div>'}</div>
   <div class="statB"><h3>Meilleures ventes</h3>${top.length?top.map(i=>`<div class="row2"><span>${esc(i.fr||i.n)} <span class="sub">${esc(i.pr||'')}</span></span><b class="okc">+${eur(profit(i))}</b></div>`).join(''):'<div class="small">Aucune vente avec prix d\'achat.</div>'}</div>`;
 }

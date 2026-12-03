@@ -47,6 +47,23 @@ if (!ONLY || ONLY === "watch") {
   });
   await safe("extra", () => loop(() => extraStep(store, 120000), "extra", 10 * 60e3));
 }
+// 1b) Historique des prix (une valeur par jour et par carte, 120 jours) pour les courbes de l'app
+if (!ONLY || ONLY === "watch") {
+  await safe("hist", async () => {
+    const res = await store.get("w-result"), snap = await store.get("w-snap");
+    if (!res || !snap) return;
+    const day = new Date(res.updated).toISOString().slice(0, 10);
+    const h = (await store.get("w-hist")) || { days: [], p: {} };
+    if (h.days[h.days.length - 1] === day) return log("hist", "déjà à jour", day);
+    h.days.push(day);
+    const n = h.days.length;
+    for (const [id, v] of Object.entries(snap)) { const a = h.p[id] || (h.p[id] = []); while (a.length < n - 1) a.push(0); a.push(v); }
+    for (const a of Object.values(h.p)) while (a.length < n) a.push(0);
+    if (n > 120) { const cut = n - 120; h.days = h.days.slice(cut); for (const k of Object.keys(h.p)) { h.p[k] = h.p[k].slice(cut); if (!h.p[k].some((x) => x)) delete h.p[k]; } }
+    await store.set("w-hist", h);
+    log("hist", day, h.days.length, "jours", Object.keys(h.p).length, "cartes");
+  });
+}
 // 2) Index japonais / anglais
 if (!ONLY || ONLY === "index") {
   for (const l of ["ja", "en"]) {
@@ -115,6 +132,17 @@ for (const l of ["ja", "en"]) {
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
 out("offline-fr.json", await store.get("w-offline"));
+{ // historique publié par série (petits fichiers chargés à la demande)
+  const h = await store.get("w-hist"), ix = await store.get("w-index");
+  if (h && ix) {
+    const sidOf = new Map(ix.cards.map((c) => [c[0], c[0].slice(0, c[0].length - String(c[1]).length - 1)]));
+    const by = {};
+    for (const [id, a] of Object.entries(h.p)) { const sid = sidOf.get(id) || id.slice(0, id.lastIndexOf("-")); (by[sid] = by[sid] || {})[id] = a; }
+    for (const f of fs.readdirSync(OUT)) if (f.startsWith("h-")) fs.unlinkSync(path.join(OUT, f));
+    for (const [sid, p] of Object.entries(by)) out("h-" + sid.replace(/[^a-zA-Z0-9._-]/g, "_") + ".json", { days: h.days, p });
+    log("historique publié", Object.keys(by).length, "séries");
+  }
+}
 out("meta.json", { updated: Date.now() });
 log("publié dans", OUT, fs.readdirSync(OUT).join(", "));
 
