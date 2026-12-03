@@ -2333,7 +2333,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-grade]');
   if(b){const card=b.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;const c=st.c;
     const no=printed(c.localId,c.set?.id).replace(/<[^>]+>/g,'');const nm=c.cmName||c.name;
-    const name=LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name;
+    const name=LANG==='ja'?(jpFr(c.name)||c.cmName||c.name):c.name;
     gradeSheet({lang:LANG,title:`${c.name} · ${c.set?.name||''} · ${no}`,name,no,set:LANG==='ja'?'japanese':(c.set?.name||''),nameEn:LANG==='en'?c.name:(c.cmName||''),setEn:LANG==='en'?c.set?.name:(LANG==='ja'?'japanese':''),enP:LANG==='fr'?enName(c.id,'fr',null):LANG==='ja'&&!c.cmName?loadJPEN().then(()=>{const e=jpEn(c.name);return e?{name:e,set:'japanese'}:null}):null});return}
   const co=e.target.closest('[data-gco]');if(co&&grCtx){grCtx.co=co.dataset.gco;grCtx.draw();return}
   const n=e.target.closest('[data-gn]');if(n&&grCtx){grCtx.n=n.dataset.gn;grCtx.draw();return}
