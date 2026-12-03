@@ -313,6 +313,9 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 #printArea>.xBar{top:0}#printArea .xClose{right:4px;top:4px;position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top))}
 @media print{.xBar{display:none!important}}
 .sheet .in h2:first-of-type{padding-right:44px}
+.resTop{display:flex;gap:8px;margin:0 0 10px}
+.resTop button{flex:1;padding:9px 10px;border-radius:12px;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.08);color:var(--ink);font:700 14px var(--num);cursor:pointer}
+#vSearch .brand .lo{cursor:pointer}
 .catBtn{display:block;margin:14px auto 0;padding:11px 18px;border-radius:14px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.08);color:var(--ink);font:700 15px var(--num);cursor:pointer}
 .catQ{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:transparent;color:var(--ink);font-size:16px;margin-bottom:10px;box-sizing:border-box}
 .catList{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -1428,7 +1431,7 @@ function drawRes(){
   const st=CS.get(main.id);
   // Les autres cartes au même numéro sont EN HAUT, pour comparer les photos avant d'enchérir
   const alt=others.length?`<div class="alt"><div class="altH">⚠ ${others.length+1} cartes ont ce numéro : compare la photo →</div><div class="picks">${others.map(o=>rowHTML(o,R.extra.get(o.id))).join('')}</div></div>`:'';
-  $('#res').innerHTML=(R.head||'')+cartBar()+alt+(st&&st.seq===R.seq?cardHTML(st):skelHTML(main,R.extra.get(main.id)));
+  $('#res').innerHTML=`<div class="resTop"><button data-home="1">‹ Accueil</button><button data-cat="">📚 Toutes les séries</button></div>`+(R.head||'')+cartBar()+alt+(st&&st.seq===R.seq?cardHTML(st):skelHTML(main,R.extra.get(main.id)));
   for(const o of others){const v=cached(o.id);if(v){const el=document.getElementById('pp-'+o.id);if(el)el.innerHTML=quickPrice(v.d)}}
   $('#res').scrollTop=0;
 }
@@ -1592,7 +1595,11 @@ function setTab(t){
   if(t==='reglages')openSettings();
   if(t==='inv')invView();
 }
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
+function goHome(){input='';fresh=false;RES=null;searchSeq++;show();idle();$('#res').scrollTop=0}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
+  if(b.dataset.t==='recherche'&&tab==='recherche'&&!CLIENT){goHome();return} // 2e appui sur « Recherche » : retour à l'accueil
+  setTab(b.dataset.t)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-home]')||e.target.closest('#vSearch .brand .lo')){e.preventDefault();setTab('recherche');goHome()}});
 
 /* ================= Mon stock (cartes possédées, FR / JAP / EN) ================= */
 let inv=ls.get('inv',[]);const isf={mode:'stock',lang:'all',st:'all',cl:'all',q:'',sort:'t'};
