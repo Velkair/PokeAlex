@@ -304,6 +304,12 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 .gridT{width:100%;border-collapse:collapse;margin-top:8px}.gridT th{text-align:left;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;padding:4px}.gridT td{padding:4px}
 .gridT input{width:100%;height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:800 16px var(--num);text-align:right;padding:0 28px 0 8px}
 .gridT .eu span{right:10px;top:11px}
+.gradeBtn{margin-top:10px;width:100%;height:46px;border-radius:15px;border:1px solid rgba(180,130,255,.45);background:rgba(170,120,255,.12);color:#c9a2ff;font-weight:800;font-size:15px;cursor:pointer}
+[data-theme=light] .gradeBtn{color:#7a3fd8}
+.ic.gr{background:rgba(170,120,255,.18);color:#c9a2ff}[data-theme=light] .ic.gr{color:#7a3fd8}
+.glinks{display:flex;flex-direction:column;gap:8px;margin:14px 0 8px}
+.glinks a{display:block;padding:12px 14px;border-radius:15px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);text-decoration:none}
+.glinks a b{display:block;font-size:15px}.glinks a span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
 .basketBtn{position:relative;width:38px;height:34px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);font-size:17px;cursor:pointer;padding:0;flex:none}
 .basketBtn .bkN{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font:800 11px/19px var(--num);text-align:center}
 .basketBtn .bkN[hidden]{display:none}
@@ -1234,6 +1240,7 @@ function cardHTML(st){
     <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${sparkHTML(v)}${src}${notes}</details>
     <button class="addLot" data-lot="1">🧺 Ajouter au panier de rachat</button>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
+    <button class="gradeBtn pro" data-grade="1">💎 Prix des cartes gradées (ventes réussies)</button>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.cmName||c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
   </div>`;
 }
@@ -1571,10 +1578,12 @@ $('#cartToInv').addEventListener('click',()=>{
 });
 /* ---------- Organisation du stock : statut, état, rangement classeur, ventes ---------- */
 /* Valeur de revente selon l'état (grille Réglages : NM/EX 100 %, GD 90 %, LP 80 %, PL/PO 70 %) */
-const DMG=i=>sellPct(i.et)<100;
-const VP=i=>i.price==null?null:Math.round(i.price*sellPct(i.et)/100*100)/100;
+const DMG=i=>!i.gr&&sellPct(i.et)<100;
+// Carte gradée : sa valeur est la cote gradée que tu as saisie (pas la grille d'état)
+const VP=i=>i.gr?(i.gr.v??null):i.price==null?null:Math.round(i.price*sellPct(i.et)/100*100)/100;
+const grTxt=i=>i.gr?`💎 ${i.gr.co} ${i.gr.n}`:'';
 const mvTag=i=>{const m=moves.find(x=>x.k===i.k);return m?` <span class="ic ${m.to>m.from?'s-up':'warn'}">${m.to>m.from?'📈':'📉'} ${pct(m.from,m.to)}</span>`:''};
-const pxTxt=i=>i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">${sellPct(i.et)} % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
+const pxTxt=i=>i.gr?(i.gr.v!=null?`<b style="color:var(--ink)">${eur(i.gr.v)}</b> <span class="ic gr">${esc(grTxt(i))}</span>`:`<span class="ic gr">${esc(grTxt(i))}</span> cote à saisir`):i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">${sellPct(i.et)} % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
 const STATUS={stock:'📦 À vendre',vente:'🏷️ En vente',garde:'⭐ Collection'};
 const ETATS=[['NM','Near Mint'],['EX','Excellent'],['GD','Good'],['LP','Light Played'],['PL','Played'],['PO','Poor']];
@@ -1632,7 +1641,7 @@ function invList(){
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="st">${pxTxt(i)}${mvTag(i)}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
-    <div class="ichips"><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.et?`<span class="ic">${esc(i.et)}</span>`:''}${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</div></div></button>
+    <div class="ichips"><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</div></div></button>
     <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></div>`}).join('')
     +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'');
 }
@@ -1708,6 +1717,11 @@ function drawEd(){
   <div class="edg3"><input id="edCl" list="edCls" placeholder="Classeur (ex. A, JAP 1…)" value="${esc(i.cl||'')}" autocomplete="off"><datalist id="edCls">${cls.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <input id="edPg" inputmode="numeric" placeholder="Page" value="${i.pg||''}"><button class="sec" id="edFree">Case libre</button></div>
   ${grid}
+  <div class="edsec">Carte gradée</div>
+  ${i.gr?`<div class="edg3" style="grid-template-columns:1fr 80px 1fr"><select id="grCo">${GCOS.map(x=>`<option ${i.gr.co===x?'selected':''}>${x}</option>`).join('')}</select><input id="grN" inputmode="decimal" placeholder="Note" value="${esc(i.gr.n||'')}"><input id="grCert" placeholder="N° certificat" value="${esc(i.gr.cert||'')}"></div>
+  <div class="edg2"><label>Cote gradée (pièce)<div class="eu"><input id="grV" inputmode="decimal" placeholder="à saisir" value="${i.gr.v!=null?String(i.gr.v).replace('.',','):''}"><span>€</span></div></label><label>&nbsp;<button class="sec" id="grLinks" style="margin:0;height:44px">💎 Voir les ventes</button></label></div>
+  <button class="sec" id="grOff" style="margin-top:6px">Ce n'est pas une carte gradée</button>`
+  :`<button class="sec" id="grOn" style="margin-top:4px">💎 C'est une carte gradée (PSA, CGC, PCA…)</button>`}
   <div class="edsec">Prix</div>
   <div class="edg2"><label>Payé (pièce)<div class="eu"><input id="edPaid" inputmode="decimal" placeholder="—" value="${i.paid!=null?String(i.paid).replace('.',','):''}"><span>€</span></div></label>
   <label>Prix de vente affiché<div class="eu"><input id="edVp" inputmode="decimal" placeholder="${i.price?String(Math.ceil(VP(i)*10)/10).replace('.',','):'—'}" value="${i.vp!=null?String(i.vp).replace('.',','):''}"><span>€</span></div></label></div>
@@ -1744,6 +1758,9 @@ $('#invEd').addEventListener('click',e=>{
   const et=t.closest('[data-eet]');if(et){i.et=i.et===et.dataset.eet?undefined:et.dataset.eet;touch(i);drawEd();return}
   const cs=t.closest('[data-cs]');if(cs){const n=+cs.dataset.cs;if(!i.pg)i.pg=1;i.cs=i.cs===n?undefined:n;touch(i);drawEd();return}
   if(t.closest('#edFree')){const cl=$('#edCl').value.trim()||classeurs()[0]||'A';i.cl=cl;ls.set('lastCl',cl);Object.assign(i,nextSlot(cl,i));touch(i);drawEd();toast(`📒 ${locTxt(i)}`);return}
+  if(t.closest('#grOn')){i.gr={co:'PSA',n:'10',cert:'',v:null};touch(i);drawEd();return}
+  if(t.closest('#grOff')){delete i.gr;touch(i);drawEd();return}
+  if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n,q=`${nm} ${i.pr||i.no}`;$('#invSheet').hidden=true;gradeSheet({title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,q,qEn:i.lang==='en'?q:'',enP:i.lang==='fr'?enName(i.id,'fr',null):null,co:i.gr.co,n:i.gr.n});return}
   if(t.closest('#edSellBtn')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
   if(t.closest('#sNo')){edSell=false;drawEd();return}
   if(t.closest('#sOk')){
@@ -1767,6 +1784,10 @@ $('#invEd').addEventListener('change',e=>{
   else if(id==='edVp'){i.vp=parseEur(e.target.value);touch(i)}
   else if(id==='edPlat'){i.plat=e.target.value||undefined;touch(i)}
   else if(id==='edNote'){i.note=e.target.value.trim()||undefined;touch(i)}
+  else if(id==='grCo'){i.gr.co=e.target.value;touch(i)}
+  else if(id==='grN'){i.gr.n=e.target.value.trim();touch(i)}
+  else if(id==='grCert'){i.gr.cert=e.target.value.trim();touch(i)}
+  else if(id==='grV'){i.gr.v=parseEur(e.target.value);touch(i);drawEd()}
 });
 $('#invSheet').addEventListener('click',e=>{if(e.target.id==='invSheet'){$('#invSheet').hidden=true;invList()}});
 /* ---------- Prix du stock : mise à jour automatique + cartes dont le prix a bougé ---------- */
@@ -1794,7 +1815,7 @@ async function refreshPrices(btn){
     const r=await fetchCard(i.id,i.lang);const p=r?.d?.pricing?.cardmarket;
     if(p?.idProduct&&i.pid!==p.idProduct){i.pid=p.idProduct;i.u=Date.now()}
     const pr=/reverse/i.test(i.lab||'')?(med(p,'-holo')||med(p,'')):med(p,'');
-    if(pr)notePrice(i,pr);
+    if(pr&&!i.gr)notePrice(i,pr);else if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now()}
     if(btn)btn.textContent=`↻ ${++done}/${S.length}`}}));
   ls.set('iRefT',Date.now());ls.set('moves',moves);saveInv();
   refBusy=false;if(btn){btn.disabled=false;btn.textContent='↻ Prix'}
@@ -1844,9 +1865,9 @@ async function pullServerPrices(){
 $('#iCsv').addEventListener('click',()=>{
   if(!inv.length){toast('Ton stock est vide');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
-  const rows=[['Statut','Langue','Nom','Nom FR','Série','Code série','Numéro','Version','État','Classeur','Page','Case','Quantité','Prix marché pièce (€)','Valeur pièce selon état (€)','Valeur totale (€)','Payé pièce (€)','Prix de vente affiché (€)','Vendu pièce (€)','Frais (€)','Bénéfice (€)','Plateforme','Date','Note']];
+  const rows=[['Statut','Langue','Nom','Nom FR','Série','Code série','Numéro','Version','État','Gradée','Classeur','Page','Case','Quantité','Prix marché pièce (€)','Valeur pièce selon état (€)','Valeur totale (€)','Payé pièce (€)','Prix de vente affiché (€)','Vendu pièce (€)','Frais (€)','Bénéfice (€)','Plateforme','Date','Note']];
   const all=[...STK().sort(locCmp),...SOLD().sort((a,b)=>(a.d||a.t)-(b.d||b.t))];
-  for(const i of all){const so=i.st==='vendu';rows.push([so?'Vendu':STATUS[stOf(i)].replace(/^\S+\s/,''),LANGS[i.lang]?.code||i.lang,i.n,i.fr||'',i.sn||'',i.sid||'',i.pr||i.no,i.lab||'',i.et||'',i.cl||'',i.pg||'',i.cs||'',i.q,n(i.price),n(VP(i)),n(i.price?Math.round(VP(i)*i.q*100)/100:null),n(i.paid),n(i.vp),so?n(i.sp):'',so?n(i.fee||0):'',so&&i.paid!=null?n(Math.round(profit(i)*100)/100):'',i.plat||'',new Date(so?(i.d||i.t):i.t).toLocaleDateString('fr-FR'),i.note||''])}
+  for(const i of all){const so=i.st==='vendu';rows.push([so?'Vendu':STATUS[stOf(i)].replace(/^\S+\s/,''),LANGS[i.lang]?.code||i.lang,i.n,i.fr||'',i.sn||'',i.sid||'',i.pr||i.no,i.lab||'',i.et||'',i.gr?`${i.gr.co} ${i.gr.n}${i.gr.cert?' #'+i.gr.cert:''}`:'',i.cl||'',i.pg||'',i.cs||'',i.q,n(i.price),n(VP(i)),n(i.price?Math.round(VP(i)*i.q*100)/100:null),n(i.paid),n(i.vp),so?n(i.sp):'',so?n(i.fee||0):'',so&&i.paid!=null?n(Math.round(profit(i)*100)/100):'',i.plat||'',new Date(so?(i.d||i.t):i.t).toLocaleDateString('fr-FR'),i.note||''])}
   const csv='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download=`pokealex-stock-${new Date().toISOString().slice(0,10)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -2198,7 +2219,7 @@ function invTable(it){
     <td><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}</td>
     <td><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span></td>
     <td>${esc(i.lang==='ja'?i.sid:i.sn)}<div class="sub">${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div></td>
-    <td>${i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="sub">—</span>'}</td>
+    <td>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="sub">—</span>'}</td>
     <td>${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</td>
     <td><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${stOf(i)==='vente'&&(i.vp||i.plat)?`<div class="sub">${i.vp?eur(i.vp):''}${i.plat?' · '+esc(i.plat):''}</div>`:''}</td>
     <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
@@ -2232,6 +2253,48 @@ document.addEventListener('click',e=>{
     w=window.open(a.href,'pokealex-ext',`popup,width=${W},height=${H},left=${L},top=${T}`);if(w){try{w.opener=null;w.focus()}catch(_){}}}
   else w=window.open(a.href,'_blank','noopener');
   if(!w&&!big&&!STANDALONE)location.href=a.href;
+});
+
+/* ---------- Cartes gradées : liens gratuits vers les ventes réussies ---------- */
+const GCOS=['PSA','CGC','PCA','Collect Aura','BGS','SGC','Autre'];
+const enNameCache={};
+async function enName(id,lang,fallback){
+  if(lang==='en')return fallback;
+  if(enNameCache[id])return enNameCache[id];
+  if(lang==='fr'){try{const r=await fetch('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(id),{signal:AbortSignal.timeout(4000)});if(r.ok){const j=await r.json();if(j.name)return enNameCache[id]=j.name}}catch(e){}}
+  return fallback;
+}
+function gradeLinks(q,qEn,co,n){
+  const g=co&&co!=='Autre'?`${co} ${n||''}`.trim():'';
+  const E=x=>encodeURIComponent(x.replace(/-(?=(ex|EX|GX|V|VMAX|VSTAR)\b)/g,' ').replace(/\s+/g,' ').trim());
+  return [
+    ['eBay.fr · ventes réussies',`https://www.ebay.fr/sch/i.html?_nkw=${E(q+' '+g)}&LH_Sold=1&LH_Complete=1`],
+    ['eBay.com · ventes réussies (monde)',`https://www.ebay.com/sch/i.html?_nkw=${E(qEn+' '+g)}&LH_Sold=1&LH_Complete=1`],
+    ['PriceCharting · cote par note',`https://www.pricecharting.com/search-products?q=${E(qEn)}&type=prices`],
+    ['PSA · prix réalisés aux enchères',`https://www.google.com/search?q=${E('site:psacard.com/auctionprices '+qEn)}`]
+  ];
+}
+let grCtx=null;
+async function gradeSheet(ctx){
+  grCtx=ctx;ctx.co=ctx.co||'PSA';ctx.n=ctx.n||'10';
+  const draw=()=>{const L2=gradeLinks(ctx.q,ctx.qEn||ctx.q,ctx.co,ctx.n);
+    gSheet(`<h2>💎 Prix des cartes gradées</h2><div class="small" style="margin:-6px 0 10px">${esc(ctx.title)}<br>Ventes réellement conclues, pour la société et la note choisies. Fais la moyenne des 3 à 5 dernières ventes.</div>
+    <div class="chips wrap">${GCOS.filter(x=>x!=='Autre').map(x=>`<button data-gco="${x}" class="${ctx.co===x?'on':''}">${x}</button>`).join('')}</div>
+    <div class="chips wrap" style="margin-top:6px">${['10','9.5','9','8','7'].map(x=>`<button data-gn="${x}" class="${ctx.n===x?'on':''}">${x}</button>`).join('')}</div>
+    <div class="glinks">${L2.map(([t,u],i)=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${i<2?esc(((i?ctx.qEn:ctx.q)+' '+ctx.co+' '+ctx.n).trim()):'toutes les notes'}</span></a>`).join('')}</div>
+    <div class="small">Recherche : « ${esc(ctx.q)} »${ctx.qEn&&ctx.qEn!==ctx.q?` / « ${esc(ctx.qEn)} »`:''}. Les sites américains affichent des prix en dollars.</div>
+    <button class="close" data-gclose="1">Fermer</button>`)};
+  draw();ctx.draw=draw;
+  if(!ctx.qEn&&ctx.enP){const en=await ctx.enP;if(en&&grCtx===ctx){ctx.qEn=ctx.q.replace(ctx.name,en);draw()}}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-grade]');
+  if(b){const card=b.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;const c=st.c;
+    const no=printed(c.localId,c.set?.id).replace(/<[^>]+>/g,'');const nm=c.cmName||c.name;
+    const q=`${LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name} ${no}`.trim();
+    gradeSheet({title:`${c.name} · ${c.set?.name||''} · ${no}`,name:LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name,q,qEn:LANG==='en'||c.cmName?`${nm} ${no}`:'',enP:LANG==='fr'?enName(c.id,'fr',null):null});return}
+  const co=e.target.closest('[data-gco]');if(co&&grCtx){grCtx.co=co.dataset.gco;grCtx.draw();return}
+  const n=e.target.closest('[data-gn]');if(n&&grCtx){grCtx.n=n.dataset.gn;grCtx.draw();return}
 });
 
 /* ---------- Mode client ---------- */
@@ -2454,7 +2517,7 @@ function adText(i,plat){
   const L3=i.lang==='ja'?'JAP':i.lang==='en'?'EN':'FR';
   let title=plat==='ebay'?`Carte Pokémon ${nm} ${i.pr||i.no} ${i.lang==='ja'?i.sid:i.sn} ${L3} ${et}${i.lab?' '+i.lab:''}`:`Carte Pokémon ${nm} ${i.pr||i.no} ${L3}${i.lab?' '+i.lab:''}`;
   if(plat==='ebay'&&title.length>80)title=title.slice(0,80);
-  const body=`${title}\n\n• Série : ${i.lang==='ja'?i.sid+(i.sn?' – '+i.sn:''):i.sn}\n• Numéro : ${i.pr||i.no}\n• Langue : ${lg}${i.lab?'\n• Version : '+i.lab:''}\n• État : ${ETAT_TXT[et]} (${et})${i.note&&!/^Bon /.test(i.note)?'\n• Remarque : '+i.note:''}\n\nEnvoi soigné : sleeve + toploader, sous enveloppe rigide.${plat==='vinted'?'\nN\'hésitez pas à regarder mes autres cartes, réduction sur les lots !':'\nExpédition rapide et suivie. Carte vérifiée avant envoi, photos réelles de la carte vendue.'}\n${p?'\nPrix : '+eur(p):''}`;
+  const body=`${title}\n\n• Série : ${i.lang==='ja'?i.sid+(i.sn?' – '+i.sn:''):i.sn}\n• Numéro : ${i.pr||i.no}\n• Langue : ${lg}${i.lab?'\n• Version : '+i.lab:''}\n${i.gr?`• Carte gradée : ${i.gr.co} ${i.gr.n}${i.gr.cert?' (certificat n° '+i.gr.cert+')':''}`:`• État : ${ETAT_TXT[et]} (${et})`}${i.note&&!/^Bon /.test(i.note)?'\n• Remarque : '+i.note:''}\n\nEnvoi soigné : sleeve + toploader, sous enveloppe rigide.${plat==='vinted'?'\nN\'hésitez pas à regarder mes autres cartes, réduction sur les lots !':'\nExpédition rapide et suivie. Carte vérifiée avant envoi, photos réelles de la carte vendue.'}\n${p?'\nPrix : '+eur(p):''}`;
   return {title,body,p};
 }
 function adSheet(k,plat){
