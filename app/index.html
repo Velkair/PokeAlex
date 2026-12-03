@@ -1993,7 +1993,7 @@ function mvUI(){
    <li>Dans l'app <b>ntfy</b> sur l'iPhone : <b>+</b> → colle ce sujet → <b>Subscribe</b>. ${sync.ntfy?'<button class="sec" id="mvTest" style="height:34px;margin:4px 0 0">Envoyer un test</button>':''}</li>
    <li>Une seule fois : <button class="sec" id="mvCopyK" style="height:34px;margin:4px 0 0">Copier ma clé GitHub</button> puis ouvre <a href="https://github.com/Velkair/PokeAlex/settings/secrets/actions/new" target="_blank" rel="noopener">GitHub → New secret</a> : Name <b>STOCK_TOKEN</b>, colle la clé dans Secret → <b>Add secret</b>.</li>
   </ol>
-  <div class="small">${u?'Dernier contrôle de nuit : '+new Date(u).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ✓':'Pas encore de contrôle de nuit (il tourne chaque matin vers 5 h 30 une fois la clé ajoutée).'}</div>`}`;
+  <div class="small">${u?'Dernier contrôle du matin : '+new Date(u).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ✓':'Pas encore de contrôle du matin (il tourne chaque matin vers 7 h une fois la clé ajoutée).'}</div>`}`;
 }
 document.addEventListener('click',async e=>{
   if(e.target.closest('#mvTopic')){const a=new Uint8Array(6);crypto.getRandomValues(a);sync.ntfy='pokealex-stock-'+[...a].map(x=>x.toString(16).padStart(2,'0')).join('');ls.set('sync',sync);syncNow();mvUI();return}
