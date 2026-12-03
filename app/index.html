@@ -307,6 +307,8 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 .gradeBtn{margin-top:10px;width:100%;height:46px;border-radius:15px;border:1px solid rgba(180,130,255,.45);background:rgba(170,120,255,.12);color:#c9a2ff;font-weight:800;font-size:15px;cursor:pointer}
 [data-theme=light] .gradeBtn{color:#7a3fd8}
 .ic.gr{background:rgba(170,120,255,.18);color:#c9a2ff}[data-theme=light] .ic.gr{color:#7a3fd8}
+.huntBtn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0 10px;padding:13px 16px;border-radius:16px;border:1px solid rgba(180,130,255,.45);background:rgba(170,120,255,.12);color:#c9a2ff;font:800 15px var(--num);cursor:pointer;text-align:left}
+.huntBtn span{font-size:13px;opacity:.85}[data-theme=light] .huntBtn{color:#7a3fd8}
 .gcalc{margin:12px 0 6px;padding:12px 14px;border-radius:16px;background:rgba(170,120,255,.08);border:1px solid rgba(170,120,255,.35)}
 .gcalc>b{display:block;font-size:15px;margin-bottom:4px}
 .gcIns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
@@ -332,7 +334,7 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 @media (max-width:600px){.bon{padding:22px 16px;font-size:12.5px}.bon table{font-size:11px}.bon th,.bon td{padding:5px 3px}.bon h1{font-size:17px}.bon th:nth-child(2),.bon td:nth-child(2),.bon th:nth-child(6),.bon td:nth-child(6){display:none}.bon .bh{flex-direction:column;gap:8px}.bon .br{text-align:left}}
 #clientBar img{width:42px;height:42px;border-radius:10px;object-fit:contain;background:#fff}
 #clientBar b{display:block;font:850 18px var(--num)}#clientBar span{font-size:12.5px;color:var(--mut)}
-[data-client] #nav>button:not([data-t=recherche]),[data-client] .addInv[data-inv],[data-client] [data-ranger],[data-client] .tg.inv,[data-client] #side .panel:not(:has(.ex)),[data-client] .welcome,[data-client] .pro,[data-client] .addBuy,[data-client] .shop,[data-client] .shopV,[data-client] .keysHelp{display:none!important}
+[data-client] #nav>button:not([data-t=recherche]),[data-client] .addInv[data-inv],[data-client] [data-ranger],[data-client] .tg.inv,[data-client] #side .panel:not(:has(.ex)),[data-client] .welcome,[data-client] .pro,[data-client] .addBuy,[data-client] .shop,[data-client] .shopV,[data-client] .keysHelp,[data-client] .huntBtn{display:none!important}
 .dec.cli{background:radial-gradient(120% 140% at 0% 0%,rgba(120,150,255,.18),rgba(120,150,255,.04) 60%);border-color:rgba(130,160,255,.35)}
 .cliRow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .cliRow .r{text-align:right}
@@ -668,6 +670,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
   <section id="vStock" class="view" hidden>
     <div class="bar">
       <h1>Petits prix</h1>
+      <button class="huntBtn" id="huntOpen">💎 Chasse aux cartes gradées pas chères <span>eBay ›</span></button>
       <div class="chips" id="sLang"></div>
       <div class="sub" id="sSub">AR, SAR, Full Art et Gold françaises les moins chères, vérifiées chaque jour.</div>
       <div class="chips" id="fMax"></div>
@@ -2338,6 +2341,47 @@ document.addEventListener('click',e=>{
   const co=e.target.closest('[data-gco]');if(co&&grCtx){grCtx.co=co.dataset.gco;grCtx.draw();return}
   const n=e.target.closest('[data-gn]');if(n&&grCtx){grCtx.n=n.dataset.gn;grCtx.draw();return}
 });
+
+/* ---------- Chasse aux cartes gradées pas chères (annonces eBay en cours) ---------- */
+const HUNT0={game:'pokemon',lang:'',cos:['PSA','PCA','CGC','Collect Aura','BGS','SGC'],min:'9',max:'10',lo:'',type:'bin',loc:'fr'};
+let hunt=Object.assign({},HUNT0,ls.get('hunt',{}));
+function huntUrl(site){
+  const grades=['9','9.5','10'].filter(g=>+g>=+hunt.min);
+  const ph=[];for(const c of hunt.cos)for(const g of grades)ph.push(`"${c} ${g}"`);
+  const game={pokemon:'pokemon',onepiece:'"one piece"',all:'(pokemon,"one piece")'}[hunt.game]||'pokemon';
+  const lang={fr:'(fr,français,francaise,french)',ja:'(jap,japonaise,japanese,jp)',en:'(eng,anglaise,english)'}[hunt.lang]||'';
+  const q=`${game} ${lang} (${ph.join(',')}) -proxy -custom -metal -sticker -fake`;
+  const p=new URLSearchParams({_nkw:q.replace(/\s+/g,' ').trim(),_sop:'15'});
+  if(hunt.max)p.set('_udhi',hunt.max);if(hunt.lo)p.set('_udlo',hunt.lo);
+  if(hunt.type==='bin')p.set('LH_BIN','1');else if(hunt.type==='auc')p.set('LH_Auction','1');
+  if(site==='ebay.com')p.set('LH_PrefLoc','2');else if(hunt.loc==='fr')p.set('LH_PrefLoc','1');else if(hunt.loc==='eu')p.set('LH_PrefLoc','3');
+  return `https://www.${site}/sch/i.html?`+p.toString();
+}
+function huntSheet(){
+  const ch=(k,opts)=>`<div class="chips wrap">${opts.map(([v,l])=>`<button data-hk="${k}" data-hv="${v}" class="${hunt[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
+  gSheet(`<h2>💎 Chasse aux gradées</h2>
+  <div class="small" style="margin:-6px 0 10px">Annonces eBay <b>en cours</b>, de la moins chère à la plus chère (livraison comprise), pour toutes les sociétés de gradation choisies. Vérifie ensuite la cote de chaque carte avec 💎 dans la recherche.</div>
+  <div class="edsec">Jeu</div>${ch('game',[['pokemon','Pokémon'],['onepiece','One Piece'],['all','Les deux']])}
+  <div class="edsec">Langue des cartes</div>${ch('lang',[['','Toutes'],['fr','🇫🇷 FR'],['ja','🇯🇵 JAP'],['en','🇬🇧 EN']])}
+  <div class="edsec">Sociétés de gradation</div><div class="chips wrap">${['PSA','PCA','CGC','Collect Aura','BGS','SGC'].map(c=>`<button data-hco="${c}" class="${hunt.cos.includes(c)?'on':''}">${c}</button>`).join('')}</div>
+  <div class="edsec">Note minimum</div>${ch('min',[['9','9 et +'],['9.5','9.5 et +'],['10','10 uniquement']])}
+  <div class="edsec">Prix (livraison non comprise)</div>
+  <div class="edg2"><label>Prix max<div class="eu"><input id="hMax" inputmode="decimal" value="${esc(hunt.max)}" placeholder="10"><span>€</span></div></label><label>Prix min (facultatif)<div class="eu"><input id="hLo" inputmode="decimal" value="${esc(hunt.lo)}" placeholder="0"><span>€</span></div></label></div>
+  <div class="edsec">Type d'annonce</div>${ch('type',[['bin','Achat immédiat'],['auc','Enchères'],['all','Tous']])}
+  <div class="edsec">Vendeurs situés</div>${ch('loc',[['fr','En France'],['eu','En Europe'],['all','Partout']])}
+  <div class="glinks">
+    <a href="${esc(huntUrl('ebay.fr'))}" target="_blank" rel="noopener"><b>🔍 Voir les annonces sur eBay.fr</b><span>${hunt.cos.length} sociétés · note ${hunt.min}+ · ${hunt.lo?hunt.lo+' à ':'jusqu\'à '}${hunt.max||'∞'} €</span></a>
+    <a href="${esc(huntUrl('ebay.com'))}" target="_blank" rel="noopener"><b>🌍 Voir sur eBay.com (international)</b><span>plus de choix, mais frais de port et douane possibles</span></a>
+  </div>
+  <div class="small">Astuce : une carte gradée à 10 € n'est intéressante que si sa cote gradée est au-dessus. Avant d'acheter, vérifie aussi le n° de certificat sur le site de la société de gradation (les fausses étiquettes existent).</div>
+  <button class="close" data-gclose="1">Fermer</button>`);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#huntOpen')){huntSheet();return}
+  const k=e.target.closest('[data-hk]');if(k){hunt[k.dataset.hk]=k.dataset.hv;ls.set('hunt',hunt);huntSheet();return}
+  const c=e.target.closest('[data-hco]');if(c){const x=c.dataset.hco;hunt.cos=hunt.cos.includes(x)?hunt.cos.filter(y=>y!==x):[...hunt.cos,x];if(!hunt.cos.length)hunt.cos=[x];ls.set('hunt',hunt);huntSheet();return}
+});
+document.addEventListener('change',e=>{if(e.target.id==='hMax'||e.target.id==='hLo'){const v=parseFloat(String(e.target.value).replace(',','.').replace(/[^\d.]/g,''));hunt[e.target.id==='hMax'?'max':'lo']=isNaN(v)?'':String(v);ls.set('hunt',hunt);huntSheet()}});
 
 /* ---------- Mode client ---------- */
 function applyClient(){
