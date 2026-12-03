@@ -2,7 +2,9 @@ name: Calcul de nuit et mise en ligne
 
 on:
   schedule:
-    - cron: "30 4 * * *"   # 5 h 30 heure de Paris (hiver) : notification vers 6 h–7 h
+    - cron: "30 4 * * *"   # 5 h 30 heure de Paris (hiver)
+    - cron: "17 5 * * *"   # secours si GitHub a sauté l'horaire précédent
+    - cron: "43 6 * * *"   # second secours
   workflow_dispatch:
   push:
     branches: [main]
@@ -36,6 +38,7 @@ jobs:
           NTFY_TOPIC: pokealex-1d7f9a47787b
           STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
           STOCK_REPO: Velkair/pokealex-stock
+          ONCE_PER_DAY: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: node scripts/nightly.mjs
       - name: Sauvegarde l'état (branche data)
         if: github.event_name != 'push'

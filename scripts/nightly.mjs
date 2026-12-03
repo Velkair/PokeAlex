@@ -16,6 +16,13 @@ const OUT = process.env.OUT_DIR || "out/data";
 const TOPIC = process.env.NTFY_TOPIC || "";
 const ONLY = process.env.ONLY || ""; // pour les tests : "stock", "watch"…
 const store = fileStore(STATE);
+// Plusieurs horaires de secours (GitHub saute parfois un horaire) : un seul calcul complet par jour
+if (process.env.ONCE_PER_DAY) {
+  const today = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+  const last = await store.get("w-lastrun");
+  if (last?.day === today) { console.log("Déjà calculé aujourd'hui (" + today + ") : rien à faire."); process.exit(0); }
+  await store.set("w-lastrun", { day: today, at: Date.now() });
+}
 fs.mkdirSync(OUT, { recursive: true });
 const out = (name, v) => { if (v) fs.writeFileSync(path.join(OUT, name), JSON.stringify(v)); };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
