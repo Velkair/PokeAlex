@@ -307,6 +307,11 @@ html:not([data-client]) .basketBtn,html:not([data-client]) .addLot,html:not([dat
 .gradeBtn{margin-top:10px;width:100%;height:46px;border-radius:15px;border:1px solid rgba(180,130,255,.45);background:rgba(170,120,255,.12);color:#c9a2ff;font-weight:800;font-size:15px;cursor:pointer}
 [data-theme=light] .gradeBtn{color:#7a3fd8}
 .ic.gr{background:rgba(170,120,255,.18);color:#c9a2ff}[data-theme=light] .ic.gr{color:#7a3fd8}
+.gcalc{margin:12px 0 6px;padding:12px 14px;border-radius:16px;background:rgba(170,120,255,.08);border:1px solid rgba(170,120,255,.35)}
+.gcalc>b{display:block;font-size:15px;margin-bottom:4px}
+.gcalc input{width:100%;height:46px;border-radius:13px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:800 18px var(--num);padding:0 12px;margin:8px 0}
+.gcRes{display:flex;gap:10px;margin:4px 0 6px}.gcRes span{flex:1;display:flex;flex-direction:column;font-size:12px;color:var(--mut);padding:10px;border-radius:12px;background:var(--s1)}
+.gcRes b{font:850 22px var(--num);color:var(--ink);margin-top:2px}.gcRes i{font-style:normal;font-size:11.5px}.gcRes .mx b{color:var(--ok)}
 .glinks{display:flex;flex-direction:column;gap:8px;margin:14px 0 8px}
 .glinks a{display:block;padding:12px 14px;border-radius:15px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);text-decoration:none}
 .glinks a b{display:block;font-size:15px}.glinks a span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
@@ -2281,6 +2286,16 @@ function gradeLinks(ctx){
   ];
 }
 let grCtx=null;
+let grRate=ls.get('grRate',70); // rachat carte gradée : % du prix de vente constaté
+function gcOut(txt){
+  const xs=String(txt||'').replace(/€/g,' ').split(/[\s;]+/).map(x=>parseEur(x)).filter(x=>x>0).sort((a,b)=>a-b);
+  if(!xs.length)return `<div class="small">Ton max sera ${grRate} % du prix de vente constaté (réglable dans Réglages → Prix de rachat).</div>`;
+  const med=xs.length%2?xs[(xs.length-1)/2]:(xs[xs.length/2-1]+xs[xs.length/2])/2;
+  const max=bidAt(med,grRate),cl=bidAt(med,Math.max(10,grRate-5));
+  return `<div class="gcRes"><span>Prix de vente retenu<b>${eur(med)}</b><i>médiane de ${xs.length} vente${xs.length>1?'s':''}</i></span><span class="mx">Ton max · ${grRate} %<b>${eur(max)}</b></span></div>
+  <div class="small">Offre de départ conseillée : <b>${eur(cl)}</b> (${Math.max(10,grRate-5)} %). Prix en dollars : convertis-les en euros avant de les taper.</div>`;
+}
+document.addEventListener('input',e=>{if(e.target.id==='gcIn'&&grCtx){grCtx.sales=e.target.value;$('#gcOut').innerHTML=gcOut(e.target.value)}});
 async function gradeSheet(ctx){
   grCtx=ctx;if(ctx.co==null)ctx.co='';if(ctx.n==null)ctx.n='';ctx.nameEn=ctx.nameEn||ctx.name;ctx.noShort=String(ctx.no).split('/')[0].replace(/^0+(?=\d)/,'');
   const draw=()=>{const L2=gradeLinks(ctx);
@@ -2288,6 +2303,10 @@ async function gradeSheet(ctx){
     <div class="chips wrap">${[['','Toutes les sociétés'],...GCOS.filter(x=>x!=='Autre').map(x=>[x,x])].map(([v,l])=>`<button data-gco="${v}" class="${ctx.co===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="chips wrap" style="margin-top:6px">${[['','Toutes notes'],['10','10'],['9.5','9.5'],['9','9'],['8','8'],['7','7']].map(([v,l])=>`<button data-gn="${v}" class="${ctx.n===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="glinks">${L2.map(([t,u,d])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${esc(String(d).replace(/\(PSA,PCA[^)]*\)/,'toutes sociétés').replace(/\s+/g,' ').trim())}</span></a>`).join('')}</div>
+    <div class="gcalc"><b>💶 Ton prix de rachat</b>
+      <div class="small">Tape les prix des 3 à 5 dernières ventes (même société, même note), séparés par un espace.</div>
+      <input id="gcIn" inputmode="decimal" placeholder="ex. 450 480 430" value="${esc(ctx.sales||'')}" autocomplete="off">
+      <div id="gcOut">${gcOut(ctx.sales)}</div></div>
     <div class="small">Peu ou pas de résultat ? Choisis « Toutes notes » ou essaie la recherche large : certaines cartes gradées (surtout en français) se vendent rarement. Les sites américains affichent des prix en dollars.</div>
     <button class="close" data-gclose="1">Fermer</button>`)};
   draw();ctx.draw=draw;
@@ -2563,10 +2582,13 @@ function gridUI(){
   <td><div class="eu"><input data-gs="${k}" inputmode="numeric" value="${grid.sell[k]}"><span>%</span></div></td></tr>`).join('')}</table>
   <div class="edsec">Petites cartes (rachat NM, les autres états suivent)</div>
   <table class="gridT">${T.map((t,i)=>`<tr><td>Cote sous <b>${eur(t.max)}</b></td><td><div class="eu"><input data-gt="${i}" inputmode="numeric" value="${t.pct}"><span>%</span></div></td></tr>`).join('')}<tr><td>À partir de <b>${eur(T.length?T[T.length-1].max:0)}</b></td><td class="sub" style="text-align:right;padding-right:12px">${buyBase('NM')} % (grille)</td></tr></table>
+  <div class="edsec">Cartes gradées</div>
+  <table class="gridT"><tr><td>Rachat d'une carte gradée<div class="sub">% du prix de vente constaté sur eBay</div></td><td style="width:110px"><div class="eu"><input id="grRateIn" inputmode="numeric" value="${grRate}"><span>%</span></div></td></tr></table>
   <button class="sec" id="gridReset" style="margin-top:8px">Revenir à la grille conseillée</button>
 `;
 }
 document.addEventListener('change',e=>{
+  if(e.target.id==='grRateIn'){grRate=Math.min(100,Math.max(10,parseInt(e.target.value)||70));ls.set('grRate',grRate);gridUI();toast('✓ Rachat gradée : '+grRate+' %');return}
   if(e.target.id==='useEbay'){useEbay=e.target.checked;ls.set('useEbay',useEbay);feeUI();toast(useEbay?'eBay activé':'Ventes sur Vinted uniquement');return}
   const fp=e.target.dataset?.fp,ff=e.target.dataset?.ff;
   if(fp||ff){const v=Math.max(0,parseEur(e.target.value)||0);if(fp)fees[fp].pct=v;else fees[ff].fix=v;ls.set('fees',fees);feeUI();toast('✓ Frais enregistrés');return}
