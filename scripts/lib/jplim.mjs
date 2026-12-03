@@ -165,6 +165,6 @@ export async function buildJaSupplement(lim, tcg, anchors) {
       if (g) priced++;
     }
   }
-  return { cards, sets, prices, stats: { cards: cards.length, priced, sets: Object.keys(sets).length, mapped: map.size } };
+  return { cards, sets, prices, stats: { cards: cards.length, priced, sets: Object.keys(sets).length, mapped: map.size }, cm: { byExp, enExp, price, pick } };
 }
 const pick = (g) => { const o = {}; for (const k of ["trend", "avg1", "avg7", "avg30", "low", "avg", "trend-holo", "avg7-holo", "avg30-holo", "low-holo", "avg-holo"]) if (g[k] != null) o[k] = g[k]; return o; };

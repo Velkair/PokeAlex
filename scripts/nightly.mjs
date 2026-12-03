@@ -10,6 +10,8 @@ import { buildIndex } from "./lib/langidx.mjs";
 import { messageFor } from "./lib/message.mjs";
 import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 import { stockWatch } from "./lib/stockwatch.mjs";
+import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
+import { buildFrSupplement } from "./lib/frsup.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
 const OUT = process.env.OUT_DIR || "out/data";
@@ -71,7 +73,27 @@ if (!ONLY || ONLY === "jasup") {
     const sup = await buildJaSupplement(lim, tcg, anchors);
     log("jasup", JSON.stringify(sup.stats));
     await store.set("w-index-ja", tcg);
-    await store.set("w-jasup", { ...sup, updated: Date.now() });
+    const { cm, ...keep } = sup;
+    await store.set("w-jasup", { ...keep, updated: Date.now() });
+    // Base officielle pokemon-card.com : cartes encore absentes (promos, packs spéciaux, rééditions)
+    await safe("pcj", async () => {
+      const merged = { cards: tcg.cards.concat(sup.cards), sets: { ...tcg.sets, ...sup.sets } };
+      log("pcj liste", JSON.stringify(await pcjList(store, 12 * 60e3)));
+      log("pcj fiches", JSON.stringify(await pcjDetails(store, merged, 18 * 60e3)));
+      const ps = buildPcjSupplement(await store.get("w-pcj"), merged, cm);
+      log("pcj", JSON.stringify(ps.stats));
+      await store.set("w-pcjsup", { ...ps, updated: Date.now() });
+    });
+  });
+}
+// 4b) Complément français (fiches anglaises des cartes / séries absentes en français chez TCGdex)
+if (!ONLY || ONLY === "jasup" || ONLY === "frsup") {
+  await safe("frsup", async () => {
+    const fr = await store.get("w-index"), en = await store.get("w-index-en");
+    if (!fr || !en) throw new Error("données manquantes");
+    const r = buildFrSupplement(fr, en);
+    log("frsup", JSON.stringify(r.stats));
+    await store.set("w-frsup", { ...r, updated: Date.now() });
   });
 }
 
@@ -82,13 +104,14 @@ if ((!ONLY || ONLY === "stockwatch") && process.env.STOCK_TOKEN) {
 
 // Publication des fichiers lus par l'app
 const idx = await store.get("w-index");
-if (idx) out("index.json", { ...idx, extra: (await store.get("w-extra")) || {} });
+const frs = await store.get("w-frsup");
+if (idx) out("index.json", { ...idx, cards: frs ? idx.cards.concat(frs.cards) : idx.cards, sets: frs ? { ...idx.sets, ...frs.sets } : idx.sets, extra: (await store.get("w-extra")) || {}, sup: frs?.updated });
 for (const l of ["ja", "en"]) {
-  const ix = await store.get("w-index-" + l), sup = l === "ja" ? await store.get("w-jasup") : null;
-  if (ix && sup) out("index-ja.json", { ...ix, cards: ix.cards.concat(sup.cards), sets: { ...ix.sets, ...sup.sets }, sup: sup.updated });
+  const ix = await store.get("w-index-" + l), sup = l === "ja" ? await store.get("w-jasup") : null, pcs = l === "ja" ? await store.get("w-pcjsup") : null;
+  if (ix && sup) out("index-ja.json", { ...ix, cards: ix.cards.concat(sup.cards, pcs?.cards || []), sets: { ...ix.sets, ...sup.sets, ...(pcs?.sets || {}) }, sup: sup.updated });
   else out(`index-${l}.json`, ix);
 }
-{ const sup = await store.get("w-jasup"); if (sup) out("ja-prices.json", { updated: sup.updated, prices: sup.prices }); }
+{ const sup = await store.get("w-jasup"), pcs = await store.get("w-pcjsup"); if (sup) out("ja-prices.json", { updated: sup.updated, prices: { ...sup.prices, ...(pcs?.prices || {}) } }); }
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
 out("meta.json", { updated: Date.now() });
