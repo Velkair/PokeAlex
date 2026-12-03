@@ -2267,7 +2267,9 @@ async function enName(id,lang,fallback){
   return fallback;
 }
 function gradeLinks(ctx){
-  const g=[ctx.co,ctx.n].filter(Boolean).join(' ');
+  // Toutes sociétés : syntaxe eBay « (a,b,c) » = n'importe lequel de ces mots
+  const ALLG='(PSA,PCA,CGC,BGS,SGC,"Collect Aura",gradée,graded)';
+  const g=ctx.co?[ctx.co==='Collect Aura'?'"Collect Aura"':ctx.co,ctx.n].filter(Boolean).join(' '):(ctx.n?ALLG+' '+ctx.n:ALLG);
   const E=x=>encodeURIComponent(String(x).replace(/-(?=(ex|EX|GX|V|VMAX|VSTAR)\b)/g,' ').replace(/\s+/g,' ').trim());
   const sold='&LH_Sold=1&LH_Complete=1&_sop=13';
   return [
@@ -2280,12 +2282,12 @@ function gradeLinks(ctx){
 }
 let grCtx=null;
 async function gradeSheet(ctx){
-  grCtx=ctx;if(ctx.co==null)ctx.co='PSA';if(ctx.n==null)ctx.n='';ctx.nameEn=ctx.nameEn||ctx.name;ctx.noShort=String(ctx.no).split('/')[0].replace(/^0+(?=\d)/,'');
+  grCtx=ctx;if(ctx.co==null)ctx.co='';if(ctx.n==null)ctx.n='';ctx.nameEn=ctx.nameEn||ctx.name;ctx.noShort=String(ctx.no).split('/')[0].replace(/^0+(?=\d)/,'');
   const draw=()=>{const L2=gradeLinks(ctx);
-    gSheet(`<h2>💎 Prix des cartes gradées</h2><div class="small" style="margin:-6px 0 10px">${esc(ctx.title)}<br>Ventes réellement conclues (les 90 derniers jours sur eBay). Fais la moyenne des 3 à 5 dernières ventes de la même note.</div>
-    <div class="chips wrap">${GCOS.filter(x=>x!=='Autre').map(x=>`<button data-gco="${x}" class="${ctx.co===x?'on':''}">${x}</button>`).join('')}</div>
+    gSheet(`<h2>💎 Prix des cartes gradées</h2><div class="small" style="margin:-6px 0 10px">${esc(ctx.title)}<br>Ventes réellement conclues (les 90 derniers jours sur eBay), toutes sociétés de gradation par défaut : PSA, PCA, CGC, Collect Aura, BGS, SGC. Compare les ventes de la même société et de la même note.</div>
+    <div class="chips wrap">${[['','Toutes les sociétés'],...GCOS.filter(x=>x!=='Autre').map(x=>[x,x])].map(([v,l])=>`<button data-gco="${v}" class="${ctx.co===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="chips wrap" style="margin-top:6px">${[['','Toutes notes'],['10','10'],['9.5','9.5'],['9','9'],['8','8'],['7','7']].map(([v,l])=>`<button data-gn="${v}" class="${ctx.n===v?'on':''}">${l}</button>`).join('')}</div>
-    <div class="glinks">${L2.map(([t,u,d])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${esc(String(d).replace(/\s+/g,' ').trim())}</span></a>`).join('')}</div>
+    <div class="glinks">${L2.map(([t,u,d])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${esc(String(d).replace(/\(PSA,PCA[^)]*\)/,'toutes sociétés').replace(/\s+/g,' ').trim())}</span></a>`).join('')}</div>
     <div class="small">Peu ou pas de résultat ? Choisis « Toutes notes » ou essaie la recherche large : certaines cartes gradées (surtout en français) se vendent rarement. Les sites américains affichent des prix en dollars.</div>
     <button class="close" data-gclose="1">Fermer</button>`)};
   draw();ctx.draw=draw;
