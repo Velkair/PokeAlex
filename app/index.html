@@ -2274,7 +2274,7 @@ function gradeLinks(ctx){
     ['eBay.fr · ventes réussies (nom + numéro)',`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+ctx.no+' '+g)}${sold}`,`${ctx.name} ${ctx.no} ${g}`],
     ['eBay.fr · recherche large (nom + série)',`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+(ctx.set||'')+' '+g)}${sold}`,`${ctx.name} ${ctx.set||''} ${g}`],
     ['eBay.com · ventes réussies (monde)',`https://www.ebay.com/sch/i.html?_nkw=${E(ctx.nameEn+' '+ctx.no+' '+g)}${sold}`,`${ctx.nameEn} ${ctx.no} ${g}`],
-    ['PriceCharting · cote par note',`https://www.pricecharting.com/search-products?q=${E(ctx.nameEn+' '+ctx.noShort)}&type=prices`,'toutes les notes, en dollars'],
+    ['PriceCharting · cote par note',`https://www.pricecharting.com/search-products?q=${E(ctx.nameEn+' '+(ctx.setEn&&ctx.setEn!=='japanese'?ctx.setEn+' ':'')+(ctx.setEn==='japanese'?'japanese ':'')+ctx.noShort)}&type=prices`,'toutes les notes, en dollars'],
     ['PSA · prix réalisés aux enchères',`https://www.google.com/search?q=${E('site:psacard.com/auctionprices '+ctx.nameEn+' '+(ctx.setEn||''))}`,'historique des ventes PSA']
   ];
 }
