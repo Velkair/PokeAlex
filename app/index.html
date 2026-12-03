@@ -855,6 +855,17 @@ async function loadJPN(){
   if(!d){try{d=await getJSON('jpnames.json',2,15000);idbPutK('kv','jpn',d)}catch(e){return null}}
   JPN=Object.assign({},d,JP_EXTRA);JPK=Object.keys(JPN).sort((a,b)=>b.length-a.length);return JPN;
 }
+/* Nom anglais d'une carte japonaise (pour les recherches eBay.com / PriceCharting / PSA) */
+let JPEN=null;
+async function loadJPEN(){if(JPEN)return JPEN;try{JPEN=await getJSON('jpnames-en.json',2,15000)}catch(e){JPEN={}}return JPEN}
+const JP_REG_EN=[['アローラ','Alolan '],['ガラル','Galarian '],['ヒスイ','Hisuian '],['パルデア','Paldean '],['ロケット団の',"Team Rocket's "],['ダーク','Dark ']];
+function jpEn(n){
+  if(!JPEN||!n||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(n))return '';
+  const k=Object.keys(JPEN).sort((a,b)=>b.length-a.length).find(x=>n.includes(x));if(!k)return '';
+  const i=n.indexOf(k);let pre=n.slice(0,i),post=n.slice(i+k.length).trim().replace(/^([XY])(ex|EX)$/,'$1 $2');
+  let px='';if(pre.endsWith('メガ'))px='Mega ';for(const [j,e] of JP_REG_EN)if(pre.includes(j))px=e+px;
+  return (px+JPEN[k]+(post&&/^[A-Za-zδ0-9 ]+$/.test(post)?' '+post:'')).trim();
+}
 function jpFr(n){
   if(!JPN||!n||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(n))return '';
   const k=JPK.find(x=>n.includes(x));if(!k)return '';
@@ -1769,7 +1780,7 @@ $('#invEd').addEventListener('click',e=>{
   if(t.closest('#edFree')){const cl=$('#edCl').value.trim()||classeurs()[0]||'A';i.cl=cl;ls.set('lastCl',cl);Object.assign(i,nextSlot(cl,i));touch(i);drawEd();toast(`📒 ${locTxt(i)}`);return}
   if(t.closest('#grOn')){i.gr={co:'PSA',n:'10',cert:'',v:null};touch(i);drawEd();return}
   if(t.closest('#grOff')){delete i.gr;touch(i);drawEd();return}
-  if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n;$('#invSheet').hidden=true;gradeSheet({lang:i.lang,title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,no:i.pr||i.no,set:i.lang==='ja'?'japanese':i.sn,nameEn:i.lang==='en'?i.n:'',setEn:i.lang==='en'?i.sn:'',enP:i.lang==='fr'?enName(i.id,'fr',null):null,co:i.gr.co,n:i.gr.n});return}
+  if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n;$('#invSheet').hidden=true;gradeSheet({lang:i.lang,title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,no:i.pr||i.no,set:i.lang==='ja'?'japanese':i.sn,nameEn:i.lang==='en'?i.n:'',setEn:i.lang==='en'?i.sn:'',enP:i.lang==='fr'?enName(i.id,'fr',null):i.lang==='ja'?loadJPEN().then(()=>{const e=jpEn(i.n);return e?{name:e,set:'japanese'}:null}):null,co:i.gr.co,n:i.gr.n});return}
   if(t.closest('#edSellBtn')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
   if(t.closest('#sNo')){edSell=false;drawEd();return}
   if(t.closest('#sOk')){
@@ -2280,10 +2291,11 @@ function gradeLinks(ctx){
   const E=x=>encodeURIComponent(String(x).replace(/-(?=(ex|EX|GX|V|VMAX|VSTAR)\b)/g,' ').replace(/\s+/g,' ').trim());
   const sold='&LH_Sold=1&LH_Complete=1&_sop=13';
   // Langue de la carte : les sites internationaux écrivent « French » / « Japanese » dans le titre
+  const JF=ctx.lang==='ja'?'(jap,japonaise,japanese,jp)':'';
   const LW=ctx.lang==='fr'?'French':ctx.lang==='ja'?'Japanese':'',LT=ctx.lang==='fr'?'cartes françaises':ctx.lang==='ja'?'cartes japonaises':'cartes anglaises';
   return [
-    [`eBay.fr · ventes réussies (nom + numéro)`,`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+ctx.no+' '+g)}${sold}`,`${ctx.name} ${ctx.no} ${g} · ${LT}`],
-    [`eBay.fr · recherche large (nom + série)`,`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+(ctx.set||'')+' '+g)}${sold}`,`${ctx.name} ${ctx.set||''} ${g}`],
+    [`eBay.fr · ventes réussies (nom + numéro)`,`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+ctx.no+' '+JF+' '+g)}${sold}`,`${ctx.name} ${ctx.no} ${g} · ${LT}`],
+    [`eBay.fr · recherche large (nom + série)`,`https://www.ebay.fr/sch/i.html?_nkw=${E(ctx.name+' '+(ctx.lang==='ja'?JF:(ctx.set||''))+' '+g)}${sold}`,`${ctx.name} ${ctx.lang==='ja'?'japonaise':ctx.set||''} ${g}`],
     [`eBay.com · ventes réussies (monde)`,`https://www.ebay.com/sch/i.html?_nkw=${E(ctx.nameEn+' '+ctx.no+' '+LW+' '+g)}${sold}`,`${ctx.nameEn} ${ctx.no} ${LW} ${g} · ${LT} vendues à l'étranger`],
     ['PriceCharting · cote par note',`https://www.pricecharting.com/search-products?q=${E(ctx.nameEn+' '+(LW?LW+' ':'')+(ctx.setEn&&ctx.setEn!=='japanese'?ctx.setEn+' ':'')+ctx.noShort)}&type=prices`,`toutes les notes, en dollars${LW?' · '+LT+' si elles y sont':''}`],
     ['PSA · prix réalisés aux enchères',`https://www.google.com/search?q=${E('site:psacard.com/auctionprices '+ctx.nameEn+' '+LW+' '+(ctx.setEn&&ctx.setEn!=='japanese'?ctx.setEn:''))}`,`historique des ventes PSA${LW?' · '+LT:''}`]
@@ -2322,7 +2334,7 @@ document.addEventListener('click',e=>{
   if(b){const card=b.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;const c=st.c;
     const no=printed(c.localId,c.set?.id).replace(/<[^>]+>/g,'');const nm=c.cmName||c.name;
     const name=LANG==='ja'?(c.cmName||jpFr(c.name)||c.name):c.name;
-    gradeSheet({lang:LANG,title:`${c.name} · ${c.set?.name||''} · ${no}`,name,no,set:LANG==='ja'?'japanese':(c.set?.name||''),nameEn:LANG==='en'?c.name:(c.cmName||''),setEn:LANG==='en'?c.set?.name:(LANG==='ja'?'japanese':''),enP:LANG==='fr'?enName(c.id,'fr',null):null});return}
+    gradeSheet({lang:LANG,title:`${c.name} · ${c.set?.name||''} · ${no}`,name,no,set:LANG==='ja'?'japanese':(c.set?.name||''),nameEn:LANG==='en'?c.name:(c.cmName||''),setEn:LANG==='en'?c.set?.name:(LANG==='ja'?'japanese':''),enP:LANG==='fr'?enName(c.id,'fr',null):LANG==='ja'&&!c.cmName?loadJPEN().then(()=>{const e=jpEn(c.name);return e?{name:e,set:'japanese'}:null}):null});return}
   const co=e.target.closest('[data-gco]');if(co&&grCtx){grCtx.co=co.dataset.gco;grCtx.draw();return}
   const n=e.target.closest('[data-gn]');if(n&&grCtx){grCtx.n=n.dataset.gn;grCtx.draw();return}
 });
