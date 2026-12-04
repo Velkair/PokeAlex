@@ -350,6 +350,7 @@ h2 .ico,h3 .ico{color:var(--acc,#f6a823)}
 @media print{@page{size:A4;margin:8mm}.lab{border-color:#ddd}}
 .histBox{margin-top:10px}.histBox .spark svg{height:76px}.histBox:empty{display:none}
 .vtl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dot.off{background:#e59a2f!important;box-shadow:none!important}
 .scanImg{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:12px}
 .homeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.homeRow .catBtn{margin:0}
 .catBtn.on{background:var(--grad);color:#151100;border-color:transparent}
@@ -873,6 +874,13 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
         <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
       </div>
       <div class="box">
+        <b>📴 Mode hors ligne</b>
+        <div class="small">Sans réseau (brocante, sous-sol, avion), PokéAlex continue de marcher : recherche, prix de la nuit, stock, lot, bons. L'appli se prépare toute seule une fois par jour quand tu as du réseau.</div>
+        <div id="offInfo"></div>
+        <button id="offPrep" class="sec">Tout préparer maintenant</button>
+        <div class="small">Pas disponible hors ligne : photos des cartes jamais affichées, liens Cardmarket / eBay / Vinted, scan photo la première fois. Tes ajouts au stock se synchronisent dès que le réseau revient.</div>
+      </div>
+      <div class="box">
         <b>Base des cartes françaises</b>
         <div id="dbInfo" class="small"></div>
         <button id="dbRefresh" class="sec">Mettre à jour maintenant</button>
@@ -1045,7 +1053,10 @@ async function fetchCard(id,lang){
   const c=m||await idbGetK('cards',key);
   if(c&&!c.stale&&Date.now()-c.t<FRESH){CC.set(key,c);return c}
   const ens=lang==='fr'&&byId.get(id)?.ens&&(DB?.lang||'fr')==='fr'?byId.get(id):null;
-  try{let d=await getJSON(`https://api.tcgdex.net/v2/${ens?'en':lang}/cards/`+encodeURIComponent(id),3,7000);
+  try{const net=getJSON(`https://api.tcgdex.net/v2/${ens?'en':lang}/cards/`+encodeURIComponent(id),3,7000);
+    // réseau lent (brocante, sous-sol…) : au bout de 4 s on affiche le prix gardé sur l'appareil, sans attendre
+    let d=await Promise.race([net,new Promise(r=>setTimeout(()=>r(null),4000))]);
+    if(!d){const fb=c?{...c,stale:true}:await offFetch(id,lang);if(fb){net.then(x=>{if(x&&!ens)idbPutK('cards',key,{t:Date.now(),d:x})}).catch(()=>{});return fb}d=await net}
     if(ens&&d){const S=setOf(ens.sid);d={...d,enName:d.name,name:ens.n,ensrc:1,set:{...(d.set||{}),name:S.n||d.set?.name}}}
     const v={t:Date.now(),d};CC.set(key,v);idbPutK('cards',key,v);return v}
   catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return await offFetch(id,lang)}
@@ -1060,7 +1071,8 @@ function loadDB(force){
   if(dbLoading&&dbLang===LANG)return dbLoading;
   const lang=LANG;dbLang=lang;
   const p=(async()=>{
-    if(lang==='ja'){await loadJPN();await loadJaP()}else{await loadImgMap();setTimeout(()=>loadOff(),2500)}
+    if(lang==='ja'){await loadJPN();await loadJaP()}else await loadImgMap();
+    setTimeout(()=>loadOff(lang),2500);
     if(!force&&MEM[lang]&&DB!==MEM[lang])prepDB(MEM[lang]);
     if(!force&&!DB){const c=await idbGet();if(c&&lang===LANG){c.lang=c.lang||lang;prepDB(c)}}
     if(DB&&(DB.lang||'fr')===lang&&!DB.partial&&!force&&DB.av==='__APP_V__'&&Date.now()-DB.got<12*36e5)return DB;
@@ -1076,9 +1088,9 @@ function loadDB(force){
   dbLoading=p;
   return p;
 }
-function stateUI(){if(!DB)return;const n=DB.cards.length.toLocaleString('fr-FR');
-  const el=$('#dbState');if(el)el.innerHTML=`<span class="dot"></span>${n} cartes · en direct`;
-  const nv=$('#navState');if(nv)nv.innerHTML=`<span class="dot"></span>${n} cartes ${L().code} · prix Cardmarket en direct`}
+function stateUI(){if(!DB)return;const n=DB.cards.length.toLocaleString('fr-FR'),off=navigator.onLine===false;
+  const el=$('#dbState');if(el)el.innerHTML=off?`<span class="dot off"></span>${n} cartes · hors ligne`:`<span class="dot"></span>${n} cartes · en direct`;
+  const nv=$('#navState');if(nv)nv.innerHTML=off?`<span class="dot off"></span>${n} cartes ${L().code} · hors ligne (prix de la nuit)`:`<span class="dot"></span>${n} cartes ${L().code} · prix Cardmarket en direct`}
 // Change chaque jour : force la lecture des données de la nuit
 function dayKey(){const d=new Date();return d.getUTCFullYear()+''+(d.getUTCMonth()+1)+d.getUTCDate()}
 /* Bascule de langue */
@@ -2154,7 +2166,7 @@ function setSub(k){
 function setMenuUI(){
   $('#setMenu').innerHTML=SETS.map(([k,ic,t])=>`<button data-sec="${k}" class="${setSec===k?'on':''}"><i>${ic}</i><span><b>${t}</b><small>${esc(setSub(k)||'')}</small></span><em>›</em></button>`).join('');
 }
-function setSection(k){
+function setSection(k){if(k==='app')setTimeout(offInfo,0);
   setSec=k;
   document.querySelectorAll('#vSet .sset').forEach(x=>x.hidden=x.dataset.s!==k);
   $('#setWrap').classList.toggle('open',!!k);
@@ -2496,23 +2508,52 @@ document.addEventListener('touchend',()=>{if(!box)return;const b=box;box=null;
   else{b.style.transform='';setTimeout(()=>b.style.transition='',230)}
   drag=false});}
 
-/* ---------- Mode hors ligne : prix de toutes les cartes gardés sur le téléphone (brocantes sans réseau) ---------- */
-async function loadOff(force){
-  if(!OFF){const c=await idbGetK('kv','offfr');if(c)OFF=c}
-  if(navigator.onLine!==false&&(force||!OFF||Date.now()-OFF.got>12*36e5)){
-    try{const m=await getJSON('data/offline-fr.json?d='+dayKey(),1,60000);if(m?.p){OFF={got:Date.now(),updated:m.updated,p:m.p};idbPutK('kv','offfr',OFF);if(typeof dbInfo==='function'&&$('#dbInfo'))dbInfo()}}catch(e){}
+/* ---------- Mode hors ligne : prix Cardmarket de toutes les cartes (FR, JAP, EN) gardés sur l'appareil ---------- */
+const OFFS={};
+async function loadOff(lang=LANG,force){
+  if(!OFFS[lang]){const c=await idbGetK('kv','off-'+lang)||(lang==='fr'?await idbGetK('kv','offfr'):null);if(c)OFFS[lang]=c}
+  if(navigator.onLine!==false&&(force||!OFFS[lang]||Date.now()-OFFS[lang].got>12*36e5)){
+    try{const m=await getJSON(`data/offline-${lang}.json?d=`+dayKey(),1,60000);if(m?.p){OFFS[lang]={got:Date.now(),updated:m.updated,p:m.p};idbPutK('kv','off-'+lang,OFFS[lang])}}catch(e){}
   }
-  return OFF;
+  OFF=OFFS[LANG]||null;if($('#offInfo'))offInfo();
+  return OFFS[lang];
 }
-function offCard(id){
-  const a=OFF?.p?.[id];if(!a)return null;
+function offCard(id,lang=LANG){
+  const a=OFFS[lang]?.p?.[id];if(!a)return null;
   const o=byId.get(id),S=o?setOf(o.sid):{};
   const K=['idProduct','trend','avg7','avg30','low','avg1','trend-holo','avg7-holo','avg30-holo','low-holo'],cm={};
   K.forEach((x,i)=>{if(a[i])cm[x]=a[i]});
   return {id,localId:o?.no||'',name:o?.n||id,set:{id:o?.sid||'',name:S.n||''},rarity:'',image:o?imgObj(o).image:null,
     variants:{normal:!(a[10]&2),holo:!!(a[10]&2),reverse:!!(a[10]&1)},pricing:{cardmarket:cm},offline:1};
 }
-async function offFetch(id,lang){if(lang==='ja')return null;await loadOff();const d=offCard(id);return d?{t:OFF.updated||OFF.got,d,stale:true}:null}
+async function offFetch(id,lang){await loadOff(lang);let d=offCard(id,lang),L2=lang;
+  if(!d&&lang!=='ja'){const o=lang==='fr'?'en':'fr';await loadOff(o);const a=OFFS[o]?.p?.[id];if(a){OFFS[lang]=OFFS[lang]||{p:{},got:Date.now()};OFFS[lang].p[id]=a;d=offCard(id,lang);L2=o}}
+  return d?{t:OFFS[L2].updated||OFFS[L2].got,d,stale:true}:null}
+// Prépare tout pour une utilisation sans réseau : les 3 bases de cartes + leurs prix + noms japonais
+async function prepOffline(force){
+  if(navigator.onLine===false)return;
+  for(const l of ['fr','ja','en']){
+    const k=l==='fr'?'db':'db-'+l,c=await idbGetK('kv',k);
+    if(force||!c||c.av!=='__APP_V__'||Date.now()-(c.got||0)>7*864e5){
+      try{const d=await getJSON('data/index'+(l==='fr'?'':'-'+l)+'.json?d='+dayKey(),2,40000);if(d&&!d.pending){d.lang=l;d.got=Date.now();d.av='__APP_V__';await idbPutK('kv',k,d)}}catch(e){}
+    }
+    await loadOff(l,force);
+  }
+  try{await loadJPN();await loadJaP()}catch(e){}
+  ls.set('offPrep',Date.now());if($('#offInfo'))offInfo();
+}
+function offInfo(){
+  const el=$('#offInfo');if(!el)return;
+  el.innerHTML=['fr','ja','en'].map(l=>{const o=OFFS[l];return `<div class="row2"><span>${LANGS[l].flag} Cartes ${LANGS[l].adjs}</span><b>${o?.p?Object.keys(o.p).length.toLocaleString('fr-FR')+' prix · '+ago(o.updated||o.got):'pas encore prêt'}</b></div>`}).join('');
+}
+function netUI(){
+  const off=navigator.onLine===false;document.documentElement.toggleAttribute('data-offline',off);
+  stateUI();
+}
+window.addEventListener('offline',()=>{netUI();toast('📴 Plus de réseau : PokéAlex continue avec les prix de la nuit')});
+window.addEventListener('online',()=>{netUI();toast('Réseau retrouvé ✓');try{syncNow()}catch(e){}});
+document.addEventListener('click',e=>{if(e.target.closest('#offPrep')){const b=e.target.closest('#offPrep');b.disabled=true;b.textContent='Préparation…';prepOffline(true).then(()=>{b.disabled=false;b.textContent='Tout préparer maintenant';toast('📴 Mode hors ligne prêt')})}});
+setTimeout(()=>{Promise.all(['fr','ja','en'].map(l=>loadOff(l))).catch(()=>{});if(Date.now()-ls.get('offPrep',0)>20*36e5)setTimeout(()=>prepOffline(),6000)},4000);
 
 /* ---------- Scanner une carte : photo → lecture du numéro (OCR sur le téléphone) → recherche ---------- */
 let TESS=null,tessW=null;
@@ -3341,7 +3382,7 @@ setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.c
     if(v&&v!==APP_V&&!APP_V.startsWith('__')&&sessionStorage.getItem('upd')!==v){
       sessionStorage.setItem('upd',v);fill(45);msg('Nouvelle version trouvée : installation…');
       // Nettoyage limité à 2 s (sur iPhone, ces appels peuvent ne jamais répondre), puis rechargement forcé
-      const clean=(async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}})();
+      const clean=(async()=>{try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='pokealex-img').map(k=>caches.delete(k)));const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}})();
       await Promise.race([clean,new Promise(r=>setTimeout(r,2000))]);
       location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
       setTimeout(()=>location.reload(),4000);

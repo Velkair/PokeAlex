@@ -12,6 +12,7 @@ import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 import { stockWatch } from "./lib/stockwatch.mjs";
 import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
 import { buildFrSupplement } from "./lib/frsup.mjs";
+import { pidCrawl, loadGuide, buildOffline } from "./lib/offline.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
 const OUT = process.env.OUT_DIR || "out/data";
@@ -103,6 +104,24 @@ if (!ONLY || ONLY === "jasup") {
     });
   });
 }
+// 4c) Prix hors ligne japonais et anglais (guide Cardmarket public)
+if (!ONLY || ONLY === "offline") {
+  await safe("offline", async () => {
+    const guide = await loadGuide();
+    const frOff = (await store.get("w-offline"))?.p || {};
+    for (const l of ["ja", "en"]) {
+      const ix = await store.get("w-index-" + l);
+      if (!ix) continue;
+      const known = l === "en" ? new Set(Object.keys(frOff)) : new Set();
+      log("pids", JSON.stringify(await pidCrawl(store, l, ix.cards.map((c) => c[0]), known, 7 * 60e3)));
+      const pids = { ...(await store.get("w-pids-" + l)) };
+      if (l === "en") for (const id of known) pids[id] = [frOff[id][0], frOff[id][10] || 0];
+      const off = buildOffline(pids, guide);
+      await store.set("w-offline-" + l, off);
+      log("hors ligne", l, Object.keys(off.p).length, "cartes");
+    }
+  });
+}
 // 4b) Complément français (fiches anglaises des cartes / séries absentes en français chez TCGdex)
 if (!ONLY || ONLY === "jasup" || ONLY === "frsup") {
   await safe("frsup", async () => {
@@ -132,6 +151,7 @@ for (const l of ["ja", "en"]) {
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
 out("offline-fr.json", await store.get("w-offline"));
+for (const l of ["ja", "en"]) out(`offline-${l}.json`, await store.get("w-offline-" + l));
 { // historique publié par série (petits fichiers chargés à la demande)
   const h = await store.get("w-hist"), ix = await store.get("w-index");
   if (h && ix) {
