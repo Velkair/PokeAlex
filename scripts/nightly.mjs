@@ -36,14 +36,14 @@ async function loop(fn, label, maxMs) {
   return r;
 }
 
-let alerts = [];
+let alerts = [], cycled = false, stockRes = null;
 // 1) Surveillance des prix FR (index, tendances, alertes)
 const errors = [];
 const safe = async (label, fn) => { try { await fn(); } catch (e) { errors.push(label); log(label, "ÉCHEC :", e.message); } };
 if (!ONLY || ONLY === "watch") {
   await safe("watch", async () => {
     const r = await loop(() => watchStep(store, 120000), "watch", 25 * 60e3);
-    if (r.done && !r.idle) alerts = r.alerts || [];
+    if (r.done && !r.idle) { alerts = r.alerts || []; cycled = true; }
   });
   await safe("extra", () => loop(() => extraStep(store, 120000), "extra", 10 * 60e3));
 }
@@ -116,7 +116,7 @@ if (!ONLY || ONLY === "jasup" || ONLY === "frsup") {
 
 // 5) Alertes de prix sur mon stock (dépôt privé, clé dans le secret STOCK_TOKEN)
 if ((!ONLY || ONLY === "stockwatch") && process.env.STOCK_TOKEN) {
-  await safe("stockwatch", async () => log("stockwatch", JSON.stringify(await stockWatch({ repo: process.env.STOCK_REPO || "Velkair/pokealex-stock", token: process.env.STOCK_TOKEN, log }))));
+  await safe("stockwatch", async () => log("stockwatch", JSON.stringify(stockRes = await stockWatch({ repo: process.env.STOCK_REPO || "Velkair/pokealex-stock", token: process.env.STOCK_TOKEN, log }))));
 }
 
 // Publication des fichiers lus par l'app
@@ -155,6 +155,19 @@ if (alerts.length && TOPIC) {
     body: JSON.stringify({ topic: TOPIC, title: m.title, message: m.body, tags: ["chart_with_upwards_trend"], click: "https://velkair.github.io/PokeAlex/#tendances" }),
   });
   log("notification", r.status, alerts.length, "cartes");
+} else if (cycled && TOPIC) {
+  // Pas de nouvelle carte qui s'envole : petit bilan du matin pour savoir que tout a bien tourné
+  const res = await store.get("w-result");
+  const still = (res?.movers || []).filter((m) => m.alert).slice(0, 3);
+  const lines = [`✅ ${res?.checked?.toLocaleString("fr-FR") || "?"} cartes vérifiées cette nuit, aucune nouvelle carte ne s'envole.`];
+  if (still.length) lines.push("Toujours en hausse : " + still.map((m) => `${m.n} ${Math.round(Math.max(m.rise, m.jump) * 100)} %`).join(", ") + ".");
+  if (stockRes && !stockRes.skipped) lines.push(stockRes.moves ? "" : `📦 Ton stock (${stockRes.cards} cartes) : pas de variation de prix importante.`);
+  const r = await fetch("https://ntfy.sh/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ topic: TOPIC, title: "☀️ Bilan du matin PokéAlex", message: lines.filter(Boolean).join("\n"), tags: ["sunny"], priority: 2, click: "https://velkair.github.io/PokeAlex/#tendances" }),
+  });
+  log("bilan du matin envoyé", r.status);
 } else log("pas d'alerte aujourd'hui");
 
 // Échec partiel (ex. TCGdex injoignable) : on garde les données de la veille et on le signale dans GitHub
