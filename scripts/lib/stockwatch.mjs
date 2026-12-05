@@ -79,7 +79,13 @@ export async function stockWatch({ repo, token, log = console.log , fix = {} }) 
     if (under && !was) hits.push({ ...x, v, low });
     w[x.k] = { p: v, low, t: now, hit };
   }
-  await gh.put("prices.json", { updated: now, p, w }, sha, `Prix du jour : ${Object.keys(p).length} cartes, ${moves.length} alerte(s), ${hits.length} recherche(s)`);
+  // Valeur du stock jour par jour (pour le bilan de la semaine)
+  const day = new Date(now).toISOString().slice(0, 10);
+  const vh = { ...(old?.vh || {}) };
+  vh[day] = Math.round(stock.inv.filter((i) => i.st !== "vendu").reduce((a, i) => a + (p[i.k]?.p ?? i.price ?? 0) * (i.q || 1), 0) * 100) / 100;
+  for (const k of Object.keys(vh).sort().slice(0, -90)) delete vh[k];
+  const week = weekly({ stock, vh, now, sentWk: old?.wk });
+  await gh.put("prices.json", { updated: now, p, w, vh, wk: week ? week.wk : old?.wk || null }, sha, `Prix du jour : ${Object.keys(p).length} cartes, ${moves.length} alerte(s), ${hits.length} recherche(s)`);
   if (hits.length && stock.cfg?.ntfy) {
     const lines = hits.slice(0, 12).map((h) => `🎯 ${h.fr || h.n} ${h.pr || ""} (${(h.lang || "").toUpperCase()}) : cote ${eur(h.v)} ≤ ton prix ${eur(h.target)}${h.low ? " · dès " + eur(h.low) : ""}`);
     const r = await fetch("https://ntfy.sh/", {
@@ -102,5 +108,40 @@ export async function stockWatch({ repo, token, log = console.log , fix = {} }) 
     });
     log("alerte stock", r.status, moves.length);
   }
-  return { cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic), wish: wish.length, hits: hits.length };
+  if (week && topic) {
+    const r = await fetch("https://ntfy.sh/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ topic, title: week.title, message: week.lines.join("\n"), tags: ["bar_chart"], click: "https://velkair.github.io/PokeAlex/#bilan" }),
+    });
+    log("bilan de la semaine", r.status);
+  }
+  return { weekly: !!week, cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic), wish: wish.length, hits: hits.length };
+}
+
+// Bilan de la semaine : envoyé le lundi (une seule fois par semaine)
+export function weekly({ stock, vh, now, sentWk, force = false }) {
+  const d = new Date(now);
+  const wk = (() => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const y = t.getUTCFullYear(); const f = new Date(Date.UTC(y, 0, 4)); return y + "-S" + String(1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7)).padStart(2, "0"); })();
+  if (!force && (d.getUTCDay() !== 1 || sentWk === wk)) return null;
+  const DAY = 864e5, inv = stock.inv || [];
+  const days = Object.keys(vh).sort(), today = vh[days[days.length - 1]] ?? 0;
+  const past = days.filter((k) => k <= new Date(now - 7 * DAY).toISOString().slice(0, 10)).pop();
+  const lines = [];
+  const val = `💼 Valeur du stock : ${eur(today)}`;
+  lines.push(past != null ? `${val} (${today - vh[past] >= 0 ? "+" : ""}${eur(today - vh[past])} en 7 jours)` : val);
+  const sold = inv.filter((i) => i.st === "vendu" && (i.d || i.t) >= now - 7 * DAY);
+  const ca = sold.reduce((a, i) => a + (i.sp || 0) * (i.q || 1), 0);
+  const prof = (i) => ((i.sp || 0) - (i.paid || 0)) * (i.q || 1) - (i.fee || 0);
+  const ben = sold.filter((i) => i.paid != null).reduce((a, i) => a + prof(i), 0);
+  if (sold.length) {
+    lines.push(`🧾 Ventes : ${sold.reduce((a, i) => a + (i.q || 1), 0)} carte(s) · ${eur(ca)} · bénéfice ${eur(ben)}`);
+    const best = sold.filter((i) => i.paid != null).sort((a, b) => prof(b) - prof(a))[0];
+    if (best) lines.push(`🏆 Meilleure vente : ${best.fr || best.n} ${best.pr || ""} (+${eur(prof(best))})`);
+  } else lines.push("🧾 Aucune vente cette semaine");
+  const bought = inv.filter((i) => i.t >= now - 7 * DAY).reduce((a, i) => a + (i.q || 1), 0);
+  if (bought) lines.push(`📥 Achats : ${bought} carte(s) ajoutée(s) au stock`);
+  const sleep = inv.filter((i) => i.st !== "vendu" && i.st !== "garde" && now - (i.lw || i.t || now) >= 60 * DAY);
+  if (sleep.length) lines.push(`😴 ${sleep.reduce((a, i) => a + (i.q || 1), 0)} carte(s) dorment depuis plus de 60 jours : pense à baisser leur prix`);
+  return { wk, title: "📊 Ta semaine PokéAlex", lines };
 }

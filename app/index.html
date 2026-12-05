@@ -879,6 +879,47 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 @keyframes vin{from{opacity:0;transform:translateY(10px)}}
 .flyc{position:fixed;z-index:60;border-radius:8px;object-fit:cover;pointer-events:none;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:reduce){#bgfx *,.phw .holo,.view.vin{animation:none!important}}
+
+/* effets de saison */
+#bgfx .sea{position:absolute;inset:0}
+#bgfx .sea i{position:absolute;top:-24px;width:var(--s);height:var(--s);opacity:var(--o);animation:seaFall var(--d) linear var(--dl) infinite}
+#bgfx .sea.neige i{border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8)}
+#bgfx .sea.petales i{border-radius:80% 0 80% 0;background:linear-gradient(135deg,#ffd1e6,#ff8ec2)}
+#bgfx .sea.feuilles i{border-radius:0 80% 0 80%;background:linear-gradient(135deg,#ffb347,#d35400)}
+#bgfx .sea.lucioles i{top:auto;bottom:-10px;border-radius:50%;background:#fff3a6;box-shadow:0 0 10px 3px rgba(255,230,120,.7);animation-name:seaRise}
+@keyframes seaFall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--dr),50vh) rotate(180deg)}100%{transform:translate(calc(var(--dr)*-1),110vh) rotate(360deg)}}
+@keyframes seaRise{0%{transform:translate(0,0);opacity:0}15%{opacity:var(--o)}60%{transform:translate(var(--dr),-55vh)}100%{transform:translate(calc(var(--dr)*-1),-105vh);opacity:0}}
+
+/* négociation */
+#nego{position:fixed;inset:0;z-index:55;background:radial-gradient(80% 50% at 50% 20%,#1d2a5a,#0b1022 70%);overflow:auto;-webkit-overflow-scrolling:touch}
+.ngIn{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;min-height:100%;box-sizing:border-box}
+.ngTop{display:flex;align-items:center;gap:10px;color:#9aa4c7;font:700 11px Inter;letter-spacing:1.6px;text-transform:uppercase}
+.ngX{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:rgba(18,26,51,.7);color:#eef1ff;font-size:16px}
+.ngTk{background:#f4f1e8;color:#0b1022;border-radius:22px;padding:18px 18px 14px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.ngH{display:flex;justify-content:space-between;align-items:center}
+.ngT{font:400 30px/1.05 var(--serif)}.ngS{font-size:12.5px;color:#5d6577;margin-top:4px;text-transform:capitalize}
+.ngPb{position:relative;width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#e8342a 0 46%,#0b1022 46% 54%,#fff 54%)}.ngPb i{position:absolute;left:11px;top:11px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #0b1022}
+.ngL{margin-top:12px;border-top:1.5px dashed rgba(11,16,34,.25)}
+.ngR{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(11,16,34,.1)}
+.ngR b{display:block;font-size:14.5px}.ngR span{font-size:11.5px;color:#5d6577}.ngR em{font-style:normal;font-weight:800;font-size:16px;white-space:nowrap}
+.ngTot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}.ngTot span{font-weight:800;font-size:13px;color:#5d6577}.ngTot b{font:800 44px/1 Inter;letter-spacing:-2px}
+.ngMe{padding:14px 16px;border-radius:20px;background:rgba(18,26,51,.8);border:1px solid var(--line2)}
+.ngMeH{display:flex;justify-content:space-between;align-items:center;font:700 10.5px Inter;letter-spacing:1.5px;text-transform:uppercase;color:#9aa4c7}
+.ngMeH button{height:34px;padding:0 12px;border-radius:11px;border:1px solid var(--line2);background:none;color:#dfe4ff;font:700 12px Inter;text-transform:none;letter-spacing:0}
+.ngMg{font:800 22px Inter;margin:8px 0 2px}.ngMg small{font-size:13px;opacity:.8}
+.ngMe.hid .ngMg,.ngMe.hid .ngLeg{filter:blur(9px);user-select:none}
+#ngR{width:100%;height:44px;accent-color:#9db4ff}
+.ngLeg{display:flex;justify-content:space-between;font-size:11.5px;color:#9aa4c7}
+.ngBtns{display:flex;gap:10px;margin-top:auto}.ngBtns .addInv{flex:1;margin:0}.ngBtns .sec{width:auto;padding:0 18px}
+/* page de classeur */
+.binG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.binC{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:150px;padding:8px 6px;border-radius:14px;border:1px solid var(--line);background:var(--s1);text-align:center;cursor:pointer}
+.binC.ok{border-color:rgba(74,222,128,.45)}.binC.off{opacity:.45}.binC.ko{border-style:dashed}
+.binC img{width:56px;height:78px;border-radius:5px;object-fit:cover}
+.binC b{font-size:12px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.binC span{font-size:10.5px;color:var(--mut)}
+.binC .bn{position:absolute;left:7px;top:5px;font-size:9.5px}.binC .tick{position:absolute;right:7px;top:4px;font-size:14px;color:var(--ok)}
+.binC .q{font:800 26px Inter;color:var(--mut)}
+.binF{display:flex}.binF label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}.binF input{height:46px;border-radius:14px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:700 17px Inter;padding:0 14px;box-sizing:border-box;width:100%}
 </style>
 </head>
 <body>
@@ -898,6 +939,7 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 </div>
 <div id="bgfx" aria-hidden="true"><i class="neb"></i><i class="tw"></i></div>
 <div id="toast" hidden></div>
+<div id="nego" hidden></div>
 <div id="app">
 
   <!-- ============ RECHERCHE ============ -->
@@ -907,7 +949,7 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
     <div class="top">
       <button class="sq lang" id="langBtn" aria-label="Langue des cartes"></button>
       <div id="disp" role="button" aria-label="Numéro tapé"></div>
-      <button class="sq pro" id="scanBtn" aria-label="Scanner la carte (photo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="7" width="8" height="10" rx="1.2"/></svg></button><input type="file" id="scanIn" accept="image/*" capture="environment" hidden>
+      <button class="sq pro" id="scanBtn" aria-label="Scanner la carte (photo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="7" width="8" height="10" rx="1.2"/></svg></button><input type="file" id="scanIn" accept="image/*" capture="environment" hidden><input type="file" id="binIn" accept="image/*" capture="environment" hidden>
       <button class="sq" id="nameBtn" aria-label="Chercher par nom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
     <div class="keysHelp"><b style="color:var(--ink)">Raccourcis clavier</b><br>
@@ -1108,6 +1150,8 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
         <b>Apparence</b>
         <div class="chips" id="themeChips"><button data-theme-set="auto">Automatique</button><button data-theme-set="light">☀️ Clair</button><button data-theme-set="dark">🌙 Sombre</button></div>
         <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="seaOn"> Effets de saison <span class="sub" id="seaName"></span></label>
+        <div class="small">Neige en hiver, pétales au printemps, lucioles en été, feuilles en automne (thème sombre).</div>
       </div>
       <div class="box">
         <b>📴 Mode hors ligne</b>
@@ -1639,6 +1683,7 @@ function cardHTML(st){
     <details class="det"${DESK?' open':''}><summary>Détail des prix et des sources</summary>${CLIENT||LANG==='ja'?sparkHTML(v):''}${src}${notes}</details>
     <button class="addLot" data-lot="1">${CLIENT?'🧺 Ajouter au panier de rachat':'🧺 Ajouter au lot'}</button>
     <button class="addInv" data-inv="1">📦 Ajouter à mon stock</button>
+    ${CLIENT||!d?'':`<button class="gradeBtn pro" data-nego="1">🤝 Négocier avec le vendeur</button>`}
     <button class="gradeBtn pro" data-grade="1">💎 Prix des cartes gradées (ventes réussies)</button>
     <button class="gradeBtn pro" data-wish="1">🎯 Liste de recherche (alerte quand le prix baisse)</button>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.cmName||c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div>
@@ -1922,7 +1967,7 @@ function idle(){
   $('#res').innerHTML=cartBar()+`<div class="hello"><span class="eyb"><i></i>COMPTOIR · ${L().flag} CARTES ${L().adjs.toUpperCase()}</span>
     <div class="big serif">Une carte, un numéro,<br><span class="c1">ton</span> <span class="c2">prix.</span></div>
     <div class="gtip2">${jv?'Le numéro est en bas de la carte · anciennes cartes : « No. 026 »':'Le numéro est en bas à gauche de la carte, ex. '+esc(ex0)}</div>
-    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button><button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button></div>
+    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button><button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button><button class="catBtn pro" data-binder="1">📒 Page de classeur</button></div>
     ${DESK?'<div class="sub">Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.</div>':''}
     ${DESK?welcomeHTML():''}
     ${seenHTML()}
@@ -3498,6 +3543,7 @@ function openLot(){
     <label class="edl">Offre globale pour tout le lot<div class="eu"><input id="lotG" inputmode="decimal" placeholder="${String(Math.round(of)).replace('.',',')}"><span>€</span></div></label>
     <div class="small">Tape le prix négocié pour le lot entier : il est réparti sur chaque carte au prorata de sa cote (c'est le prix payé enregistré dans ton stock).</div>
     <label class="edl">Lieu (facultatif)<input id="lotLieu" placeholder="brocante, boutique, live…" autocomplete="off"></label>
+    <button class="sec" id="lotNego" style="width:100%;margin-bottom:8px">🤝 Négocier avec le vendeur (écran à lui montrer)</button>
     <button class="addInv" id="lotStock">✓ Lot acheté → ajouter à mon stock</button></div>`})()}
   <button class="${CLIENT?'addInv':'sec'}" id="lotBon" style="${CLIENT?'':'width:100%'}">${CLIENT?'✓ Offre acceptée → bon de rachat':'📝 Faire un bon de rachat (vendeur particulier)'}</button>
   <div class="btns" style="margin-top:8px"><a href="#" class="alt" id="lotClear" onclick="return false">Vider le panier</a></div>`
@@ -3512,6 +3558,7 @@ $('#gIn').addEventListener('click',e=>{
   const cl=e.target.closest('#lotClear');if(cl){if(!cl.classList.contains('arm')){cl.classList.add('arm');cl.textContent='Confirmer : vider';return}lot=[];saveLot();gClose();return}
   if(e.target.closest('#lotBon')){bonForm();return}
   if(e.target.closest('#lotStock')){lotToStock();return}
+  if(e.target.closest('#lotNego')){negoOpen();return}
 });
 $('#gIn').addEventListener('change',e=>{if(e.target.id==='lotG'){lotGlobal(parseEur(e.target.value));openLot();return}const i=e.target.closest('.lotOf');if(!i)return;const x=lot[+i.closest('[data-li]').dataset.li];x.offer=parseEur(i.value);saveLot();openLot()});
 
@@ -3853,6 +3900,127 @@ document.addEventListener('pointermove',e=>{if(gyroOn||e.pointerType!=='mouse')r
   const r=w.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   w.style.setProperty('--gx',((x-.5)*16).toFixed(1));w.style.setProperty('--gy',((.5-y)*12).toFixed(1));w.style.setProperty('--hx',(x*100).toFixed(0));w.classList.add('live')});
 document.addEventListener('pointerout',e=>{const w=e.target.closest&&e.target.closest('.phw');if(w&&!w.contains(e.relatedTarget)){w.classList.remove('live');w.style.removeProperty('--gx');w.style.removeProperty('--gy')}});
+
+/* ---------- Effets de saison : neige, pétales, lucioles, feuilles ---------- */
+function seasonOf(d=new Date()){const m=d.getMonth();return m===11||m<2?'neige':m<5?'petales':m<8?'lucioles':'feuilles'}
+const SEA_TXT={neige:'❄️ neige de Noël et d\'hiver',petales:'🌸 pétales de printemps',lucioles:'✨ lucioles d\'été',feuilles:'🍂 feuilles d\'automne'};
+function seasonFx(){
+  const host=document.getElementById('bgfx');if(!host)return;host.querySelector('.sea')?.remove();
+  const on=ls.get('season',true),k=seasonOf();
+  const sn=document.getElementById('seaName');if(sn)sn.textContent='· '+SEA_TXT[k];const cb=document.getElementById('seaOn');if(cb)cb.checked=on;
+  if(!on||RM.matches)return;
+  const box=document.createElement('div');box.className='sea '+k;
+  const N=k==='lucioles'?18:k==='neige'?34:20;let h='';
+  for(let i=0;i<N;i++){const x=Math.random()*100,dl=-Math.random()*20,du=(k==='neige'?9:k==='lucioles'?7:12)+Math.random()*9,sz=(k==='neige'?2+Math.random()*4:k==='lucioles'?2.5+Math.random()*2.5:8+Math.random()*8).toFixed(1),dr=(Math.random()*60-30).toFixed(0);
+    h+=`<i style="left:${x.toFixed(1)}%;--s:${sz}px;--d:${du.toFixed(1)}s;--dl:${dl.toFixed(1)}s;--dr:${dr}px;--o:${(.45+Math.random()*.5).toFixed(2)}"></i>`}
+  box.innerHTML=h;host.appendChild(box);
+}
+document.addEventListener('change',e=>{if(e.target.id==='seaOn'){ls.set('season',e.target.checked);seasonFx();toast(e.target.checked?'✓ Effets de saison activés':'Effets de saison désactivés')}});
+seasonFx();
+
+/* ---------- Négociation : écran à montrer au vendeur + réglette de marge (pour toi) ---------- */
+let NEGO=null;
+function negoOpen(single){
+  let items;
+  if(single){const st=single,v=st.vs[st.sel],d=decide(v,st);if(!d)return;
+    items=[{n:st.c.name,pr:printed(st.c.localId,st.c.set?.id).replace(/<[^>]+>/g,''),et:'NM',q:1,offer:bid(d.price),res:netOf('Vinted',Math.round(d.price*sellPct('NM'))/100)||0}];
+    NEGO={items,single:st};}
+  else{if(!lot.length)return;items=lot.map(x=>({n:x.fr||x.n,pr:x.pr,et:x.et||'NM',q:x.q,offer:x.offer||0,res:(x.price==null?0:netOf('Vinted',Math.round(x.price*sellPct(x.et))/100)||0)}));NEGO={items}}
+  const of=items.reduce((a,x)=>a+x.offer*x.q,0),rs=items.reduce((a,x)=>a+x.res*x.q,0);
+  NEGO.of=of;NEGO.rs=rs;NEGO.v=Math.round(of);NEGO.hide=true;
+  NEGO.min=Math.max(1,Math.floor(of*.5));NEGO.max=Math.max(NEGO.min+5,Math.ceil(Math.max(rs,of*1.2)));
+  negoDraw();$('#nego').hidden=false;
+}
+function negoDraw(){
+  const N=NEGO,m=N.rs-N.v,pc=N.v?Math.round(m/N.v*100):0,col=m>=N.v*.35?'#4ade80':m>=0?'#f2c45a':'#f87171';
+  $('#nego').innerHTML=`<div class="ngIn">
+  <div class="ngTop"><button class="ngX" data-ngx="1" aria-label="Fermer">✕</button><span>Écran à montrer au vendeur</span></div>
+  <div class="ngTk">
+    <div class="ngH"><div><div class="ngT">Offre de rachat</div><div class="ngS">${esc(brandName())} · ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div></div><span class="ngPb" aria-hidden="true"><i></i></span></div>
+    <div class="ngL">${N.items.map(x=>`<div class="ngR"><div><b>${esc(x.n)}${x.q>1?` × ${x.q}`:''}</b><span>${esc(x.pr||'')} · ${esc(x.et)}</span></div><em>${eur(N.of?x.offer*x.q*N.v/N.of:0)}</em></div>`).join('')}</div>
+    <div class="ngTot"><span>Total proposé</span><b data-ngv="1">${eur(N.v)}</b></div>
+  </div>
+  <div class="ngMe${N.hide?' hid':''}">
+    <div class="ngMeH"><span>Négocier · vu par toi seul</span><button data-nghide="1">${N.hide?'👁 Voir ma marge':'🙈 Cacher'}</button></div>
+    <div class="ngMg" style="color:${col}">marge ${m>=0?'+':''}${eur(m)} <small>(${pc} %)</small></div>
+    <input type="range" id="ngR" min="${N.min}" max="${N.max}" step="1" value="${N.v}" aria-label="Prix proposé">
+    <div class="ngLeg"><span>ton offre conseillée ${eur(N.of)}</span><span>revente ≈ ${eur(N.rs)}</span></div>
+  </div>
+  <div class="ngBtns"><button class="addInv" data-ngok="1">✓ Le vendeur accepte · ${eur(N.v)}</button><button class="sec" data-ngx="1">Refus</button></div></div>`;
+}
+function negoUpd(){const N=NEGO,m=N.rs-N.v,pc=N.v?Math.round(m/N.v*100):0,col=m>=N.v*.35?'#4ade80':m>=0?'#f2c45a':'#f87171';
+  $('#nego [data-ngv]').textContent=eur(N.v);
+  $('#nego').querySelectorAll('.ngR em').forEach((el,i)=>{const x=N.items[i];el.textContent=eur(N.of?x.offer*x.q*N.v/N.of:0)});
+  const g=$('#nego .ngMg');g.style.color=col;g.innerHTML=`marge ${m>=0?'+':''}${eur(m)} <small>(${pc} %)</small>`;
+  $('#nego [data-ngok]').textContent='✓ Le vendeur accepte · '+eur(N.v)}
+document.addEventListener('input',e=>{if(e.target.id==='ngR'&&NEGO){NEGO.v=+e.target.value;negoUpd()}});
+document.addEventListener('click',e=>{
+  if(!NEGO)return;
+  if(e.target.closest('[data-nghide]')){NEGO.hide=!NEGO.hide;$('#nego .ngMe').classList.toggle('hid',NEGO.hide);e.target.closest('[data-nghide]').textContent=NEGO.hide?'👁 Voir ma marge':'🙈 Cacher';return}
+  if(e.target.closest('[data-ngx]')){$('#nego').hidden=true;NEGO=null;return}
+  if(e.target.closest('[data-ngok]')){
+    const N=NEGO,k=N.of?N.v/N.of:1;
+    if(N.single){N.single.shop=N.v;toast('🤝 Accord à '+eur(N.v)+' : prix payé noté sur la fiche');const el=document.querySelector(`#res .card[data-id="${CSS.escape(N.single.c.id)}"] .shopIn`);if(el){el.value=String(N.v).replace('.',',');el.dispatchEvent(new Event('input',{bubbles:true}))}}
+    else{lot.forEach(x=>{if(x.offer!=null)x.offer=Math.round(x.offer*k*100)/100});saveLot();toast('🤝 Lot accepté à '+eur(N.v));if(!$('#gSheet').hidden)openLot()}
+    $('#nego').hidden=true;NEGO=null;
+  }
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nego]');if(!b)return;const card=b.closest('.card'),st=card&&CS.get(card.dataset.id);if(st)negoOpen(st)});
+
+/* ---------- Page de classeur : une photo des 9 cartes → reconnues et ajoutées au stock ---------- */
+document.addEventListener('click',e=>{if(e.target.closest('[data-binder]')){const i=$('#binIn');i.value='';i.click()}});
+document.addEventListener('change',e=>{if(e.target.id==='binIn')binderScan(e.target.files[0])});
+let BIN=null;
+async function binderScan(f){
+  if(!f)return;
+  const url=URL.createObjectURL(f);
+  BIN={url,cells:Array.from({length:9},(_,i)=>({i,st:'wait'})),cl:ls.get('binCl',''),pg:ls.get('binPg',1)};
+  binDraw('Première fois : chargement du lecteur (quelques secondes).');
+  try{
+    await loadDB();const bmp=await createImageBitmap(f),w=await tessWorker();
+    const W=bmp.width,H=bmp.height,cw=W/3,ch=H/3;
+    for(let k=0;k<9;k++){
+      const cell=BIN.cells[k];cell.st='run';binDraw(`Lecture de la case ${k+1} sur 9…`);
+      const cb=await createImageBitmap(bmp,Math.round((k%3)*cw+cw*.04),Math.round(Math.floor(k/3)*ch+ch*.03),Math.round(cw*.92),Math.round(ch*.94));
+      const all=new Map();let hit=null;
+      for(const z of [[.84,.95],[.8,.92],[.87,.99],[.76,.88],[.82,1,0,1,true],[.9,.98],[.86,.94,0,.6],[.88,.97,0,.55,true],[.72,.84],[.78,.9,0,.6,true],[.92,1,0,.6]]){
+        const r=await w.recognize(scanCanvas(cb,...z));
+        for(const x of numCands(r.data.text||''))all.set(x,(all.get(x)||0)+1);
+        const ok=[...all.keys()].sort((a,b)=>all.get(b)-all.get(a)).filter(x=>{const q=parse(x);return q&&find(q).length});
+        if(ok.length){hit=ok[0];break}
+      }
+      if(hit){const o=[...find(parse(hit))].sort(newest)[0];cell.q=hit;cell.o=o;cell.st='ok';cell.sel=true}else cell.st='ko';
+    }
+    binDraw();
+  }catch(err){gSheet(`<h2>📒 Scan indisponible</h2><div class="small">Le lecteur n'a pas pu se charger (il faut du réseau la première fois).</div><button class="close" data-gclose="1">Fermer</button>`)}
+}
+function binDraw(msg){
+  const B=BIN,n=B.cells.filter(c=>c.st==='ok'&&c.sel).length,done=B.cells.every(c=>c.st==='ok'||c.st==='ko');
+  gSheet(`<h2>📒 Page de classeur</h2><div class="small">${msg||(done?`${B.cells.filter(c=>c.st==='ok').length} carte(s) reconnue(s) sur 9. Décoche une case si besoin, tape le numéro d'une case non lue.`:'')}</div>
+  <div class="binG">${B.cells.map(c=>`<div class="binC ${c.st}${c.st==='ok'&&!c.sel?' off':''}" data-bc="${c.i}">
+    <span class="bn">case ${c.i+1}</span>
+    ${c.st==='ok'?`${imgTag(imgObj(c.o))}<b>${esc(c.o.n)}</b><span>${esc(c.q)}</span><span class="tick">${c.sel?'✓':'○'}</span>`:c.st==='ko'?`<span class="q">?</span><button class="lnk2" data-bq="${c.i}">Taper le n°</button>`:c.st==='run'?'<span class="spin sm"></span>':'<span class="q">…</span>'}
+  </div>`).join('')}</div>
+  ${done?`<div class="srow binF" style="gap:8px;margin-top:12px"><label class="edl" style="flex:1">Classeur<input id="binCl" value="${esc(B.cl)}" placeholder="ex. A" autocomplete="off"></label><label class="edl" style="width:110px">Page<input id="binPg" inputmode="numeric" value="${B.pg}"></label></div>
+  <button class="addInv" data-binadd="1"${n?'':' disabled'}>📦 Ajouter ${n} carte${n>1?'s':''} au stock</button>`:''}
+  <button class="close" data-gclose="1">Fermer</button>`);
+}
+$('#gIn').addEventListener('click',async e=>{
+  if(!BIN)return;
+  const c=e.target.closest('[data-bc]');const bq=e.target.closest('[data-bq]');
+  if(bq){const i=+bq.dataset.bq,v=prompt('Numéro de la carte (case '+(i+1)+')','');if(v){const q=parse(v.trim()),r=q?find(q):[];if(r.length){const x=BIN.cells[i];x.o=[...r].sort(newest)[0];x.q=v.trim();x.st='ok';x.sel=true}else toast('Numéro introuvable')}binDraw();return}
+  if(c&&!e.target.closest('button')){const x=BIN.cells[+c.dataset.bc];if(x.st==='ok'){x.sel=!x.sel;BIN.cl=$('#binCl')?.value||BIN.cl;BIN.pg=+($('#binPg')?.value||BIN.pg);binDraw()}return}
+  const add=e.target.closest('[data-binadd]');if(!add)return;
+  const cl=($('#binCl')?.value||'').trim(),pg=+($('#binPg')?.value||0)||null;ls.set('binCl',cl);if(pg)ls.set('binPg',pg+1);
+  add.disabled=true;add.textContent='Ajout en cours…';let n=0;
+  for(const x of BIN.cells.filter(c=>c.st==='ok'&&c.sel)){
+    const v=await fetchCard(x.o.id).catch(()=>null);
+    let it;if(v){const st=makeState(v.d);it=invFromState(st)}else it={id:x.o.id,lang:LANG,n:x.o.n,fr:'',sid:x.o.sid,sn:setOf(x.o.sid).n||'',no:x.o.no,pr:printed(x.o.no,x.o.sid).replace(/<[^>]+>/g,''),lab:'',img:imgObj(x.o).image,price:null,pt:Date.now(),paid:null,q:1};
+    if(cl){it.cl=cl;if(pg){it.pg=pg;it.cs=x.i+1}}
+    invAdd(it);n++;
+  }
+  toast(`📦 ${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} au stock${cl?` · ${cl}${pg?' p.'+pg:''}`:''}`);gClose();BIN=null;
+});
 }
 </script>
 </body>
