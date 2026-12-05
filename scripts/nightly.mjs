@@ -13,7 +13,7 @@ import { stockWatch } from "./lib/stockwatch.mjs";
 import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
 import { buildFrSupplement } from "./lib/frsup.mjs";
 import { pidCrawl, loadGuide, buildOffline, moversFor, loadCatalog } from "./lib/offline.mjs";
-import { fillByName, enFromJp } from "./lib/cmfill.mjs";
+import { fillByName, fillByRank, enFromJp } from "./lib/cmfill.mjs";
 import { isAlert, ALERT } from "./lib/watch.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
@@ -120,10 +120,13 @@ if (!ONLY || ONLY === "offline") {
       const fr = await store.get("w-index");
       if (fr) {
         const linked = new Map(Object.entries(frOff).map(([id, a]) => [id, a[0]]));
-        const r = fillByName({ cards: fr.cards, linked, enName: (c) => enById.get(c[0]) || "", catalog });
-        const pids = {}; for (const [id, x] of r.found) pids[id] = [x.pid, 0, 0, 1];
+        const enN = (c) => enById.get(c[0]) || "";
+        const r = fillByName({ cards: fr.cards, linked, enName: enN, catalog });
+        const pids = {}; for (const [id, x] of r.found) { pids[id] = [x.pid, 0, 0, 1]; linked.set(id, x.pid); }
+        const r2 = fillByRank({ cards: fr.cards, linked, catalog, enName: enN });
+        for (const [id, x] of r2.found) pids[id] = [x.pid, 0, 0, 2];
         await store.set("w-offline-frx", buildOffline(pids, guide));
-        log("vérif carte par carte fr", JSON.stringify(r.stats));
+        log("vérif carte par carte fr", JSON.stringify(r.stats), "par numéro", JSON.stringify(r2.stats));
       }
     }
     for (const l of ["ja", "en"]) {
@@ -140,9 +143,12 @@ if (!ONLY || ONLY === "offline") {
       }
       { // vérification carte par carte des cartes restées sans prix
         const linked = new Map(); for (const [id, a] of Object.entries(pids)) if (a?.[0]) linked.set(id, a[0]);
-        const r = fillByName({ cards: ix.cards, linked, enName: (c) => (l === "ja" ? enFromJp(c[2]) : c[2]), catalog, skipExp: l === "ja" ? westExp : null });
-        for (const [id, x] of r.found) pids[id] = [x.pid, 0, 0, 1];
-        log("vérif carte par carte", l, JSON.stringify(r.stats));
+        const enN = (c) => (l === "ja" ? enFromJp(c[2]) : c[2]);
+        const r = fillByName({ cards: ix.cards, linked, enName: enN, catalog, skipExp: l === "ja" ? westExp : null });
+        for (const [id, x] of r.found) { pids[id] = [x.pid, 0, 0, 1]; linked.set(id, x.pid); }
+        const r2 = fillByRank({ cards: ix.cards, linked, catalog, enName: enN });
+        for (const [id, x] of r2.found) pids[id] = [x.pid, 0, 0, 2];
+        log("vérif carte par carte", l, JSON.stringify(r.stats), "par numéro", JSON.stringify(r2.stats));
       }
       const off = buildOffline(pids, guide);
       await store.set("w-offline-" + l, off);

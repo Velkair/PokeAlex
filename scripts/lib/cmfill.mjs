@@ -13,6 +13,9 @@ let JPEN = null, JPK = [];
 export function enFromJp(jp) {
   if (!JPEN) { try { JPEN = JSON.parse(fs.readFileSync(new URL("../../app/jpnames-en.json", import.meta.url), "utf8")); } catch { JPEN = {}; } JPK = Object.keys(JPEN).sort((a, b) => b.length - a.length); }
   let s = String(jp).normalize("NFKC"), pre = "";
+  const EN = { "草": "Grass", "炎": "Fire", "水": "Water", "雷": "Lightning", "超": "Psychic", "闘": "Fighting", "悪": "Darkness", "鋼": "Metal", "フェアリー": "Fairy", "ドラゴン": "Dragon", "無色": "Colorless" };
+  const en = s.match(/^(?:基本)?(草|炎|水|雷|超|闘|悪|鋼|フェアリー)エネルギー$/); if (en) return EN[en[1]] + " Energy";
+  if (/^闇のエネルギー$/.test(s)) return "Darkness Energy"; if (/^鋼のエネルギー$/.test(s)) return "Metal Energy";
   for (const [a, b] of [["メガ", "M "], ["かがやく", "Radiant "], ["ヒスイ", "Hisuian "], ["アローラ", "Alolan "], ["ガラル", "Galarian "], ["パルデア", "Paldean "], ["ダーク", "Dark "], ["ロケット団の", "Team Rocket's "]])
     if (s.startsWith(a) && JPK.some((k) => s.slice(a.length).startsWith(k))) { pre += b; s = s.slice(a.length); }
   for (const k of JPK) if (s.startsWith(k)) return (pre + JPEN[k] + " " + s.slice(k.length).replace(/&/g, " & ").trim()).trim();
@@ -77,4 +80,63 @@ export function fillByName({ cards, linked, enName, catalog, skipExp }) {
     }
   }
   return { found: out, stats: { checked: [...bySet.values()].reduce((a, l) => a + l.length, 0), found: out.size, noSet, noName, amb, guessedSets: guessed } };
+}
+
+// Deuxième passage « par le numéro » : dans une extension Cardmarket, les fiches sont créées dans l'ordre de la série.
+// On vérifie sur les cartes déjà reliées que la position de la fiche suit bien le numéro (même décalage pour
+// au moins 80 % d'entre elles) ; si oui, on relie les cartes restantes à la fiche de la même position.
+let SPECIES = null;
+const isPokemonName = (pn) => {
+  if (!SPECIES) { SPECIES = new Set(); try { for (const v of Object.values(JSON.parse(fs.readFileSync(new URL("../../app/jpnames-en.json", import.meta.url), "utf8")))) SPECIES.add(normEn(v)); } catch {} }
+  const w = pn.replace(/^(dark|light|shining|radiant|alolan|galarian|hisuian|paldean|m|mega|team rocket's|[a-z]+'s) /, "");
+  for (let n = 3; n >= 1; n--) if (SPECIES.has(w.split(" ").slice(0, n).join(" "))) return true;
+  return false;
+};
+export function fillByRank({ cards, linked, catalog, enName }) {
+  const prod = new Map(catalog.map((p) => [p.idProduct, p]));
+  const byExp = new Map();
+  for (const p of catalog) { if (!byExp.has(p.idExpansion)) byExp.set(p.idExpansion, []); byExp.get(p.idExpansion).push(p); }
+  for (const l of byExp.values()) l.sort((a, b) => a.idProduct - b.idProduct);
+  const used = new Set(linked.values());
+  const sets = new Map();
+  for (const c of cards) { const s = sidOf(c); if (!sets.has(s)) sets.set(s, []); sets.get(s).push(c); }
+  const out = new Map(); let checked = 0, unsafe = 0;
+  for (const [, list] of sets) {
+    const miss = list.filter((c) => !linked.get(c[0]));
+    if (!miss.length) continue;
+    checked += miss.length;
+    list.sort((a, b) => String(a[1]).localeCompare(String(b[1]), "en", { numeric: true }));
+    // extension principale de la série
+    const votes = new Map();
+    for (const c of list) { const e = prod.get(linked.get(c[0]))?.idExpansion; if (e) votes.set(e, (votes.get(e) || 0) + 1); }
+    const top = [...votes].sort((a, b) => b[1] - a[1])[0];
+    if (!top || top[1] < 3) { unsafe += miss.length; continue; }
+    const P = byExp.get(top[0]), rankP = new Map(P.map((p, i) => [p.idProduct, i]));
+    const offs = new Map();
+    list.forEach((c, i) => { const r = rankP.get(linked.get(c[0])); if (r != null) offs.set(r - i, (offs.get(r - i) || 0) + 1); });
+    const best = [...offs].sort((a, b) => b[1] - a[1])[0];
+    if (!best || best[1] < Math.max(3, top[1] * 0.8)) { unsafe += miss.length; continue; }
+    const d = best[0];
+    const offAt = list.map((c) => { const r = rankP.get(linked.get(c[0])); return r == null ? null : r; });
+    list.forEach((c, i) => {
+      if (linked.get(c[0])) return;
+      const p = P[i + d];
+      if (!p || used.has(p.idProduct)) return;
+      // garde-fou 1 : les cartes reliées juste avant et juste après doivent avoir le même décalage
+      let j = i - 1; while (j >= 0 && offAt[j] == null) j--;
+      let k = i + 1; while (k < list.length && offAt[k] == null) k++;
+      // (les deux côtés doivent être reliés, avec au plus 6 cartes d'écart, sauf en fin de série)
+      const endOk = k >= list.length && j >= 0 && i - j <= 8;
+      if (!endOk && (j < 0 || k >= list.length || k - j > 15)) { unsafe++; return; }
+      if ((j >= 0 && offAt[j] - j !== d) || (k < list.length && offAt[k] - k !== d)) { unsafe++; return; }
+      // garde-fou 2 : le nom doit coller (Pokémon → même Pokémon ; Dresseur / Énergie → pas une fiche de Pokémon)
+      if (/_{3,}/.test(p.name)) { unsafe++; return; }
+      const pn = normEn(p.name), en = normEn(enName ? enName(c) : "");
+      if (en) { const a = en.split(" ")[0], b = pn.split(" ")[0]; if (!(pn === en || pn.startsWith(en + " ") || en.startsWith(pn + " ") || a === b)) { unsafe++; return; } }
+      else if (isPokemonName(pn)) { unsafe++; return; }
+      used.add(p.idProduct);
+      out.set(c[0], { pid: p.idProduct, cm: p.name.split(" [")[0] });
+    });
+  }
+  return { found: out, stats: { checked, found: out.size, unsafe } };
 }

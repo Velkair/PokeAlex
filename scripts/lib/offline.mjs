@@ -45,7 +45,7 @@ export function buildOffline(pids, guide) { // pids : id → [pid, variantes, (1
     const g = pid && guide.get(pid);
     if (!g) continue;
     p[id] = [pid, r2(g.trend), r2(g.avg7), r2(g.avg30), r2(g.low), r2(g.avg1), r2(g["trend-holo"]), r2(g["avg7-holo"]), r2(g["avg30-holo"]), r2(g["low-holo"]), v || 0];
-    if (m) p[id].push(1);
+    if (m) p[id].push(m);
   }
   return { updated: Date.now(), p };
 }
