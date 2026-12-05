@@ -1781,7 +1781,7 @@ const DMG=i=>!i.gr&&sellPct(i.et)<100;
 // Carte gradée : sa valeur est la cote gradée que tu as saisie (pas la grille d'état)
 const VP=i=>i.gr?(i.gr.v??null):i.price==null?null:Math.round(i.price*sellPct(i.et)/100*100)/100;
 const grTxt=i=>i.gr?`💎 ${i.gr.co} ${i.gr.n}`:'';
-const mvTag=i=>{const m=moves.find(x=>x.k===i.k);return m?` <span class="ic ${m.to>m.from?'s-up':'warn'}">${m.to>m.from?'📈':'📉'} ${pct(m.from,m.to)}</span>`:''};
+const mvTag=i=>{const m=moveOf(i);return m?` <span class="ic ${m.to>m.from?'s-up':'warn'}">${m.to>m.from?'📈':'📉'} ${pct(m.from,m.to)}</span>`:''};
 const pxTxt=i=>{const s=i.gr?null:saleP(i);return pxTxt0(i)+(s!=null?` · <span class="vpT">vente <b>${eur(s)}</b>${i.vp==null?' <i>auto</i>':''}</span>`:'')};
 const pxTxt0=i=>i.gr?(i.gr.v!=null?`<b style="color:var(--ink)">${eur(i.gr.v)}</b> <span class="ic gr">${esc(grTxt(i))}</span>`:`<span class="ic gr">${esc(grTxt(i))}</span> cote à saisir`):i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">${sellPct(i.et)} % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
@@ -2007,18 +2007,18 @@ $('#invSheet').addEventListener('click',e=>{if(e.target.id==='invSheet'){$('#inv
 /* ---------- Prix du stock : mise à jour automatique + cartes dont le prix a bougé ---------- */
 // « ref » = prix au moment où tu as vu / réglé la carte ; une alerte apparaît dès que le prix
 // du marché s'en éloigne d'au moins 15 % (et 0,30 €). Elle reste jusqu'à ce que tu l'aies traitée.
-let moves=ls.get('moves',[]);
+// La liste des cartes qui ont bougé se déduit du stock lui-même (prix actuel ≠ prix de référence) :
+// elle est donc identique sur l'iPhone et le Mac, et une carte traitée (« Vu » / nouveau prix) ne revient plus.
+try{localStorage.removeItem('moves')}catch(e){}
 const MV_PCT=0.15,MV_EUR=0.3;
+const moveOf=i=>{if(!i||i.st==='vendu'||i.gr||i.ref==null||i.price==null)return null;const d=Math.abs(i.price-i.ref);return i.ref>0&&d>=MV_EUR&&d/i.ref>=MV_PCT?{k:i.k,from:i.ref,to:i.price}:null};
 const pct=(a,b)=>(b>a?'+':'')+Math.round((b/a-1)*100)+' %';
 function notePrice(i,v,t){
   v=Math.round(v*100)/100;
-  const ref=i.ref??i.price??v;i.ref=ref;
-  const big=ref>0&&Math.abs(v-ref)>=MV_EUR&&Math.abs(v-ref)/ref>=MV_PCT;
-  moves=moves.filter(m=>m.k!==i.k);
-  if(big)moves.unshift({k:i.k,from:ref,to:v,t:Date.now()});
+  if(i.ref==null)i.ref=i.price??v;
   i.price=v;i.pt=t||Date.now();
 }
-const liveMoves=()=>moves.filter(m=>{const i=inv.find(x=>x.k===m.k);return i&&i.st!=='vendu'});
+const liveMoves=()=>STK().map(moveOf).filter(Boolean);
 let refBusy=false;
 async function refreshPrices(btn){
   const S=STK();if(refBusy||!S.length)return;refBusy=true;let done=0;
@@ -2031,7 +2031,7 @@ async function refreshPrices(btn){
     const pr=/reverse/i.test(i.lab||'')?(med(p,'-holo')||med(p,'')):med(p,'');
     if(pr&&!i.gr)notePrice(i,pr);else if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now()}
     if(btn)btn.textContent=`↻ ${++done}/${S.length}`}}));
-  ls.set('iRefT',Date.now());ls.set('moves',moves);saveInv();
+  ls.set('iRefT',Date.now());saveInv();
   refBusy=false;if(btn){btn.disabled=false;btn.textContent='↻ Prix'}
   if(tab==='inv')invList();
   const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`);else if(btn)toast('✓ Prix du stock à jour');
@@ -2056,7 +2056,7 @@ function openMoves(){
   <button class="close" id="mvClose">Fermer</button>`;
   $('#invSheet').hidden=false;
 }
-function ackMove(k,setVp){const i=inv.find(x=>x.k===k);moves=moves.filter(m=>m.k!==k);ls.set('moves',moves);if(!i)return;i.ref=i.price;if(setVp!=null){i.vp=setVp}i.u=Date.now()}
+function ackMove(k,setVp){const i=inv.find(x=>x.k===k);if(!i)return;i.ref=i.price;i.rt=Date.now();if(setVp!=null){i.vp=setVp}i.u=Date.now()}
 document.addEventListener('click',e=>{
   if(e.target.closest('#mvOpen')){openMoves();return}
   if($('#invSheet').hidden||edK)return;
@@ -2072,7 +2072,7 @@ async function pullServerPrices(){
   if(Date.now()-ls.get('prT',0)<3*36e5)return;
   try{const r=await ghApi('prices.json');if(!r.ok)return;const j=JSON.parse(b64d((await r.json()).content));ls.set('prT',Date.now());ls.set('prU',j.updated||0);ls.set('wishP',j.w||{});
     let ch=0;for(const i of STK()){const x=j.p?.[i.k];if(x&&x.t>(i.pt||0)){notePrice(i,x.p,x.t);ch++}}
-    if(ch){ls.set('inv',inv);ls.set('moves',moves);if(tab==='inv')invList();const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`)}
+    if(ch){saveInv();if(tab==='inv')invList();const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`)}
   }catch(e){}
 }
 // Export Excel (CSV, séparateur ; pour Excel français)
@@ -2117,7 +2117,13 @@ function ghApi(path,opt={}){
 function mergeInv(remote){
   const del={...(remote.del||{})};for(const[k,t]of Object.entries(invDel))if(!del[k]||del[k]<t)del[k]=t;
   const m=new Map();
-  for(const it of [...(remote.inv||[]),...inv]){const u=it.u||it.t||0,o=m.get(it.k);if(!o||(o.u||o.t||0)<u)m.set(it.k,it)}
+  for(const it of [...(remote.inv||[]),...inv]){const u=it.u||it.t||0,o=m.get(it.k);
+    if(!o){m.set(it.k,it);continue}
+    const nw=(o.u||o.t||0)<u?it:o,l=nw===it?o:it,w={...nw};
+    // le prix du marché suit la mise à jour la plus récente, même si l'autre appareil a modifié la carte
+    if((l.pt||0)>(w.pt||0)){w.price=l.price;w.pt=l.pt;if(l.pid)w.pid=l.pid}
+    if((l.rt||0)>(w.rt||0)||(w.ref==null&&l.ref!=null)){w.ref=l.ref;w.rt=l.rt}
+    m.set(it.k,w)}
   const out=[...m.values()].filter(it=>!(del[it.k]&&del[it.k]>=(it.u||it.t||0)));
   for(const k of Object.keys(del))if(Date.now()-del[k]>90*864e5)delete del[k]; // on oublie les suppressions de plus de 3 mois
   out.sort((a,b)=>b.t-a.t);
