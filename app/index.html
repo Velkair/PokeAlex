@@ -246,7 +246,8 @@ details.det[open] summary::after{content:' ▴'}
 .btn2{margin-top:8px;height:38px;padding:0 14px;border-radius:13px;border:1px solid var(--line2);background:var(--s1);color:var(--mut);font-size:13px}
 .btn2.arm{border-color:var(--bad);color:var(--bad)}
 .box{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:14px;margin-top:12px;font-size:14px}
-.box b{display:block;margin-bottom:5px;font-size:15px}
+.box b{display:block;margin-bottom:5px;font-size:15px}.box .small b,.box .chk b,.box p b,.box li b{display:inline;font-size:inherit;margin:0}
+#saleBox .eu{max-width:160px}#saleBox .eu input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:800 16px var(--num);text-align:right;padding:0 30px 0 10px;box-sizing:border-box}#saleBox .eu span{top:13px}
 .box button.primary{margin-top:10px;height:46px;padding:0 18px;border-radius:15px;border:0;background:var(--grad);color:#1a1300;font-weight:800;font-size:15px;margin-right:6px}
 button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);color:var(--ink);font-weight:700;font-size:14px}
 #vInv .srow button.sec{flex:1}
@@ -301,6 +302,8 @@ html:not([data-client]):not([data-lotmode]) .basketBtn,html:not([data-client]):n
 #brandBox .edl{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);font-weight:700}
 #brandBox input:not([type=file]){height:44px;border-radius:13px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font-size:16px;padding:0 11px;width:100%}
 .gridT td:first-child{white-space:nowrap}
+.stepN{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#111;font:800 12px var(--num);margin-right:8px;vertical-align:1px}
+.prixSum{border:1px solid var(--line2)}.sumT td{padding:7px 4px;border-top:1px solid var(--line)}.sumT td:first-child{white-space:normal}.sumT .pct{font:800 17px var(--num);color:var(--ink)}.sumT td.sub{text-align:right}
 .gridT{width:100%;border-collapse:collapse;margin-top:8px}.gridT th{text-align:left;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;padding:4px}.gridT td{padding:4px}
 .gridT input{width:100%;height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:800 16px var(--num);text-align:right;padding:0 28px 0 8px}
 .gridT .eu span{right:10px;top:11px}
@@ -812,13 +815,29 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
       <button class="setBack" id="setBack">‹ Réglages</button>
       <div class="sset" data-s="prix" hidden>
         <h2>Prix de rachat</h2>
-        <div class="box"><b>Ton prix max (carte NM)</b>
-      <label class="f" for="sPct">Rachat NM (ton max, cartes de 10 € et plus) : <span id="sPv" class="pct"></span> de la cote</label>
+        <div class="box prixSum"><b>En résumé : ce que tu proposes</b>
+          <div id="prixSum"></div>
+        </div>
+        <div class="box"><b><span class="stepN">1</span>Rachat d'une carte NM</b>
+      <div class="small">Le % de la cote Cardmarket que tu proposes au maximum pour une carte en parfait état (NM) qui vaut <strong>10 € ou plus</strong>.</div>
+      <label class="f" for="sPct">Rachat NM : <span id="sPv" class="pct"></span> de la cote</label>
       <div class="pctRow"><button class="pm" data-pm="-1" aria-label="Moins 1 %">−</button><input type="range" id="sPct" min="20" max="100" step="1"><button class="pm" data-pm="1" aria-label="Plus 1 %">+</button></div>
       <div class="chips" id="pctChips"></div>
+        </div>
+        <div class="box"><b><span class="stepN">2</span>Petites cartes (cote faible)</b>
+          <div class="small">Sur les cartes qui valent peu, ta marge en euros est faible : tu proposes un % plus bas. Ce % remplace celui du NM, et les autres états baissent dans la même proportion.</div>
+          <div id="tierBox"></div>
+        </div>
+        <div class="box"><b><span class="stepN">3</span>Selon l'état de la carte</b>
+          <div id="gridBox"></div>
+        </div>
+        <div class="box"><b><span class="stepN">4</span>Cartes gradées (PSA, CGC…)</b>
+          <div id="gradBox"></div>
+        </div>
+        <div class="box"><b>Options avancées</b>
       <label class="f" for="sRnd">Arrondir ton max à l'inférieur</label>
-      <select id="sRnd"><option value="0.01">0,01 €</option><option value="0.1">0,10 €</option><option value="0.5">0,50 €</option><option value="1">1 €</option></select>
-      <label class="f" for="sRef">Prix Cardmarket utilisé</label>
+      <select id="sRnd"><option value="0.01">0,01 € (pas d'arrondi)</option><option value="0.1">0,10 €</option><option value="0.5">0,50 €</option><option value="1">1 €</option></select>
+      <label class="f" for="sRef">Prix Cardmarket utilisé comme cote</label>
       <select id="sRef">
         <option value="med">Prix fiable : médiane tendance / 7 j / 30 j (conseillé)</option>
         <option value="trend">Prix tendance</option>
@@ -826,11 +845,8 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
         <option value="avg7">Moyenne 7 jours</option>
         <option value="low">Offre la moins chère</option>
       </select>
+      <button class="sec" id="gridReset" style="margin-top:12px">Revenir aux réglages conseillés</button>
         </div>
-      <div class="box">
-        <b>Grille selon l'état de la carte</b>
-        <div id="gridBox"></div>
-      </div>
       <div class="box">
         <b>Comment le prix est vérifié</b>
         Pour chaque carte, l'app croise <b style="display:inline">Cardmarket</b> et <b style="display:inline">TCGplayer</b> (marché US) :
@@ -1020,7 +1036,8 @@ const etOk=et=>ETS.includes(et)?et:'NM';
 const gk=etOk; // compatibilité
 const buyBase=et=>{et=etOk(et);return et==='NM'?cfg.pct:grid.buy[et]};
 // Palier selon la valeur : les petites cartes sont rachetées moins cher (frais d'envoi, commission, temps)
-const tierPct=v=>{if(v==null)return null;for(const t of grid.tiers||[])if(v<t.max)return t.pct;return null};
+const tierOf=v=>{if(v==null)return null;for(const t of (grid.tiers||[]).slice().sort((a,b)=>a.max-b.max))if(v<t.max)return t;return null};
+const tierPct=v=>tierOf(v)?.pct??null,tierMax=v=>tierOf(v)?.max??null;
 const buyPctV=(et,v)=>{const b=buyBase(et),t=tierPct(v);return t==null?b:Math.round(t*b/buyBase('NM'))};
 const buyPct=et=>buyBase(et);
 const sellPct=et=>grid.sell[etOk(et)]??100;
@@ -1355,7 +1372,7 @@ function cardHTML(st){
       <div class="nums"><div><div class="k">TON MAX NM · ${buyPctV('NM',d.price)} %${LANG!=='fr'?` · <span class="lg">${L().flag} ${L().code}</span>`:''}</div>
       <div class="bid">${eur(bid(d.price))}</div></div>
       <div class="r"><div class="k">PRIX MARCHÉ</div><span class="px">${eur(d.price)}</span></div></div>
-      <div class="etRow">${['EX','GD','LP','PL','PO'].map(e=>{const x=bidAt(d.price,buyPctV(e,d.price));return `<span><b>${e}</b> ${x>0?eur(x):'—'}</span>`}).join('')}${tierPct(d.price)!=null?`<span class="tierN">petite carte : palier ${tierPct(d.price)} %</span>`:''}</div>
+      <div class="etRow">${['EX','GD','LP','PL','PO'].map(e=>{const x=bidAt(d.price,buyPctV(e,d.price));return `<span><b>${e}</b> ${x>0?eur(x):'—'}</span>`}).join('')}${tierPct(d.price)!=null?`<span class="tierN">petite carte (cote sous ${eur(tierMax(d.price))}) : ${tierPct(d.price)} % au lieu de ${buyBase('NM')} %</span>`:''}</div>
       <span class="pill p-${d.conf}"><i></i>${CONF[d.conf]}</span>
       <div class="why">${esc(d.why)}</div>
       <div class="shop"><label for="sh-${esc(c.id)}">Prix demandé</label><input id="sh-${esc(c.id)}" class="shopIn" data-id="${esc(c.id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="ex. 4,50" value="${st.shop!=null?String(st.shop).replace('.',','):''}"><span class="eu">€</span></div>
@@ -2183,7 +2200,7 @@ function mvUI(){
   const u=ls.get('prU',0);
   el.innerHTML=`<div class="small">Dans l'app : les prix de ton stock se mettent à jour tout seuls à l'ouverture (une fois par jour). Les cartes qui ont monté ou baissé d'au moins 15 % s'affichent en haut de <b>Mon stock</b> pour régler ton prix de vente.</div>
   <div class="small" style="margin-top:8px"><b>Notification chaque matin</b> (même app fermée) :</div>
-  ${!sync.on?'<div class="small koc">Active d\'abord la synchronisation ci-dessus.</div>':`
+  ${!sync.on?'<div class="small koc">Active d\'abord la synchronisation (Réglages › Synchronisation &amp; sauvegarde). <button class="sec" data-sec="sync" style="margin-top:8px">Aller à la synchronisation</button></div>':`
   <ol class="steps">
    <li>${sync.ntfy?`Ton sujet privé : <code>${esc(sync.ntfy)}</code> <button class="sec" id="mvCopyT" style="height:34px;margin:4px 0 0">Copier</button>`:`<button class="sec" id="mvTopic" style="margin:4px 0 0">Créer mon sujet de notification privé</button>`}</li>
    <li>Dans l'app <b>ntfy</b> sur l'iPhone : <b>+</b> → colle ce sujet → <b>Subscribe</b>. ${sync.ntfy?'<button class="sec" id="mvTest" style="height:34px;margin:4px 0 0">Envoyer un test</button>':''}</li>
@@ -2202,7 +2219,7 @@ const SETS=[['prix','💶','Prix de rachat'],['vente','🏷️','Ventes'],['ent'
 let setSec=null;
 function setSub(k){
   switch(k){
-    case 'prix':return `Max NM ${cfg.pct} % · grille ${ETS.map(e=>buyBase(e)).join('/')} %`;
+    case 'prix':return `NM ${cfg.pct} % · petites ${(grid.tiers||[]).slice().sort((a,b)=>b.max-a.max).map(t=>t.pct).join('/')} % · gradées ${grRate} %`;
     case 'vente':return useEbay?'Vinted + eBay':'Vinted uniquement · 0 % de frais';
     case 'ent':return (brand.name||'Nom à renseigner')+(cli.pin?' · code vue client ✓':' · code vue client à choisir');
     case 'sync':return sync.on?(syncMsg?'⚠ '+syncMsg:'Activée'+(sync.last?' · '+agoShort(sync.last):'')):'Désactivée';
@@ -3408,17 +3425,22 @@ function feeUI(){
 /* ---------- Grille de prix selon l'état (réglages) ---------- */
 function gridUI(){
   const el=$('#gridBox');if(!el)return;
-  const T=grid.tiers||[];
-  el.innerHTML=`<div class="small">En % de la cote Cardmarket (prix NM). Le rachat NM est « ton max » de la recherche.</div>
+  const T=(grid.tiers||[]).slice().sort((x,y)=>x.max-y.max),top=T.length?T[T.length-1].max:0,nm=buyBase('NM');
+  const ex=v=>{const x=bidAt(v,buyPctV('NM',v));return x>0?eur(x):'—'};
+  // Résumé : une ligne par tranche de cote, du plus cher au moins cher
+  const rows=[[`Cote de ${eur(top)} et plus`,nm,Math.max(20,top*2)]];
+  for(let i=T.length-1;i>=0;i--){const lo=i?T[i-1].max:0;rows.push([lo?`De ${eur(lo)} à ${eur(T[i].max)}`:`Moins de ${eur(T[i].max)}`,T[i].pct,lo?+((lo+T[i].max)/2).toFixed(2):+(T[i].max/2).toFixed(2)])}
+  const sum=$('#prixSum');
+  if(sum)sum.innerHTML=`<table class="gridT sumT"><tr><th>Carte NM</th><th>Tu proposes</th><th>Exemple</th></tr>${rows.map(([t,p,v])=>`<tr><td>${t}</td><td><b class="pct">${p} %</b></td><td class="sub">cote ${eur(v)} → <strong style="color:var(--ink)">${ex(v)}</strong></td></tr>`).join('')}</table>
+  <div class="small">Pour un autre état, le % baisse selon le tableau 3 (ex. EX = ${buyBase('EX')} % au lieu de ${nm} %). Le chiffre « TON MAX » affiché sur chaque carte applique déjà tout ça.</div>`;
+  const tb=$('#tierBox');
+  if(tb)tb.innerHTML=`<table class="gridT"><tr><th>Cote de la carte</th><th style="width:130px">Rachat NM</th></tr>${T.map((t,i)=>{const lo=i?T[i-1].max:0;return `<tr><td>${lo?`De ${eur(lo)} à ${eur(t.max)}`:`Moins de ${eur(t.max)}`}</td><td><div class="eu"><input data-gt="${grid.tiers.indexOf(t)}" inputmode="numeric" value="${t.pct}" aria-label="Rachat NM cote sous ${eur(t.max)}"><span>%</span></div></td></tr>`}).join('')}<tr><td>${eur(top)} et plus</td><td class="sub" style="text-align:right;padding-right:12px">${nm} % (réglage 1)</td></tr></table>`;
+  el.innerHTML=`<div class="small">Rachat : ce que tu proposes, en % de la cote. Vente : prix conseillé quand tu revends. La ligne NM du rachat est le même réglage que le 1.</div>
   <table class="gridT"><tr><th>État</th><th>Rachat</th><th>Vente</th></tr>${ETS.map(k=>`<tr><td><b>${k}</b> <span class="sub">${ETAT_TXT[k]}</span></td>
-  <td><div class="eu"><input data-gb="${k}" inputmode="numeric" value="${buyBase(k)}"><span>%</span></div></td>
-  <td><div class="eu"><input data-gs="${k}" inputmode="numeric" value="${grid.sell[k]}"><span>%</span></div></td></tr>`).join('')}</table>
-  <div class="edsec">Petites cartes (rachat NM, les autres états suivent)</div>
-  <table class="gridT">${T.map((t,i)=>`<tr><td>Cote sous <b>${eur(t.max)}</b></td><td><div class="eu"><input data-gt="${i}" inputmode="numeric" value="${t.pct}"><span>%</span></div></td></tr>`).join('')}<tr><td>À partir de <b>${eur(T.length?T[T.length-1].max:0)}</b></td><td class="sub" style="text-align:right;padding-right:12px">${buyBase('NM')} % (grille)</td></tr></table>
-  <div class="edsec">Cartes gradées</div>
-  <table class="gridT"><tr><td>Rachat d'une carte gradée<div class="sub">% du prix de vente constaté sur eBay</div></td><td style="width:110px"><div class="eu"><input id="grRateIn" inputmode="numeric" value="${grRate}"><span>%</span></div></td></tr></table>
-  <button class="sec" id="gridReset" style="margin-top:8px">Revenir à la grille conseillée</button>
-`;
+  <td><div class="eu"><input data-gb="${k}" inputmode="numeric" value="${buyBase(k)}" aria-label="Rachat ${k}"><span>%</span></div></td>
+  <td><div class="eu"><input data-gs="${k}" inputmode="numeric" value="${grid.sell[k]}" aria-label="Vente ${k}"><span>%</span></div></td></tr>`).join('')}</table>`;
+  const gb=$('#gradBox');
+  if(gb)gb.innerHTML=`<table class="gridT"><tr><td style="white-space:normal">Rachat d'une carte gradée<div class="sub">% du prix de vente constaté sur eBay (ventes terminées)</div></td><td style="width:110px"><div class="eu"><input id="grRateIn" inputmode="numeric" value="${grRate}" aria-label="Rachat carte gradée"><span>%</span></div></td></tr></table>`;
 }
 document.addEventListener('change',e=>{
   if(e.target.id==='grRateIn'){grRate=Math.min(100,Math.max(10,parseInt(e.target.value)||70));ls.set('grRate',grRate);gridUI();toast('✓ Rachat gradée : '+grRate+' %');return}
@@ -3432,7 +3454,7 @@ document.addEventListener('change',e=>{
   else grid.tiers[+tv].pct=v;
   ls.set('grid',grid);gridUI();toast('✓ Grille enregistrée');if(tab==='inv')invList();
 });
-document.addEventListener('click',e=>{if(e.target.closest('#gridReset')){grid=JSON.parse(JSON.stringify(GRID0));cfg.pct=grid.buy.NM;ls.set('cfg',cfg);ls.set('grid',grid);gridUI();toast('✓ Grille conseillée remise')}});
+document.addEventListener('click',e=>{if(e.target.closest('#gridReset')){grid=JSON.parse(JSON.stringify(GRID0));cfg.pct=grid.buy.NM;ls.set('cfg',cfg);ls.set('grid',grid);grRate=70;ls.set('grRate',grRate);if(sPct){sPct.value=cfg.pct;$('#sPv').textContent=cfg.pct+' %'}pctChips();gridUI();toast('✓ Réglages conseillés remis')}});
 
 /* ---------- Mon entreprise (réglages) ---------- */
 function brandUI(){
@@ -3445,7 +3467,7 @@ function brandUI(){
   <label class="edl">Mention TVA (factures)<input id="brTva" value="${esc(brand.tva??'TVA non applicable, art. 293 B du CGI')}"></label>
   <div class="srow" style="align-items:center">${brand.logo?`<img src="${esc(brand.logo)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff">`:''}<label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin:0;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">${brand.logo?'Changer le logo':'Ajouter mon logo'}<input type="file" id="brLogo" accept="image/*" hidden></label>${brand.logo?'<button class="sec" id="brLogoDel" style="margin:0">Retirer</button>':''}</div>
   <div class="edsec">Vue client</div>
-  <div class="small">L'offre montrée au client suit ta grille de rachat selon l'état (ci-dessous).</div>
+  <div class="small">L'offre montrée au client suit tes réglages de « Prix de rachat ».</div>
   <button class="sec" id="pinReset" style="margin:6px 0 0">${cli.pin?'Changer mon code':'Choisir mon code'}</button>`;
   gridUI();
 }
