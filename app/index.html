@@ -969,6 +969,29 @@ select{-webkit-appearance:none;appearance:none;background-image:url("data:image/
   #vStock .srow input{height:44px;min-height:44px;-webkit-appearance:none;appearance:none}
   #sList .msg,#tList .msg,#wList .msg{grid-column:1/-1;text-align:center;padding:60px 20px;font-size:15px;max-width:520px;margin:0 auto}
 }
+
+/* Stock sur Mac : même système que le Marché, filtres et résumé à gauche, tableau à droite */
+@media (min-width:1024px){
+  #vInv:not([hidden]){display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:minmax(0,1fr);column-gap:30px;padding:0 32px;overflow:hidden}
+  #vInv>.bar{grid-column:1;grid-row:1;overflow-y:auto;padding:26px 6px 40px 0;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+  #vInv>.bar::-webkit-scrollbar{display:none}
+  #vInv>.bar>*,#vInv .fltP>*{max-width:none;margin-top:0;margin-bottom:0}
+  #vInv>.bar h1{margin-bottom:2px}
+  #iMode{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important}#iMode button{justify-content:center;width:100%}
+  #vInv .fltP{display:flex!important;flex-direction:column;gap:10px}
+  #vInv .chips{flex-wrap:wrap;overflow:visible}
+  #vInv .srow{flex-direction:column;gap:8px;flex-wrap:nowrap!important}#vInv .srow>*{width:100%;flex:none!important}
+  #vInv .srow input{height:44px;min-height:44px;-webkit-appearance:none;appearance:none}
+  #vInv .srow:has(#iAdd){display:grid;grid-template-columns:1fr 1fr;gap:8px}#vInv #iAdd,#vInv #iLab{grid-column:1/-1}#vInv #iTot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline}#vInv #iTot>b{text-align:right}#vInv #iTot>.sub,#vInv #iTot>span.sub{grid-column:1/-1}#vInv .srow:has(#iAdd) button{height:42px;font-size:13px}
+  #iTot{margin:0}#iTot .hero{margin:-12px -14px 8px}#iTot .hv{font-size:38px}
+  .syncWarn{font-size:12.5px;line-height:1.4;text-align:left}
+  #vInv>#iList{grid-column:2;grid-row:1;overflow-y:auto;padding:14px 2px 40px;flex:none}
+  #vInv .itab{font-size:13.5px}
+  #vInv .itab th{padding:10px 8px}#vInv .itab td{padding:8px 8px}
+  #vInv .itab td.cc{min-width:150px}#vInv .itab img,#vInv .itab .noimg{width:36px;height:50px}#vInv .itab td:first-child{width:44px;padding-right:2px}#vInv .itab .cc .sub{margin-top:3px;line-height:1.4}#vInv .itab .cc .ilg{margin-right:4px}
+  #vInv .itab .qty{gap:4px}#vInv .itab .qty button{width:26px;height:26px;font-size:15px}#vInv .itab .qty b{min-width:20px;font-size:15px}
+  #vInv .itab .ic{white-space:nowrap}
+}
 /* Scan pro : viseur caméra + état estimé */
 #cam{position:fixed;inset:0;z-index:60;background:#000;color:#fff;font-family:Inter,system-ui}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
@@ -2821,15 +2844,13 @@ document.addEventListener('click',e=>{
 function invTable(it){
   const th=(k,l,cls)=>`<th data-sort="${k}" class="${isf.sort===k?'on':''} ${cls||''}">${l}${isf.sort===k?' ↓':''}</th>`;
   let last='';
-  return `<table class="itab"><thead><tr><th></th>${th('n','Carte')}${th('l','Langue')}${th('s','Série')}${th('e','État')}${th('r','Rangement')}${th('st','Statut')}${th('q','Qté','')}${th('p','Prix pièce','num')}${th('v','Valeur','num')}<th class="num">Payé</th><th class="num">Marge</th></tr></thead><tbody>`+
+  return `<table class="itab"><thead><tr><th></th>${th('n','Carte')}${th('e','État')}${th('r','Rangement')}${th('st','Statut')}${th('q','Qté','')}${th('p','Prix pièce','num')}${th('v','Valeur','num')}<th class="num">Payé</th><th class="num">Marge</th></tr></thead><tbody>`+
   it.map(i=>{const val=i.price?VP(i)*i.q:null,mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null;
-    let h='';if(isf.sort==='r'){const g=i.cl?`📒 ${i.cl}${i.pg?' · page '+i.pg:''}`:'Pas encore rangées';if(g!==last){h=`<tr class="gr"><td colspan="12">${esc(g)}</td></tr>`;last=g}}
+    let h='';if(isf.sort==='r'){const g=i.cl?`📒 ${i.cl}${i.pg?' · page '+i.pg:''}`:'Pas encore rangées';if(g!==last){h=`<tr class="gr"><td colspan="10">${esc(g)}</td></tr>`;last=g}}
     return h+`<tr data-k="${esc(i.k)}" class="ed"><td>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}</td>
-    <td><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}</td>
-    <td><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span></td>
-    <td>${esc(i.lang==='ja'?i.sid:i.sn)}<div class="sub">${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div></td>
+    <td class="cc"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}<div class="sub"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span> ${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}</td>
     <td>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="sub">—</span>'}</td>
-    <td>${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</td>
+    <td>${i.cl?`<span class="ic" title="${esc(locTxt(i))}">📒 ${esc(i.cl)}${i.pg?' · p'+i.pg:''}${i.cs?' · c'+i.cs:''}</span>`:'<span class="ic warn">à ranger</span>'}</td>
     <td><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${stOf(i)==='vente'&&(i.vp||i.plat)?`<div class="sub">${i.vp?eur(i.vp):''}${i.plat?' · '+esc(i.plat):''}</div>`:''}</td>
     <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
     <td class="num">${i.price?eur(VP(i)):'—'}${mvTag(i)?`<div>${mvTag(i)}</div>`:''}${DMG(i)&&i.price?`<div class="sub"><s>${eur(i.price)}</s> ${sellPct(i.et)} %</div>`:''}</td><td class="num val">${val?eur(val):'—'}</td>
