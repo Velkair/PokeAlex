@@ -634,7 +634,7 @@ h2 .ico,h3 .ico{color:var(--acc,#f6a823)}
 }
 
 /* Écran de démarrage */
-#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--splash);transition:opacity .6s ease,visibility .6s,transform .6s ease}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--splash);transition:opacity .35s ease,visibility .35s,transform .35s ease}
 #splash.out{opacity:0;visibility:hidden;transform:scale(1.06)}
 .sp-glow{position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,60,.28),transparent 65%);filter:blur(10px);animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.12);opacity:.7}}
@@ -3597,7 +3597,7 @@ setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.c
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
     // les étapes s'affichent l'une après l'autre (au moins 0,6 s chacune) pour qu'on voie l'animation de lancement
-    const at=Math.max(Date.now(),spT.t+600);spT.t=at;
+    const at=Date.now();spT.t=at;
     setTimeout(()=>{$('#spFill').style.width=p+'%';document.querySelectorAll('#spSteps li').forEach(li=>{const v=+li.dataset.s;li.classList.toggle('ok',p>=v);li.classList.toggle('now',p<v&&p>=v-45)})},at-Date.now())};
   const t0=Date.now();
   $('#spV').textContent=APP_V.startsWith('__')?'version locale':'version '+APP_V;
@@ -3623,7 +3623,7 @@ setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.c
   if(tab==='recherche'&&!input&&!RES)idle();
   if(DB)msg(`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · prêt`);
   fill(100);
-  await new Promise(r=>setTimeout(r,Math.max(spT.t-Date.now()+700,3200-(Date.now()-t0),150)));
+  await new Promise(r=>setTimeout(r,Math.max(120,450-(Date.now()-t0))));
   sp.classList.add('out');setTimeout(()=>sp.remove(),600);
   syncUI();syncNow();applyClient();
   setTimeout(()=>{if(Date.now()-ls.get('iRefT',0)>20*36e5)refreshPrices()},5000);
