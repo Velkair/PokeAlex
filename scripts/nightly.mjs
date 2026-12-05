@@ -254,4 +254,8 @@ if (alerts.length && TOPIC) {
 } else log("pas d'alerte aujourd'hui");
 
 // Échec partiel (ex. TCGdex injoignable) : on garde les données de la veille et on le signale dans GitHub
-if (errors.length) { console.log("::warning::Étapes en échec : " + errors.join(", ")); }
+if (errors.length) {
+  console.log("::warning::Étapes en échec : " + errors.join(", "));
+  if (TOPIC && process.env.GITHUB_EVENT_NAME !== "push") await fetch("https://ntfy.sh/", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ topic: TOPIC, title: "⚠ PokéAlex : une partie du calcul de nuit a échoué", message: `Étapes en échec : ${errors.join(", ")}. Les autres données sont à jour ; pour celles-ci, ce sont les prix de la veille.`, tags: ["warning"], priority: 4 }) }).catch(() => {});
+}

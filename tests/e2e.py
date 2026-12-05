@@ -1,0 +1,105 @@
+# Tests de bout en bout de PokéAlex (iPhone + Mac) : lancés avant chaque mise en ligne.
+import os, time
+from playwright.sync_api import sync_playwright
+import sys
+URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
+px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
+res = []
+def ok(name, cond, info=''):
+    res.append(('OK ' if cond else 'KO ') + name + (' — ' + str(info)[:160] if info else ''))
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(proxy={'server': px} if px else None)
+    for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
+        ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
+        pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
+        ok(nm + ' démarrage', True, pg.locator('#dbState, #navState').first.inner_text())
+
+        def search(lang, q):
+            pg.evaluate("(l)=>{const b=[...document.querySelectorAll('button[data-lang=\"'+l+'\"]')].find(x=>x.offsetParent);if(b)b.click();else{document.querySelector('#langBtn').click();document.querySelector('#langMenu [data-lang=\"'+l+'\"]').click()}}", lang)
+            pg.wait_for_timeout(800)
+            pg.keyboard.press('Escape')
+            for ch in q: pg.keyboard.press(ch)
+            pg.keyboard.press('Enter')
+            try:
+                pg.wait_for_function("(()=>{const c=document.querySelector('#res .card .dec');const m=document.querySelector('#res .msg');return (c&&!/Chargement/.test(c.textContent))||m})()", timeout=20000)
+            except Exception:
+                pass
+            c = pg.locator('#res .card').first
+            if not c.count(): return None, pg.locator('#res').inner_text()[:120]
+            return c.locator('.nm').first.inner_text(), c.locator('.dec').first.inner_text().replace('\n', ' ')[:120]
+
+        for lang, q, exp in [('fr', '199/165', 'Dracaufeu'), ('fr', 'TG05/TG30', 'Gardevoir'), ('fr', 'GG44/GG70', 'Mewtwo'), ('fr', '080', ''), ('ja', '201/165', 'リザードン'), ('ja', '036/096', 'ストリンダー'), ('ja', '139/190', 'ピジョット'), ('en', '4/102', 'Drapion')]:
+            n, d = search(lang, q); ok(f'{nm} recherche {lang} {q}', n is not None and exp in (n or '') and '€' in (d or ''), f'{n} | {d}')
+        pg.wait_for_timeout(1500)
+        ok(nm + ' photo', pg.evaluate("(()=>{const i=document.querySelector('#res .card img.ph1');return !!(i&&i.naturalWidth>0)})()"))
+
+        search('fr', '199/165')
+        pg.locator('#res [data-grade]').first.click(); pg.wait_for_timeout(1500)
+        ok(nm + ' prix gradés', pg.locator('.glinks a').count() == 5, pg.evaluate("[...document.querySelectorAll('.glinks a')].map(a=>a.href.slice(0,50)).join(' ')"))
+        pg.click('[data-gclose]')
+
+        pg.locator('#res .card [data-inv]').first.click(); pg.wait_for_timeout(300)
+        pg.locator('[data-ranger]').first.click(); pg.wait_for_timeout(300)
+        pg.fill('#edCl', 'TEST'); pg.dispatch_event('#edCl', 'change'); pg.wait_for_timeout(200)
+        pg.click('[data-eet="GD"]'); pg.wait_for_timeout(200)
+        t = pg.locator('#invEd').inner_text()
+        ok(nm + ' stock rangement+état', 'TEST' in (pg.locator('#edCl').input_value()) and '75 %' in t, t.replace('\n',' ')[:300])
+        pg.fill('#edPaid', '100'); pg.dispatch_event('#edPaid', 'change'); pg.wait_for_timeout(200)
+        ok(nm + ' net Vinted', 'Net Vinted' in pg.locator('#invEd').inner_text())
+        pg.click('#edAd'); pg.wait_for_timeout(200); ok(nm + ' annonce', 'Carte Pokémon' in pg.input_value('#adT'), pg.input_value('#adT')); pg.click('#adBack'); pg.wait_for_timeout(200)
+        pg.click('#edSellBtn'); pg.wait_for_timeout(200); pg.fill('#sP', '150'); pg.dispatch_event('#sP', 'input'); pg.wait_for_timeout(100)
+        ok(nm + ' calcul vente', 'bénéfice' in pg.locator('#sNet').inner_text(), pg.locator('#sNet').inner_text())
+        pg.click('#sOk'); pg.wait_for_timeout(300)
+        pg.evaluate("document.querySelector('#nav button[data-t=inv]').click()"); pg.wait_for_timeout(300)
+        for m in ['sold', 'reg', 'stock']:
+            pg.click(f'[data-im="{m}"]'); pg.wait_for_timeout(200)
+            ok(f'{nm} stock onglet {m}', len(pg.locator('#iTot').inner_text()) > 5, pg.locator('#iTot').inner_text().replace('\n', ' ')[:100])
+        pg.click('[data-im="sold"]'); pg.wait_for_timeout(200)
+        u = pg.locator('#iList [data-undo]')
+        if u.count(): u.first.click(); u.first.click(); pg.wait_for_timeout(200)
+        pg.click('[data-im="stock"]'); pg.wait_for_timeout(200)
+        ok(nm + ' annulation vente', 'TEST' in pg.locator('#iList').inner_text(), pg.locator('#iList').inner_text().replace('\n', ' ')[:100])
+
+        pg.evaluate("document.querySelector('#nav button[data-t=bilan]').click()"); pg.wait_for_timeout(800)
+        ok(nm + ' onglet bilan', 'Bénéfice' in pg.locator('#vBilan').inner_text())
+        pg.evaluate("document.querySelector('#nav button[data-t=marche]').click()"); pg.wait_for_timeout(500)
+        for tb in ['stock', 'tendances', 'wish']:
+            pg.evaluate(f"document.querySelector('.view:not([hidden]) [data-mk={tb}]').click()"); pg.wait_for_timeout(2500)
+            ok(f'{nm} onglet {tb}', len(pg.locator('.view:not([hidden])').inner_text()) > 100, pg.locator('.view:not([hidden])').inner_text().replace('\n', ' ')[:120])
+        pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(400)
+        for k in ['prix', 'vente', 'ent', 'sync', 'notif', 'app']:
+            if nm == 'iphone' and pg.locator('#setBack').is_visible(): pg.click('#setBack')
+            pg.click(f'[data-sec="{k}"]'); pg.wait_for_timeout(200)
+            ok(f'{nm} réglages {k}', len(pg.locator(f'.sset[data-s="{k}"]').inner_text()) > 30)
+        
+
+        pg.evaluate("document.querySelector('#nav button[data-t=recherche]').click()"); pg.wait_for_timeout(300)
+        search('fr', '199/165')
+        pg.locator('[data-client-toggle]').filter(visible=True).first.click(); pg.wait_for_timeout(200)
+        if pg.locator('#pinIn').count(): pg.fill('#pinIn', '1234'); pg.click('#pinOk'); pg.wait_for_timeout(500)
+        txt = pg.locator('#res .card .dec').first.inner_text()
+        ok(nm + ' vue client (pas de max)', 'TON MAX' not in txt and 'NOTRE OFFRE' in txt.upper(), txt.replace('\n', ' ')[:120])
+        ok(nm + ' vue client onglets cachés', not pg.locator('#nav [data-t=inv]').is_visible())
+        pg.locator('#res [data-lot]').first.click(); pg.locator('[data-basket]').filter(visible=True).first.click(); pg.wait_for_timeout(300)
+        ok(nm + ' panier', 'Notre offre' in pg.locator('#gIn').inner_text())
+        pg.click('#lotBon'); pg.fill('#bNom', 'Test'); pg.fill('#bPre', 'Client'); pg.fill('#bIdN', 'X1'); pg.check('#bCert')
+        bx = pg.locator('#sig').bounding_box(); pg.mouse.move(bx['x'] + 20, bx['y'] + 30); pg.mouse.down(); pg.mouse.move(bx['x'] + 120, bx['y'] + 80, steps=6); pg.mouse.up()
+        pg.click('#bOk'); pg.wait_for_timeout(400)
+        ok(nm + ' bon de rachat', 'BON DE RACHAT' in pg.locator('#printArea').inner_text())
+        
+        pg.evaluate("document.querySelector('#printArea').hidden=true")
+        pg.locator('[data-client-toggle]').filter(visible=True).first.click(); pg.fill('#pinIn', '1234'); pg.click('#pinOk'); pg.wait_for_timeout(300)
+        ok(nm + ' sortie vue client', pg.locator('#nav [data-t=inv]').is_visible())
+        before = pg.evaluate("document.documentElement.dataset.theme"); pg.locator('[data-theme-toggle]').filter(visible=True).first.click(); after = pg.evaluate("document.documentElement.dataset.theme")
+        ok(nm + ' thème clair/sombre', before != after, f'{before}->{after}')
+        
+        ok(nm + ' AUCUNE ERREUR JS', not errs, errs)
+        ctx.close()
+    b.close()
+print('\n'.join(res))
+ko = [r for r in res if r.startswith('KO')]
+print(f'{len(res)-len(ko)}/{len(res)} tests OK')
+sys.exit(1 if ko else 0)

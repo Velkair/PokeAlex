@@ -59,6 +59,17 @@ jobs:
           echo "{\"v\":\"$V\"}" > _site/version.json
           cp state/public/*.json _site/data/ 2>/dev/null || echo "pas encore de données"
           touch _site/.nojekyll
+      - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
+          sleep 1
+          APP_URL=http://localhost:8090/ python3 tests/e2e.py || (echo "Nouvel essai (réseau instable ?)" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/e2e.py)
+      - name: Alerte si quelque chose a échoué
+        if: failure() && github.event_name != 'push'
+        run: |
+          curl -s -H "Title: ⚠ PokéAlex : calcul de nuit en échec" -H "Priority: high" -H "Tags: warning" -d "Le calcul de nuit ou les tests ont échoué : les prix affichés sont ceux de la veille. Claude peut regarder le détail sur GitHub." https://ntfy.sh/pokealex-1d7f9a47787b
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
