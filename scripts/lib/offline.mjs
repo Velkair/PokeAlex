@@ -39,12 +39,13 @@ export async function loadGuide() {
   return new Map((g?.priceGuides || []).map((x) => [x.idProduct, x]));
 }
 
-export function buildOffline(pids, guide) {
+export function buildOffline(pids, guide) { // pids : id → [pid, variantes, (1 = relié par PokéAlex)]
   const p = {};
-  for (const [id, [pid, v]] of Object.entries(pids)) {
+  for (const [id, [pid, v, , m]] of Object.entries(pids)) {
     const g = pid && guide.get(pid);
     if (!g) continue;
     p[id] = [pid, r2(g.trend), r2(g.avg7), r2(g.avg30), r2(g.low), r2(g.avg1), r2(g["trend-holo"]), r2(g["avg7-holo"]), r2(g["avg30-holo"]), r2(g["low-holo"]), v || 0];
+    if (m) p[id].push(1);
   }
   return { updated: Date.now(), p };
 }
@@ -73,4 +74,9 @@ export function moversFor(lang, off, ix, prevSnap, skipPids) {
       ...(recent ? { warn: "série récente : prix encore instables" } : {}) });
   }
   return { snap, movers };
+}
+
+export async function loadCatalog() {
+  const d = await getJSON("https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_6.json", 3);
+  return d?.products || [];
 }

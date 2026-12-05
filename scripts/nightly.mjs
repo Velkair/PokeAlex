@@ -12,7 +12,8 @@ import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 import { stockWatch } from "./lib/stockwatch.mjs";
 import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
 import { buildFrSupplement } from "./lib/frsup.mjs";
-import { pidCrawl, loadGuide, buildOffline, moversFor } from "./lib/offline.mjs";
+import { pidCrawl, loadGuide, buildOffline, moversFor, loadCatalog } from "./lib/offline.mjs";
+import { fillByName, enFromJp } from "./lib/cmfill.mjs";
 import { isAlert, ALERT } from "./lib/watch.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
@@ -108,8 +109,23 @@ if (!ONLY || ONLY === "jasup") {
 // 4c) Prix hors ligne japonais et anglais (guide Cardmarket public)
 if (!ONLY || ONLY === "offline") {
   await safe("offline", async () => {
-    const guide = await loadGuide();
+    const guide = await loadGuide(), catalog = await loadCatalog();
     const frOff = (await store.get("w-offline"))?.p || {};
+    const P = new Map(catalog.map((p) => [p.idProduct, p.idExpansion])), westExp = new Set();
+    const enIx = await store.get("w-index-en"), enById = new Map((enIx?.cards || []).map((c) => [c[0], c[2]]));
+    for (const a of Object.values(frOff)) westExp.add(P.get(a[0]));
+    for (const a of Object.values((await store.get("w-pids-en")) || {})) if (a[0]) westExp.add(P.get(a[0]));
+    // Vérification carte par carte des cartes françaises sans prix (catalogue Cardmarket, nom anglais)
+    {
+      const fr = await store.get("w-index");
+      if (fr) {
+        const linked = new Map(Object.entries(frOff).map(([id, a]) => [id, a[0]]));
+        const r = fillByName({ cards: fr.cards, linked, enName: (c) => enById.get(c[0]) || "", catalog });
+        const pids = {}; for (const [id, x] of r.found) pids[id] = [x.pid, 0, 0, 1];
+        await store.set("w-offline-frx", buildOffline(pids, guide));
+        log("vérif carte par carte fr", JSON.stringify(r.stats));
+      }
+    }
     for (const l of ["ja", "en"]) {
       let ix = await store.get("w-index-" + l);
       if (!ix) continue;
@@ -121,6 +137,12 @@ if (!ONLY || ONLY === "offline") {
       if (l === "en") for (const id of known) pids[id] = [frOff[id][0], frOff[id][10] || 0];
       if (l === "ja") { // cartes ajoutées (Limitless, base officielle) dont la fiche Cardmarket est reliée
         for (const k of ["w-jasup", "w-pcjsup"]) { const sp = (await store.get(k))?.prices || {}; for (const [id, x] of Object.entries(sp)) if (x?.pid && !pids[id]?.[0]) pids[id] = [x.pid, 0]; }
+      }
+      { // vérification carte par carte des cartes restées sans prix
+        const linked = new Map(); for (const [id, a] of Object.entries(pids)) if (a?.[0]) linked.set(id, a[0]);
+        const r = fillByName({ cards: ix.cards, linked, enName: (c) => (l === "ja" ? enFromJp(c[2]) : c[2]), catalog, skipExp: l === "ja" ? westExp : null });
+        for (const [id, x] of r.found) pids[id] = [x.pid, 0, 0, 1];
+        log("vérif carte par carte", l, JSON.stringify(r.stats));
       }
       const off = buildOffline(pids, guide);
       await store.set("w-offline-" + l, off);
@@ -173,7 +195,7 @@ for (const l of ["ja", "en"]) {
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
 for (const l of ["ja", "en"]) out(`trends-${l}.json`, await store.get("w-result-" + l));
-out("offline-fr.json", await store.get("w-offline"));
+{ const a = await store.get("w-offline"), b = await store.get("w-offline-frx"); if (a) out("offline-fr.json", { ...a, p: { ...(b?.p || {}), ...a.p } }); }
 for (const l of ["ja", "en"]) out(`offline-${l}.json`, await store.get("w-offline-" + l));
 { // historique publié par série (petits fichiers chargés à la demande)
   const h = await store.get("w-hist"), ix = await store.get("w-index");

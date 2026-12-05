@@ -1059,6 +1059,8 @@ async function fetchCard(id,lang){
     let d=await Promise.race([net,new Promise(r=>setTimeout(()=>r(null),4000))]);
     if(!d){const fb=c?{...c,stale:true}:await offFetch(id,lang);if(fb){net.then(x=>{if(x&&!ens)idbPutK('cards',key,{t:Date.now(),d:x})}).catch(()=>{});return fb}d=await net}
     if(ens&&d){const S=setOf(ens.sid);d={...d,enName:d.name,name:ens.n,ensrc:1,set:{...(d.set||{}),name:S.n||d.set?.name}}}
+    // TCGdex n'a pas relié la carte à Cardmarket : prix de la fiche retrouvée par PokéAlex (vérification de nuit)
+    if(d&&!d.pricing?.cardmarket?.idProduct){await loadOff(lang);const oc=offCard(id,lang);if(oc)d={...d,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:oc.pmatch||0,nightPrice:1}}
     const v={t:Date.now(),d};CC.set(key,v);idbPutK('cards',key,v);return v}
   catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return await offFetch(id,lang)}
 }
@@ -1351,6 +1353,7 @@ function cardHTML(st){
   const notes=[
     st.dupe?`⚠ Fiche Cardmarket partagée avec : ${esc(dupeNames)}.`:'',
     c.lim?(c.lim.src==='pc'?`Carte ajoutée depuis la base officielle japonaise (pokemon-card.com)${c.lim.pid?', prix du guide Cardmarket relié automatiquement : vérifie la photo sur Cardmarket':' : pas de fiche Cardmarket reliée, touche « Vendeurs JAP Cardmarket »'}.`:`Fiche complétée automatiquement (liste Limitless TCG + catalogue Cardmarket) car TCGdex n'a pas cette carte.`)+(c.cmName?` Nom anglais : ${esc(c.cmName)}.`:''):'',
+    c.pmatch?`Fiche Cardmarket retrouvée par PokéAlex (même nom dans la même extension, vérifiée chaque nuit)${c.nightPrice?', prix du guide Cardmarket de la nuit':''} : vérifie la photo sur Cardmarket avant un gros achat.`:c.nightPrice?'Prix du guide Cardmarket de la nuit (TCGdex n\'a pas encore relié cette carte).':'',
     c.ensrc?`Version française absente de la base TCGdex : fiche et prix repris de la carte anglaise (même fiche Cardmarket). Nom anglais : ${esc(c.enName)}. La photo peut être celle de la version anglaise.`:'',
     v?.shared?`Cardmarket ne sépare pas « ${esc(v.shared.join(' » et « '))} » : un seul prix. Sur Cardmarket, filtre la version dans les offres.`:'',
     st.vs.others?.length?`Autres versions sans prix séparé : ${esc(st.vs.others.join(' ; '))}.`:''
@@ -2530,7 +2533,7 @@ function offCard(id,lang=LANG){
   const K=['idProduct','trend','avg7','avg30','low','avg1','trend-holo','avg7-holo','avg30-holo','low-holo'],cm={};
   K.forEach((x,i)=>{if(a[i])cm[x]=a[i]});
   return {id,localId:o?.no||'',name:o?.n||id,set:{id:o?.sid||'',name:S.n||''},rarity:'',image:o?imgObj(o).image:null,
-    variants:{normal:!(a[10]&2),holo:!!(a[10]&2),reverse:!!(a[10]&1)},pricing:{cardmarket:cm},offline:1};
+    variants:{normal:!(a[10]&2),holo:!!(a[10]&2),reverse:!!(a[10]&1)},pricing:{cardmarket:cm},offline:1,pmatch:a[11]===1?1:0};
 }
 async function offFetch(id,lang){await loadOff(lang);let d=offCard(id,lang),L2=lang;
   if(!d&&lang!=='ja'){const o=lang==='fr'?'en':'fr';await loadOff(o);const a=OFFS[o]?.p?.[id];if(a){OFFS[lang]=OFFS[lang]||{p:{},got:Date.now()};OFFS[lang].p[id]=a;d=offCard(id,lang);L2=o}}
