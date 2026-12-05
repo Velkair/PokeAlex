@@ -684,13 +684,85 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
 .themeBtn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:0}
 .themeBtn svg{width:18px;height:18px}
 :root[data-theme=dark] .themeBtn .i-moon,:root[data-theme=light] .themeBtn .i-sun{display:none}
+
+/* ===================== DESIGN 2026 : « holo » =====================
+   Jaune bordure de carte (#FFCB05) pour l'action, rouge Poké Ball réservé à la marque,
+   reflet holographique réservé à deux endroits : l'écran de démarrage et l'encadré « Ton max ». */
+:root{--card-y:#ffcb05;--card-y2:#f5a300;--ball:#e8342a;--grad:linear-gradient(135deg,#ffe066 0%,#ffcb05 48%,#f5a300 100%);
+ --holo:conic-gradient(from 210deg,#7cf3ff,#b794ff,#ff9ad5,#ffe27a,#8dffc1,#7cf3ff);--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{--acc:#d99a00}
+/* Démarrage */
+#splash{gap:0;background:var(--splash);overflow:hidden}
+#splash::before{content:'';position:absolute;inset:-20%;background:radial-gradient(40% 30% at 50% 38%,rgba(255,203,5,.22),transparent 70%);animation:spBreath 3.2s ease-in-out infinite}
+@keyframes spBreath{50%{opacity:.55;transform:scale(1.06)}}
+.sp-card{position:relative;width:132px;aspect-ratio:63/88;border-radius:12px;padding:9px;background:linear-gradient(160deg,#ffe066,#ffcb05 45%,#f0a500);box-shadow:0 26px 60px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.08);transform-style:preserve-3d;animation:spIn .9s var(--ease) both,spTilt 4.5s ease-in-out .9s infinite;overflow:hidden}
+.sp-art{height:56%;border-radius:6px;background:radial-gradient(120% 90% at 30% 20%,#2a3350,#101524);display:grid;place-items:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.sp-ball{position:relative;width:54px;height:54px;animation:spWob 1.8s var(--ease) 1s infinite}
+.sp-ball span{position:absolute;left:0;right:0;height:50%;border:3px solid #14161d}
+.sp-top{top:0;border-radius:27px 27px 0 0;background:var(--ball);border-bottom-width:2px!important;transform-origin:50% 100%;animation:spOpen 1.8s var(--ease) 1s infinite}
+.sp-bot{bottom:0;border-radius:0 0 27px 27px;background:#f4f6fa;border-top-width:2px!important}
+.sp-ball i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#f4f6fa;border:3px solid #14161d;z-index:1;box-shadow:0 0 10px rgba(255,255,255,.7)}
+.sp-lines{display:grid;gap:5px;margin-top:9px}.sp-lines span{height:5px;border-radius:3px;background:rgba(20,22,29,.22)}.sp-lines .s{width:60%}
+.sp-no{position:absolute;left:9px;bottom:7px;font:800 8.5px var(--num);color:rgba(20,22,29,.7);letter-spacing:.3px}
+.sp-foil{position:absolute;inset:0;background:var(--holo);mix-blend-mode:overlay;opacity:.55;-webkit-mask:linear-gradient(105deg,transparent 30%,#000 45%,#000 55%,transparent 70%);mask:linear-gradient(105deg,transparent 30%,#000 45%,#000 55%,transparent 70%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:spSheen 2.6s ease-in-out .6s infinite}
+@keyframes spIn{from{opacity:0;transform:translateY(24px) rotateX(35deg) scale(.86)}}
+@keyframes spTilt{0%,100%{transform:rotateY(-8deg) rotateX(4deg)}50%{transform:rotateY(8deg) rotateX(-2deg)}}
+@keyframes spSheen{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:-50% 0;mask-position:-50% 0}}
+@keyframes spOpen{0%,55%,100%{transform:none}30%{transform:rotateX(38deg) translateY(-3px)}}
+@keyframes spWob{0%,60%,100%{transform:none}70%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}90%{transform:rotate(-3deg)}}
+.sp-name{margin-top:26px;font:850 38px/1 var(--num);letter-spacing:-1.3px;animation:spUp .7s var(--ease) .25s both}
+.sp-name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sp-tag{margin-top:6px;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut);animation:spUp .7s var(--ease) .35s both}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}}
+.sp-steps{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:9px;min-width:220px;animation:spUp .7s var(--ease) .45s both}
+.sp-steps li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:650;color:var(--mut);transition:color .3s}
+.sp-steps li::before{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);box-sizing:border-box;transition:all .3s var(--ease)}
+.sp-steps li.now{color:var(--ink)}.sp-steps li.now::before{border-color:var(--card-y);border-right-color:transparent;animation:spinS .8s linear infinite}
+.sp-steps li.ok{color:var(--ink)}.sp-steps li.ok::before{border:0;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
+@keyframes spinS{to{transform:rotate(360deg)}}
+.sp-bar{width:220px;height:3px;margin-top:20px;background:var(--line)}
+.sp-bar span{box-shadow:none}
+.sp-msg{margin-top:10px;font-size:12.5px}
+.sp-glow{display:none}
+/* Accueil : où trouver le numéro */
+.hello{padding-top:22px}
+.guide{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 auto 18px;text-align:left}
+.gc{position:relative;flex:none;width:68px;aspect-ratio:63/88;border-radius:7px;padding:5px;background:linear-gradient(160deg,#ffe066,#ffcb05 45%,#f0a500);box-shadow:0 10px 24px rgba(0,0,0,.18);transform:rotate(-6deg)}
+.gc-h{display:flex;justify-content:space-between;margin-bottom:3px}.gc-h i{height:4px;width:46%;border-radius:2px;background:rgba(20,22,29,.25)}.gc-h i+i{width:18%}
+.gc-a{height:46%;border-radius:3px;background:radial-gradient(120% 90% at 30% 20%,#2a3350,#101524)}
+.gc-t{display:grid;gap:3px;margin-top:4px}.gc-t i{height:3px;border-radius:2px;background:rgba(20,22,29,.2)}
+.gc-n{position:absolute;left:3px;bottom:2px;padding:1px 3px;border-radius:3px;font:850 6.5px var(--num);color:#14161d;background:#fff;box-shadow:0 0 0 2px var(--ball);animation:gPing 2.2s ease-in-out infinite}
+@keyframes gPing{50%{box-shadow:0 0 0 4px rgba(232,52,42,.35)}}
+.gtip{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut);max-width:190px;line-height:1.3}
+.gtip b{color:var(--ink);font:800 15px var(--num)}
+.hello .big{font-weight:850;letter-spacing:-.8px}
+/* Encadré « Ton max » : liseré holographique */
+.dec:not(.c-aucun){position:relative;isolation:isolate}
+.dec:not(.c-aucun)::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:var(--holo);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.75;pointer-events:none}
+/* Marque */
+.brand .lo i{background:radial-gradient(circle at 50% 50%,#fff 0 20%,#14161d 21% 31%,transparent 32%),linear-gradient(180deg,var(--ball) 0 46%,#14161d 46% 54%,#f4f6fa 54%);box-shadow:0 2px 8px rgba(232,52,42,.35)}
+.brand .lo b,.brand .lo em{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:normal}
+/* Dock */
+#nav button{transition:background .25s var(--ease),color .25s,transform .15s}
+#nav button:active{transform:scale(.94)}
+#nav button.on{box-shadow:0 6px 18px rgba(245,163,0,.35)}
+/* Titres de page */
+h1{font-weight:850;letter-spacing:-.9px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--card-y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#splash *,#splash::before,.gc-n{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="splash" aria-live="polite">
-  <div class="sp-glow"></div>
-  <div class="sp-ball"><i></i></div>
+  <div class="sp-card" aria-hidden="true">
+    <div class="sp-art"><div class="sp-ball"><span class="sp-top"></span><span class="sp-bot"></span><i></i></div></div>
+    <div class="sp-lines"><span></span><span></span><span class="s"></span></div>
+    <div class="sp-no">PA/026</div>
+    <div class="sp-foil"></div>
+  </div>
   <div class="sp-name">Poké<b>Alex</b></div>
+  <div class="sp-tag">Rachat &amp; revente de cartes Pokémon</div>
+  <ol class="sp-steps" id="spSteps"><li data-s="40">Application à jour</li><li data-s="85">Base de cartes</li><li data-s="100">Prix du jour</li></ol>
   <div class="sp-bar"><span id="spFill"></span></div>
   <div class="sp-msg" id="spMsg">Démarrage…</div>
   <div class="sp-v" id="spV"></div>
@@ -1695,10 +1767,13 @@ function go(){if(!input.trim())return;fresh=true;show();search(input)}
 function addHist(q){hist=[q,...hist.filter(h=>h!==q)].slice(0,8);ls.set(lk('hist'),hist);if(typeof sideUI==='function')sideUI()}
 function idle(){
   padMode(true);
-  $('#res').innerHTML=cartBar()+`<div class="hello"><div class="big">Tape le numéro de la carte</div>
+  const ex0=L().ex[0],jv=LANG==='ja';
+  $('#res').innerHTML=cartBar()+`<div class="hello"><div class="guide" aria-hidden="true"><div class="gc"><div class="gc-h"><i></i><i></i></div><div class="gc-a"></div><div class="gc-t"><i></i><i></i><i></i></div><div class="gc-n">${esc(ex0)}</div></div>
+    <div class="gtip"><b>Le numéro est ici</b>${jv?'en bas de la carte · anciennes cartes : « No. 026 »':'en bas à gauche de la carte'}</div></div>
+    <div class="big">Quel est le numéro&nbsp;?</div>
     <div class="langNow">${L().flag} Cartes ${L().adjs}</div>
     <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button><button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button></div>
-    <div class="sub">${DESK?'Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.':'La recherche part toute seule dès que le numéro est complet.'}</div>
+    ${DESK?'<div class="sub">Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.</div>':''}
     ${DESK?welcomeHTML():''}
     ${hist.length?`<div class="sub" style="margin-top:16px">Dernières recherches</div><div class="ex">${hist.map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:`<div class="sub" style="margin-top:16px">Exemples</div><div class="ex">${L().ex.map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>`}</div>`;
 }
@@ -3520,7 +3595,7 @@ const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
 (async function boot(){
-  const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,fill=p=>$('#spFill').style.width=p+'%';
+  const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,fill=p=>{$('#spFill').style.width=p+'%';document.querySelectorAll('#spSteps li').forEach(li=>{const v=+li.dataset.s;li.classList.toggle('ok',p>=v);li.classList.toggle('now',p<v&&p>=v-45)})};
   const t0=Date.now();
   $('#spV').textContent=APP_V.startsWith('__')?'version locale':'version '+APP_V;
   fill(15);msg('Recherche de mise à jour…');
@@ -3545,7 +3620,7 @@ setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.c
   if(tab==='recherche'&&!input&&!RES)idle();
   if(DB)msg(`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · prêt`);
   fill(100);
-  await new Promise(r=>setTimeout(r,Math.max(120,450-(Date.now()-t0))));
+  await new Promise(r=>setTimeout(r,Math.max(150,1100-(Date.now()-t0))));
   sp.classList.add('out');setTimeout(()=>sp.remove(),600);
   syncUI();syncNow();applyClient();
   setTimeout(()=>{if(Date.now()-ls.get('iRefT',0)>20*36e5)refreshPrices()},5000);
