@@ -2525,9 +2525,9 @@ document.addEventListener('touchend',()=>{if(!box)return;const b=box;box=null;
 /* ---------- Mode hors ligne : prix Cardmarket de toutes les cartes (FR, JAP, EN) gardés sur l'appareil ---------- */
 const OFFS={};
 async function loadOff(lang=LANG,force){
-  if(!OFFS[lang]){const c=await idbGetK('kv','off-'+lang)||(lang==='fr'?await idbGetK('kv','offfr'):null);if(c)OFFS[lang]=c}
+  if(!OFFS[lang]){const c=await idbGetK('kv','off-'+lang);if(c&&c.fix)OFFS[lang]=c}
   if(navigator.onLine!==false&&(force||!OFFS[lang]||Date.now()-OFFS[lang].got>12*36e5)){
-    try{const m=await getJSON(`data/offline-${lang}.json?d=`+dayKey(),1,60000);if(m?.p){OFFS[lang]={got:Date.now(),updated:m.updated,p:m.p};idbPutK('kv','off-'+lang,OFFS[lang])}}catch(e){}
+    try{const m=await getJSON(`data/offline-${lang}.json?d=`+dayKey(),1,60000);if(m?.p){OFFS[lang]={got:Date.now(),updated:m.updated,p:m.p,fix:m.fix||{}};idbPutK('kv','off-'+lang,OFFS[lang])}}catch(e){}
   }
   OFF=OFFS[LANG]||null;if($('#offInfo'))offInfo();
   return OFFS[lang];
