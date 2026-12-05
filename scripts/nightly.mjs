@@ -111,12 +111,17 @@ if (!ONLY || ONLY === "offline") {
     const guide = await loadGuide();
     const frOff = (await store.get("w-offline"))?.p || {};
     for (const l of ["ja", "en"]) {
-      const ix = await store.get("w-index-" + l);
+      let ix = await store.get("w-index-" + l);
       if (!ix) continue;
+      const crawlIds = ix.cards.map((c) => c[0]);
+      if (l === "ja") { const a1 = await store.get("w-jasup"), a2 = await store.get("w-pcjsup"); ix = { ...ix, cards: ix.cards.concat(a1?.cards || [], a2?.cards || []), sets: { ...ix.sets, ...(a1?.sets || {}), ...(a2?.sets || {}) } }; }
       const known = l === "en" ? new Set(Object.keys(frOff)) : new Set();
-      log("pids", JSON.stringify(await pidCrawl(store, l, ix.cards.map((c) => c[0]), known, 7 * 60e3)));
+      log("pids", JSON.stringify(await pidCrawl(store, l, crawlIds, known, 7 * 60e3)));
       const pids = { ...(await store.get("w-pids-" + l)) };
       if (l === "en") for (const id of known) pids[id] = [frOff[id][0], frOff[id][10] || 0];
+      if (l === "ja") { // cartes ajoutées (Limitless, base officielle) dont la fiche Cardmarket est reliée
+        for (const k of ["w-jasup", "w-pcjsup"]) { const sp = (await store.get(k))?.prices || {}; for (const [id, x] of Object.entries(sp)) if (x?.pid && !pids[id]?.[0]) pids[id] = [x.pid, 0]; }
+      }
       const off = buildOffline(pids, guide);
       await store.set("w-offline-" + l, off);
       log("hors ligne", l, Object.keys(off.p).length, "cartes");
