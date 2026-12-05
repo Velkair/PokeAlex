@@ -351,6 +351,7 @@ h2 .ico,h3 .ico{color:var(--acc,#f6a823)}
 .histBox{margin-top:10px}.histBox .spark svg{height:76px}.histBox:empty{display:none}
 .vtl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dot.off{background:#e59a2f!important;box-shadow:none!important}
+.vpT{white-space:nowrap}.vpT b{color:#d99a00}
 .scanImg{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:12px}
 .homeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.homeRow .catBtn{margin:0}
 .catBtn.on{background:var(--grad);color:#151100;border-color:transparent}
@@ -1726,7 +1727,8 @@ const DMG=i=>!i.gr&&sellPct(i.et)<100;
 const VP=i=>i.gr?(i.gr.v??null):i.price==null?null:Math.round(i.price*sellPct(i.et)/100*100)/100;
 const grTxt=i=>i.gr?`💎 ${i.gr.co} ${i.gr.n}`:'';
 const mvTag=i=>{const m=moves.find(x=>x.k===i.k);return m?` <span class="ic ${m.to>m.from?'s-up':'warn'}">${m.to>m.from?'📈':'📉'} ${pct(m.from,m.to)}</span>`:''};
-const pxTxt=i=>i.gr?(i.gr.v!=null?`<b style="color:var(--ink)">${eur(i.gr.v)}</b> <span class="ic gr">${esc(grTxt(i))}</span>`:`<span class="ic gr">${esc(grTxt(i))}</span> cote à saisir`):i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">${sellPct(i.et)} % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
+const pxTxt=i=>pxTxt0(i)+(i.vp!=null&&!i.gr?` · <span class="vpT">ta vente <b>${eur(i.vp)}</b></span>`:'');
+const pxTxt0=i=>i.gr?(i.gr.v!=null?`<b style="color:var(--ink)">${eur(i.gr.v)}</b> <span class="ic gr">${esc(grTxt(i))}</span>`:`<span class="ic gr">${esc(grTxt(i))}</span> cote à saisir`):i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">${sellPct(i.et)} % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
 const STATUS={stock:'📦 À vendre',vente:'🏷️ En vente',garde:'⭐ Collection'};
 const ETATS=[['NM','Near Mint'],['EX','Excellent'],['GD','Good'],['LP','Light Played'],['PL','Played'],['PO','Poor']];
@@ -1984,7 +1986,7 @@ function openMoves(){
   edK=null;
   $('#invEd').innerHTML=`<h2>Prix qui ont bougé</h2><div class="small" style="margin:-6px 0 10px">Depuis la dernière fois que tu as vu ces cartes (écart d'au moins 15 %). Règle ton prix de vente ou marque comme vu.</div>`+
   L.map(m=>{const i=inv.find(x=>x.k===m.k),up=m.to>m.from,nv=Math.ceil(m.to*sellPct(i.et)/100*10)/10;
-    return `<div class="it mv" data-mk="${esc(m.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
+    return `<div class="it mv" data-mvk="${esc(m.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
     <div class="b"><div class="nm">${esc(i.fr||i.n)}</div><div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.pr||i.no)} · ${STATUS[stOf(i)]}${i.q>1?' · ×'+i.q:''}</div>
     <div class="st"><s>${eur(m.from)}</s> → <b class="${up?'okc':'koc'}">${eur(m.to)} (${pct(m.from,m.to)})</b>${i.vp!=null?` · ta vente : <b>${eur(i.vp)}</b>`:''}</div>
     <div class="srow" style="margin-top:6px"><button class="sec" data-mset="${nv}" style="flex:2;margin:0">Prix de vente → ${eur(nv)}</button><button class="sec" data-mok="1" style="flex:1;margin:0">✓ Vu</button></div></div></div>`}).join('')+
@@ -1996,10 +1998,10 @@ function ackMove(k,setVp){const i=inv.find(x=>x.k===k);moves=moves.filter(m=>m.k
 document.addEventListener('click',e=>{
   if(e.target.closest('#mvOpen')){openMoves();return}
   if($('#invSheet').hidden||edK)return;
-  const row=e.target.closest('[data-mk]');
-  const s=e.target.closest('[data-mset]');if(s&&row){ackMove(row.dataset.mk,+s.dataset.mset);saveInv();toast('Prix de vente mis à jour');openMoves();return}
-  if(e.target.closest('[data-mok]')&&row){ackMove(row.dataset.mk);saveInv();openMoves();return}
-  if(e.target.closest('#mvAll')){for(const m of liveMoves()){const i=inv.find(x=>x.k===m.k);ackMove(m.k,Math.ceil(m.to*sellPct(i.et)/100*10)/10)}saveInv();toast('Prix de vente mis à jour');openMoves();return}
+  const row=e.target.closest('[data-mvk]');
+  const s=e.target.closest('[data-mset]');if(s&&row){e.stopPropagation();const i=inv.find(x=>x.k===row.dataset.mvk);ackMove(row.dataset.mvk,+s.dataset.mset);saveInv();toast(`✓ ${i?.fr||i?.n||'Carte'} : prix de vente ${eur(+s.dataset.mset)}`);openMoves();return}
+  if(e.target.closest('[data-mok]')&&row){e.stopPropagation();ackMove(row.dataset.mvk);saveInv();openMoves();return}
+  if(e.target.closest('#mvAll')){let n=0;for(const m of liveMoves()){const i=inv.find(x=>x.k===m.k);ackMove(m.k,Math.ceil(m.to*sellPct(i.et)/100*10)/10);n++}saveInv();toast(`✓ ${n} prix de vente mis à jour`);openMoves();return}
   if(e.target.closest('#mvSeen')){for(const m of liveMoves())ackMove(m.k);saveInv();openMoves();return}
   if(e.target.closest('#mvClose')){$('#invSheet').hidden=true;invList()}
 });
