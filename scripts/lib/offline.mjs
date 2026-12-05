@@ -48,3 +48,29 @@ export function buildOffline(pids, guide) {
   }
   return { updated: Date.now(), p };
 }
+
+// Cartes japonaises / anglaises qui s'envolent : même règle que pour les françaises (lib/watch.mjs),
+// à partir des prix du guide Cardmarket du jour et de la photo de la veille.
+export function moversFor(lang, off, ix, prevSnap, skipPids) {
+  const snap = {}, movers = [];
+  const byId = new Map(ix.cards.map((c) => [c[0], c]));
+  for (const [id, a] of Object.entries(off.p)) {
+    const [pid, t0, a70, a300, low, a1] = a;
+    if (skipPids && skipPids.has(pid)) continue;
+    const t = t0 || null, a7 = a70 || null, a30 = a300 || null;
+    const vals = [t, a7, a30].filter(Boolean).sort((x, y) => x - y);
+    if (!vals.length) continue;
+    const med = vals.length === 3 ? vals[1] : vals.reduce((x, y) => x + y) / vals.length;
+    if (med >= 1) snap[id] = r2(med);
+    if (!a7 || !a30 || a30 < 1) continue;
+    const rise = a7 / a30 - 1, before = prevSnap?.[id], jump = before && t ? t / before - 1 : 0;
+    if (rise < 0.1 && jump < 0.3) continue;
+    const c = byId.get(id), sid = c ? id.slice(0, id.length - String(c[1]).length - 1) : id.slice(0, id.lastIndexOf("-"));
+    const si = ix.sets?.[sid] || {};
+    const recent = si.rel && Date.now() - si.rel < 45 * 864e5;
+    movers.push({ id, lang, n: c?.[2] || id, s: si.n || sid, sid, ab: si.ab || "", no: c?.[1] || "", of: si.of || 0, pid,
+      trend: t, avg7: r2(a7), avg30: r2(a30), low: low || null, a1: a1 || null, rise: r2(rise), before: before || null, jump: r2(jump),
+      ...(recent ? { warn: "série récente : prix encore instables" } : {}) });
+  }
+  return { snap, movers };
+}

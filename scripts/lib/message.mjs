@@ -6,7 +6,7 @@ export function messageFor(alerts) {
   const line = (a) => {
     const from = a.before && a.jump >= a.rise ? a.before : a.avg30;
     const to = a.jump >= a.rise ? a.trend : a.avg7;
-    return `${a.n} (${a.s} ${a.no}) : ${eur(from)} → ${eur(to)} (${pct(Math.max(a.rise, a.jump))})`;
+    return `${a.lang === "ja" ? "🇯🇵 " : a.lang === "en" ? "🇬🇧 " : ""}${a.n} (${a.s} ${a.no}) : ${eur(from)} → ${eur(to)} (${pct(Math.max(a.rise, a.jump))})`;
   };
   if (alerts.length === 1) return { title: "📈 Une carte s'envole", body: line(alerts[0]) };
   return {

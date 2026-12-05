@@ -1097,7 +1097,7 @@ function dayKey(){const d=new Date();return d.getUTCFullYear()+''+(d.getUTCMonth
 /* Bascule de langue */
 function setLang(l,quiet){
   if(!LANGS[l]||l===LANG)return;
-  LANG=l;ls.set('lang',l);
+  LANG=l;ls.set('lang',l);if(tab==='tendances')setTimeout(loadTrends,0);
   DB=null;byId=new Map();byKey=new Map();dbLoading=null;CS.clear();RES=null;
   if(MEM[l])prepDB(MEM[l]);
   lastSet=ls.get(lk('lastSet'),null);hist=ls.get(lk('hist'),[]);
@@ -1673,7 +1673,7 @@ function setTab(t){
   for(const [k,v] of Object.entries(VIEWS))$(v).hidden=k!==t;
   try{history.replaceState(null,'',t==='recherche'?location.pathname:'#'+t)}catch(e){}
   if(t==='stock'){sChips();if(!stock)loadStock();else sList()}
-  if(t==='tendances'){tChips();if(!trends)loadTrends();else tList()}
+  if(t==='tendances'){tChips();if(!trends||(trends.lang||'fr')!==LANG)loadTrends();else tList()}
   if(t==='reglages')openSettings();
   if(t==='inv')invView();
   if(t==='wish')wishList();
@@ -2281,28 +2281,32 @@ $('#tMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('#tWarn').addEventListener('change',e=>{tf.warn=e.target.checked;saveTf()});
 async function loadTrends(){
   if(tLoading)return;tLoading=true;
-  const c=ls.get('trends',null);if(c){trends=c;tList()}else $('#tList').innerHTML='<div class="spin"></div>';
+  const tl=LANG,sfx=tl==='fr'?'':'-'+tl;
+  const c=ls.get('trends'+sfx,null);trends=null;if(c){trends=c;tList()}else $('#tList').innerHTML='<div class="spin"></div>';
   try{
-    const r=await getJSON('data/trends.json?d='+dayKey(),2,15000);
+    const r=await getJSON('data/trends'+sfx+'.json?d='+dayKey(),2,15000);
+    if(tl!==LANG){tLoading=false;return}
+    if(r&&!r.pending)r.lang=tl;
     if(r.pending){if(!trends)$('#tList').innerHTML=`<div class="msg">Première analyse des ${r.total||'20 000'} cartes en cours (${r.progress||0} vérifiées).<br>Elle est recalculée chaque nuit.</div>`}
-    else{trends=r;ls.set('trends',r);tList()}
-  }catch(e){if(!trends)$('#tList').innerHTML='<div class="msg">Tendances pas encore disponibles : elles sont recalculées chaque nuit.</div>'}
+    else{trends=r;ls.set('trends'+sfx,r);tList()}
+  }catch(e){if(!trends)$('#tList').innerHTML=`<div class="msg">Tendances ${L().adjs} pas encore disponibles : elles sont recalculées chaque nuit.</div>`}
   tLoading=false;
 }
 function tList(){
   if(!trends)return;
   const it=trends.movers.filter(m=>m.avg30>=tf.min&&(tf.mode==='all'||m.alert)&&(tf.warn||!m.warn));
-  $('#tInfo').textContent=`${it.length} carte${it.length>1?'s':''} en hausse · ${trends.checked} cartes analysées ${ago(trends.updated)}`;
+  const tl=trends.lang||'fr';
+  $('#tInfo').textContent=`${LANGS[tl].flag} ${it.length} carte${it.length>1?'s':''} ${LANGS[tl].adjs} en hausse · ${trends.checked} cartes analysées ${ago(trends.updated)}`;
   $('#tList').innerHTML=it.length?it.slice(0,300).map(m=>{
     const r=Math.max(m.rise,m.jump||0);
-    return `<div class="it"><button class="lnk" data-card="${esc(m.id)}">${imgTag({id:m.id,no:m.no,sid:m.sid,ab:m.ab,image:m.img||null,lang:'fr'})}<div class="b"><div class="nm">${esc(m.n)}${m.alert?'<span class="bell">ALERTE</span>':''}</div><div class="st">${esc(m.s)} · ${printed(m.no,m.sid)}</div><span class="up${r>=0.5?' hot':''}">+${Math.round(r*100)} %</span>${m.warn?`<div class="warn">⚠ ${esc(m.warn)}</div>`:''}</div><div class="p"><b>${eur(m.avg7)}</b><span style="color:var(--mut)">30 j ${eur(m.avg30)}</span></div><div class="go">›</div></button></div>`;
+    return `<div class="it"><button class="lnk" data-card="${esc(m.id)}">${imgTag({id:m.id,no:m.no,sid:m.sid,ab:m.ab,image:m.img||null,lang:tl})}<div class="b"><div class="nm">${esc(m.n)}${tl==='ja'&&jpFr(m.n)?`<span class="sub"> · ${esc(jpFr(m.n))}</span>`:''}${m.alert?'<span class="bell">ALERTE</span>':''}</div><div class="st">${esc(m.s)} · ${printed(m.no,m.sid)}</div><span class="up${r>=0.5?' hot':''}">+${Math.round(r*100)} %</span>${m.warn?`<div class="warn">⚠ ${esc(m.warn)}</div>`:''}</div><div class="p"><b>${eur(m.avg7)}</b><span style="color:var(--mut)">30 j ${eur(m.avg30)}</span></div><div class="go">›</div></button></div>`;
   }).join(''):'<div class="msg">Aucune carte en hausse avec ces filtres.</div>';
 }
-$('#tList').addEventListener('click',e=>{if(e.target.closest('img[data-z]'))return;const b=e.target.closest('[data-card]');if(b)showCard(b.dataset.card,'fr')});
+$('#tList').addEventListener('click',e=>{if(e.target.closest('img[data-z]'))return;const b=e.target.closest('[data-card]');if(b)showCard(b.dataset.card,trends?.lang||'fr')});
 
 /* ================= Notifications ================= */
 function pushUI(){
-  $('#pushBox').innerHTML=`<div class="small">Une seule notification, le matin vers 7 h, si une carte a gagné au moins 30 % (et 2 €) avec une hausse confirmée.<br><br>
+  $('#pushBox').innerHTML=`<div class="small">Une seule notification, le matin vers 7 h, si une carte (française, japonaise ou anglaise) a gagné au moins 30 % (et 2 €) avec une hausse confirmée.<br><br>
   Elles arrivent dans l'app gratuite <b>ntfy</b> (App Store) : ouvre-la, touche <b>+</b> et abonne-toi au sujet que Claude t'a donné.</div>
   <a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">Installer ntfy</a>`;
 }

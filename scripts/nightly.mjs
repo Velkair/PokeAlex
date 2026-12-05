@@ -12,7 +12,8 @@ import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 import { stockWatch } from "./lib/stockwatch.mjs";
 import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
 import { buildFrSupplement } from "./lib/frsup.mjs";
-import { pidCrawl, loadGuide, buildOffline } from "./lib/offline.mjs";
+import { pidCrawl, loadGuide, buildOffline, moversFor } from "./lib/offline.mjs";
+import { isAlert, ALERT } from "./lib/watch.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
 const OUT = process.env.OUT_DIR || "out/data";
@@ -119,6 +120,22 @@ if (!ONLY || ONLY === "offline") {
       const off = buildOffline(pids, guide);
       await store.set("w-offline-" + l, off);
       log("hors ligne", l, Object.keys(off.p).length, "cartes");
+      // Hausses du jour (une fois par jour) : les cartes anglaises qui ont la même fiche Cardmarket qu'une française sont déjà suivies
+      const day = new Date().toISOString().slice(0, 10), old = await store.get("w-result-" + l);
+      if (old?.day !== day) {
+        const skip = l === "en" ? new Set(Object.values(frOff).map((a) => a[0])) : null;
+        const { snap, movers } = moversFor(l, off, ix, await store.get("w-snap-" + l), skip);
+        const mv = movers.map((m) => ({ ...m, alert: isAlert(m) })).sort((a, b) => Math.max(b.rise, b.jump) - Math.max(a.rise, a.jump));
+        await store.set("w-snap-" + l, snap);
+        await store.set("w-result-" + l, { day, updated: Date.now(), checked: Object.keys(off.p).length, movers: [...mv.slice(0, 400), ...mv.slice(400).filter((m) => m.alert)] });
+        const notified = (await store.get("w-notified-" + l)) || {}, cool = ALERT.cooldownDays * 864e5;
+        const al = mv.filter((m) => m.alert && !(notified[m.id] && Date.now() - notified[m.id] < cool));
+        for (const a of al) notified[a.id] = Date.now();
+        for (const k of Object.keys(notified)) if (Date.now() - notified[k] > 30 * 864e5) delete notified[k];
+        await store.set("w-notified-" + l, notified);
+        alerts = alerts.concat(al);
+        log("hausses", l, mv.length, "dont alertes", al.length);
+      }
     }
   });
 }
@@ -150,6 +167,7 @@ for (const l of ["ja", "en"]) {
 { const sup = await store.get("w-jasup"), pcs = await store.get("w-pcjsup"); if (sup) out("ja-prices.json", { updated: sup.updated, prices: { ...sup.prices, ...(pcs?.prices || {}) } }); }
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
+for (const l of ["ja", "en"]) out(`trends-${l}.json`, await store.get("w-result-" + l));
 out("offline-fr.json", await store.get("w-offline"));
 for (const l of ["ja", "en"]) out(`offline-${l}.json`, await store.get("w-offline-" + l));
 { // historique publié par série (petits fichiers chargés à la demande)
