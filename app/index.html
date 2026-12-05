@@ -1151,7 +1151,9 @@ function langUI(){
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
 }
 const setOf=sid=>DB?.sets?.[sid]||{n:'',of:0,tot:0,ab:'',se:'',rel:0};
-const isPromo=sid=>sid==='svp'||sid==='mep'||/-P$/.test(sid);
+// toutes les séries promo (numéro seul sur la carte, sans « /total ») : Wizards, Nintendo, DP… jusqu'à SVP et MEP
+const PROMO_SIDS=new Set(['basep','np','dpp','hgssp','bwp','xyp','smp','swshp','svp','mep','miscp','wp']);
+const isPromo=sid=>PROMO_SIDS.has(sid)||/-P$/.test(sid);
 // Nom de série affiché : pour le japonais, le code imprimé sur la carte (SV2a…) d'abord
 const setLabel=(sid,name)=>{const n=name||setOf(sid).n;return LANG==='ja'?sid+(n?' · '+n:''):n};
 const REPRINTS={'cel25cc':'Réédition 25 ans','30th-c':'Réédition 30 ans'};
