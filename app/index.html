@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -13,7 +14,7 @@
 var de=document.documentElement;de.classList.add('iosSA');
 function f(){var p=matchMedia('(orientation: portrait)').matches,h=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);de.style.setProperty('--appH',h+'px')}
 f();addEventListener('orientationchange',function(){setTimeout(f,300)});addEventListener('resize',f);addEventListener('pageshow',f)})();</script>
-<meta name="theme-color" content="#06080d">
+<meta name="theme-color" content="#0b1022">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>PokéAlex</title>
@@ -25,8 +26,8 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
    Fond noir profond avec halos de couleur, surfaces en verre dépoli, chiffres arrondis (SF Rounded),
    jaune Pokémon en dégradé pour l'action, vert émeraude pour l'argent. Dock flottant en bas. */
 :root{--w:255,255,255;--tBlue:#cfe3ff;--tGreen:#a6f5c9;--tPink:#ffa3c2;--tYellow:#ffe49a;--tPurple:#dcc0ff;--tRed:#ffa3a3;
---glass:rgba(20,24,34,.72);--glass2:rgba(22,26,36,.95);--inp:rgba(0,0,0,.35);--splash:radial-gradient(70% 50% at 50% 40%,#1a1630 0%,#06080d 70%);--card:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));color-scheme:dark;
---bg:#06080d;--s1:rgba(var(--w),.045);--s2:rgba(var(--w),.07);--s3:rgba(var(--w),.11);--line:rgba(var(--w),.09);--line2:rgba(var(--w),.16);
+--glass:rgba(20,24,34,.72);--glass2:rgba(22,26,36,.95);--inp:rgba(0,0,0,.35);--splash:radial-gradient(70% 50% at 50% 40%,#1a1630 0%,#0b1022 70%);--card:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));color-scheme:dark;
+--bg:#0b1022;--s1:rgba(var(--w),.045);--s2:rgba(var(--w),.07);--s3:rgba(var(--w),.11);--line:rgba(var(--w),.09);--line2:rgba(var(--w),.16);
 --ink:#f4f6fa;--mut:#8b93a3;--acc:#ffd23f;--acc2:#ffae1a;--grad:linear-gradient(135deg,#ffe070 0%,#ffc12e 55%,#ff9f1a 100%);
 --ok:#2fe38a;--okbg:rgba(47,227,138,.10);--warn:#ffb547;--wbg:rgba(255,181,71,.10);--bad:#ff6b6b;--bbg:rgba(255,107,107,.1);--link:#8cc2ff;--hot:#ff7a45;
 --num:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;--r:22px}
@@ -750,18 +751,90 @@ kbd{display:inline-block;min-width:22px;padding:2px 6px;border-radius:6px;backgr
 h1{font-weight:850;letter-spacing:-.9px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--card-y);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#splash *,#splash::before,.gc-n{animation:none!important}}
+
+/* ===================== DESIGN V5 : Velkor × Revolut =====================
+   Bleu nuit étoilé, halos bleu/violet, bleu lavande pour l'action, or pour ce qui compte, titres à empattements. */
+:root{--bg:#0b1022;--ink:#eef1ff;--mut:#9aa4c7;--line:rgba(157,180,255,.12);--line2:rgba(157,180,255,.22);
+ --s1:rgba(18,26,51,.72);--s2:rgba(24,34,66,.75);--s3:rgba(157,180,255,.12);--glass:rgba(13,19,40,.88);--glass2:rgba(15,22,46,.97);--inp:rgba(8,12,28,.6);
+ --acc:#9db4ff;--acc2:#7b93f0;--pri:#9db4ff;--gold:#f2c45a;--grad:linear-gradient(180deg,#b3c4ff,#9db4ff);--ok:#4ade80;--link:#9db4ff;
+ --num:Inter,-apple-system,system-ui,sans-serif;--serif:'DM Serif Display',Georgia,serif;
+ --splash:radial-gradient(70% 45% at 0% 10%,rgba(43,69,200,.6),transparent 70%),radial-gradient(70% 45% at 100% 95%,rgba(122,52,190,.55),transparent 70%),#0b1022}
+:root[data-theme=dark] body::before,:root:not([data-theme=light]) body::before{background:
+ radial-gradient(70% 40% at 0% 0%,rgba(43,69,200,.45),transparent 70%),radial-gradient(60% 35% at 100% 100%,rgba(122,52,190,.38),transparent 70%),
+ radial-gradient(1px 1px at 40px 60px,#fff8,transparent),radial-gradient(1px 1px at 300px 120px,#fff6,transparent),radial-gradient(1.5px 1.5px at 200px 30px,#fff9,transparent),radial-gradient(1px 1px at 350px 300px,#fff5,transparent),radial-gradient(1px 1px at 90px 260px,#fff6,transparent),radial-gradient(1px 1px at 260px 520px,#fff4,transparent),radial-gradient(1px 1px at 700px 200px,#fff6,transparent),radial-gradient(1px 1px at 1100px 90px,#fff5,transparent)}
+:root[data-theme=light]{--acc:#4b63d8;--pri:#4b63d8;--gold:#b8860b;--grad:linear-gradient(180deg,#6077e6,#4b63d8);--link:#3a52c8;--num:Inter,-apple-system,system-ui,sans-serif}
+html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
+/* actions principales en lavande, texte bleu nuit */
+#nav button.on,#nav>button.on{background:var(--pri)!important;color:#0b1022!important;box-shadow:0 6px 20px rgba(157,180,255,.35)!important}
+.keys .go,#padMin #openPad,.addInv,.box button.primary,#iAdd,#gIn .primary,.pbtn .primary,.chips button.on,.catBtn.on,.ets button.on,.wlbtn.on,.clientBtn.on{color:#0b1022!important;box-shadow:0 8px 24px rgba(157,180,255,.3)!important}
+:root[data-theme=light] .keys .go,:root[data-theme=light] .addInv,:root[data-theme=light] .box button.primary,:root[data-theme=light] .chips button.on,:root[data-theme=light] #nav button.on{color:#fff!important}
+.brand .lo b,.brand .lo em,.navBrand .lo b{background:none!important;-webkit-text-fill-color:currentColor;color:var(--gold)!important}
+/* pavé numérique */
+.keys button{border:1px solid var(--line)!important;background:rgba(18,26,51,.78)!important;border-radius:16px!important;font:600 23px Inter,sans-serif!important;box-shadow:none!important}
+.keys button[data-k="/"]{border-color:rgba(242,196,90,.35)!important;background:rgba(242,196,90,.08)!important;color:var(--gold)!important}
+.keys .go{background:var(--pri)!important;font:800 21px Inter,sans-serif!important}
+:root[data-theme=light] .keys button:not(.go){background:#fff!important}
+.pre button{border-radius:11px!important}
+/* accueil */
+.hello{padding-top:26px}
+.eyb{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(157,180,255,.3);background:rgba(43,69,200,.15);font:700 11px Inter;letter-spacing:2px;color:#b9c7ff}
+.eyb i{width:8px;height:8px;border-radius:50%;background:var(--pri);box-shadow:0 0 8px var(--pri)}
+.hello .big.serif{font:400 34px/1.08 var(--serif)!important;letter-spacing:0!important;margin:14px 0 6px}
+.hello .big .c1{color:var(--pri)}.hello .big .c2{color:var(--gold)}
+.gtip2{color:var(--mut);font-size:13.5px;margin-bottom:4px}
+:root[data-theme=light] .eyb{color:#3a52c8;background:rgba(75,99,216,.08);border-color:rgba(75,99,216,.25)}
+/* cartes, boîtes, fiche */
+.card,.it,.box,.tot,#side .panel,.welcome .w{border:1px solid var(--line);border-radius:20px}
+.dec{background:linear-gradient(160deg,rgba(43,69,200,.25),rgba(18,26,51,.8) 60%)!important;border-color:rgba(157,180,255,.25)!important}
+.dec .bid{color:var(--ink)!important;text-shadow:none!important;font-family:Inter,sans-serif!important;font-weight:800!important}
+.dec .k{color:var(--mut)!important}
+.dec:not(.c-aucun)::after{display:none}
+.ets button{border-radius:50%!important;width:38px;height:38px!important;padding:0!important}
+.ets button.on{background:rgba(242,196,90,.15)!important;border:2px solid var(--gold)!important;color:var(--gold)!important;box-shadow:0 0 14px rgba(242,196,90,.35)!important}
+:root[data-theme=light] .dec{background:#fff!important}:root[data-theme=light] .dec .bid{color:#111!important}
+/* stock : grand chiffre façon Revolut */
+#iTot .hero{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 8px 16px;margin:-12px -14px 8px;border-radius:16px 16px 0 0;background:radial-gradient(90% 100% at 50% 0%,rgba(91,124,255,.45),rgba(122,52,190,.18) 60%,transparent 90%)}
+#iTot .hk{font-size:13px;font-weight:600;color:#c9d2ff}
+#iTot .hv{font:800 44px/1.05 Inter,sans-serif;letter-spacing:-2px;color:var(--ink)}
+#iTot .hp{font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:14px;background:rgba(11,16,34,.45);color:#dfe4ff}
+#iTot .hp em{font-style:normal}#iTot .hp .u{color:#86efac}#iTot .hp .d{color:#fca5a5}
+:root[data-theme=light] #iTot .hk,:root[data-theme=light] #iTot .hp{color:#3a52c8}:root[data-theme=light] #iTot .hp{background:rgba(75,99,216,.08)}
+/* écran de démarrage Velkor */
+#splash{background:var(--splash)!important;gap:0}
+#splash::before{display:none}
+.sp-stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 40px 80px,#fff8,transparent),radial-gradient(1px 1px at 330px 140px,#fff6,transparent),radial-gradient(1.5px 1.5px at 210px 40px,#fff9,transparent),radial-gradient(1px 1px at 360px 520px,#fff5,transparent),radial-gradient(1px 1px at 60px 600px,#fff6,transparent),radial-gradient(1px 1px at 290px 760px,#fff4,transparent),radial-gradient(1px 1px at 120px 380px,#fff5,transparent)}
+.sp-orb{position:relative;width:270px;height:270px;flex:none}
+.sp-ring{position:absolute;border-radius:50%}.sp-ring.r1{inset:0;border:1px solid rgba(157,180,255,.14)}.sp-ring.r2{inset:47px;border:1px dashed rgba(157,180,255,.18)}
+.sp-rot{position:absolute;inset:0;animation:spinS 40s linear infinite}
+.sp-rot i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:12px;background:rgba(18,26,51,.85);border:1px solid rgba(157,180,255,.2);transform:rotate(var(--a)) translateY(-135px) rotate(calc(-1*var(--a)))}
+.sp-rot i::after{content:'';position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--c1),var(--c2))}
+.sp-core{position:absolute;inset:73px;border-radius:50%;background:radial-gradient(circle,rgba(157,180,255,.22),rgba(11,16,34,.9) 70%);border:1px solid rgba(157,180,255,.25)}
+.sp-arc{position:absolute;inset:77px;border-radius:50%;border:3px solid transparent;border-top-color:#9db4ff;border-right-color:#c77dff;animation:spinS 1.6s linear infinite}
+.sp-pb{position:absolute;left:99px;top:99px;width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#e8342a 0 46%,#0b1022 46% 54%,#eef1ff 54%);box-shadow:0 0 30px rgba(232,52,42,.5)}
+.sp-pb span{position:absolute;left:25px;top:25px;width:22px;height:22px;border-radius:50%;background:#eef1ff;box-shadow:0 0 0 5px #0b1022}
+.sp-card{display:none}
+.sp-name{margin-top:22px;font:700 30px Inter,sans-serif!important;letter-spacing:-.6px;color:#eef1ff}
+.sp-tag{font:500 12px Inter;letter-spacing:3px;color:#9aa4c7;text-transform:none;margin-top:6px}
+.sp-steps{margin-top:20px}.sp-steps li{color:#9aa4c7}.sp-steps li.now,.sp-steps li.ok{color:#eef1ff}
+.sp-steps li.now::before{border-color:#9db4ff;border-right-color:transparent}
+.sp-bar{width:250px;height:5px;border-radius:3px;background:rgba(157,180,255,.14);margin-top:18px}
+.sp-bar span{background:linear-gradient(90deg,#5b7cff,#c77dff,#ff7eb6)!important;box-shadow:none}
+.sp-msg{display:inline-block;margin-top:14px;padding:7px 14px;border-radius:12px;border:1px solid rgba(157,180,255,.2);background:rgba(18,26,51,.6);color:#dfe4ff}
+.sp-v{left:18px;bottom:calc(18px + env(safe-area-inset-bottom));padding:5px 10px;border-radius:10px;border:1px solid rgba(157,180,255,.18);color:#9aa4c7}
+@media (prefers-reduced-motion:reduce){.sp-rot,.sp-arc{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="splash" aria-live="polite">
-  <div class="sp-card" aria-hidden="true">
-    <div class="sp-art"><div class="sp-ball"><span class="sp-top"></span><span class="sp-bot"></span><i></i></div></div>
-    <div class="sp-lines"><span></span><span></span><span class="s"></span></div>
-    <div class="sp-no">PA/026</div>
-    <div class="sp-foil"></div>
+  <div class="sp-stars" aria-hidden="true"></div>
+  <div class="sp-orb" aria-hidden="true">
+    <div class="sp-ring r1"></div><div class="sp-ring r2"></div>
+    <div class="sp-rot"><i style="--a:0deg;--c1:#ffb36b;--c2:#e8452a"></i><i style="--a:45deg;--c1:#8fd0ff;--c2:#2f7be0"></i><i style="--a:90deg;--c1:#fff29a;--c2:#f2c21b"></i><i style="--a:135deg;--c1:#9be58b;--c2:#3a9e3a"></i><i style="--a:180deg;--c1:#e4b5ff;--c2:#9b4fd8"></i><i style="--a:225deg;--c1:#e0b48a;--c2:#a0602e"></i><i style="--a:270deg;--c1:#d7dde8;--c2:#7d8799"></i><i style="--a:315deg;--c1:#6f6a8a;--c2:#2a2640"></i></div>
+    <div class="sp-core"></div><div class="sp-arc"></div><div class="sp-pb"><span></span></div>
   </div>
-  <div class="sp-name">Poké<b>Alex</b></div>
-  <div class="sp-tag">Rachat &amp; revente de cartes Pokémon</div>
+  <div class="sp-name">PokéAlex</div>
+  <div class="sp-tag">Velkaïr x Petronas™</div>
   <ol class="sp-steps" id="spSteps"><li data-s="40">Application à jour</li><li data-s="85">Base de cartes</li><li data-s="100">Prix du jour</li></ol>
   <div class="sp-bar"><span id="spFill"></span></div>
   <div class="sp-msg" id="spMsg">Démarrage…</div>
@@ -1768,9 +1841,9 @@ function addHist(q){hist=[q,...hist.filter(h=>h!==q)].slice(0,8);ls.set(lk('hist
 function idle(){
   padMode(true);
   const ex0=L().ex[0],jv=LANG==='ja';
-  $('#res').innerHTML=cartBar()+`<div class="hello"><div class="guide" aria-hidden="true"><div class="gc"><div class="gc-h"><i></i><i></i></div><div class="gc-a"></div><div class="gc-t"><i></i><i></i><i></i></div><div class="gc-n">${esc(ex0)}</div></div>
-    <div class="gtip"><b>Le numéro est ici</b>${jv?'en bas de la carte · anciennes cartes : « No. 026 »':'en bas à gauche de la carte'}</div></div>
-    <div class="big">Quel est le numéro&nbsp;?</div>
+  $('#res').innerHTML=cartBar()+`<div class="hello"><span class="eyb"><i></i>COMPTOIR · ${DB?DB.cards.length.toLocaleString('fr-FR'):'—'} CARTES</span>
+    <div class="big serif">Une carte, un numéro,<br><span class="c1">ton</span> <span class="c2">prix.</span></div>
+    <div class="gtip2">${jv?'Le numéro est en bas de la carte · anciennes cartes : « No. 026 »':'Le numéro est en bas à gauche de la carte, ex. '+esc(ex0)}</div>
     <div class="langNow">${L().flag} Cartes ${L().adjs}</div>
     <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button><button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button></div>
     ${DESK?'<div class="sub">Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.</div>':''}
@@ -1937,7 +2010,8 @@ function invList(){try{fltUI()}catch(e){}
   it.sort(cmp);lastInvIt=it;
   const nb=it.reduce((a,i)=>a+i.q,0),val=it.reduce((a,i)=>a+(VP(i)||0)*i.q,0),wp=it.filter(i=>i.paid!=null),paid=wp.reduce((a,i)=>a+i.paid*i.q,0),pv=wp.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
   const unr=STK().filter(i=>!i.cl).length;
-  $('#iTot').innerHTML=`<span>Cartes</span><b>${nb} <span class="sub">(${it.length} différentes)</span></b><span>Valeur marché</span><b class="okc">${eur(val)}</b>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}${unr&&isf.cl!=='none'?`<span class="sub">${unr} carte${unr>1?'s':''} pas encore rangée${unr>1?'s':''}</span><b><button class="lnk2" data-unr="1">Voir ›</button></b>`:''}`;
+  const mvs=liveMoves(),up=mvs.filter(m=>m.to>m.from).length,dn=mvs.length-up;
+  $('#iTot').innerHTML=`<div class="hero"><span class="hk">Valeur de ton stock</span><span class="hv">${eur(val)}</span><span class="hp">${nb} carte${nb>1?'s':''} · ${it.length} différente${it.length>1?"s":""}${mvs.length?` · <em class="u">▲ ${up}</em> <em class="d">▼ ${dn}</em>`:''}</span></div>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}${unr&&isf.cl!=='none'?`<span class="sub">${unr} carte${unr>1?'s':''} pas encore rangée${unr>1?'s':''}</span><b><button class="lnk2" data-unr="1">Voir ›</button></b>`:''}`;
   if(!STK().length){$('#iList').innerHTML=`<div class="msg">Ton stock est vide.<br>Cherche une carte puis touche <b>📦 Ajouter à mon stock</b>.</div>`;return}
   if(!it.length){$('#iList').innerHTML='<div class="msg">Aucune carte ne correspond.</div>';return}
   if(DESK){$('#iList').innerHTML=invTable(it);return}
@@ -3629,12 +3703,12 @@ setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.c
   setTimeout(()=>{if(Date.now()-ls.get('iRefT',0)>20*36e5)refreshPrices()},5000);
 })();
 /* ---------- Thème clair / sombre ---------- */
-let theme=ls.get('theme','auto');
+let theme=ls.get('theme','dark');
 const LIGHTQ=matchMedia('(prefers-color-scheme: light)');
 function applyTheme(){
   const r=theme==='auto'?(LIGHTQ.matches?'light':'dark'):theme;
   document.documentElement.dataset.theme=r;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content',r==='light'?'#f2f4f8':'#06080d');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',r==='light'?'#f2f4f8':'#0b1022');
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',b.dataset.themeSet===theme));
 }
 LIGHTQ.addEventListener('change',applyTheme);
