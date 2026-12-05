@@ -987,6 +987,11 @@ async function loadJPN(){
 }
 /* Nom anglais d'une carte japonaise (pour les recherches eBay.com / PriceCharting / PSA) */
 let JPEN=null;
+// Anciennes cartes japonaises (1996-2001, sans numéro de carte) : le « No. 026 » imprimé est le numéro du Pokédex
+let JADEX=null,JADEXR=null;
+async function loadJADEX(){if(JADEX)return JADEX;JADEX=await idbGetK('kv','jadex').catch(()=>null);
+  if(!JADEX){try{JADEX=await getJSON('jadex.json',2,15000);idbPutK('kv','jadex',JADEX)}catch(e){JADEX=null;return {}}}
+  JADEXR={};for(const[d,ids]of Object.entries(JADEX))for(const id of ids)JADEXR[id]=JADEXR[id]||+d;return JADEX}
 async function loadJPEN(){if(JPEN)return JPEN;try{JPEN=await getJSON('jpnames-en.json',2,15000)}catch(e){JPEN={}}return JPEN}
 const JP_REG_EN=[['アローラ','Alolan '],['ガラル','Galarian '],['ヒスイ','Hisuian '],['パルデア','Paldean '],['ロケット団の',"Team Rocket's "],['ダーク','Dark ']];
 function jpEn(n){
@@ -998,12 +1003,22 @@ function jpEn(n){
 }
 function jpFr(n){
   if(!JPN||!n||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(n))return '';
-  const k=JPK.find(x=>n.includes(x));if(!k)return '';
+  // anciennes cartes : « ダーク » (obscur) et « 輝く » (brillant), parfois nom tronqué dans la base (ライチュ → ライチュウ)
+  let tag='';const P0=[['ダーク',' obscur'],['輝く',' brillant'],['わるい',' méchant'],['ひかる',' brillant']];
+  for(const [j,f] of P0)if(n.startsWith(j)&&!JPK.some(x=>n.startsWith(x)&&x.length>j.length+1&&n.slice(x.length).trim()==='')){const r=n.slice(j.length);if(JPK.some(x=>r.includes(x)||(x.startsWith(r)&&x.length-r.length===1))){tag=f;n=r}break}
+  // parmi les noms trouvés, celui qui laisse le moins de caractères non traduits
+  const left=x=>{const i=n.indexOf(x);return (n.length-x.length)*2-(i===0?1:0)};
+  let k=JPK.filter(x=>n.includes(x)).sort((a,b)=>left(a)-left(b)||b.length-a.length)[0];
+  if(!k){k=JPK.find(x=>x.startsWith(n)&&x.length-n.length===1);if(k)n=k}
+  if(!k)return '';
   const i=n.indexOf(k);let pre=n.slice(0,i),post=n.slice(i+k.length).trim().replace(/^([XY])(ex|EX)$/,'$1 $2');
-  let out=JPN[k],reg='';
+  let out=JPN[k]+tag,reg='';
   if(pre.endsWith('メガ')){out='Méga-'+out;pre=pre.slice(0,-2)}
   for(const [j,f] of JP_REG)if(pre.includes(j)){reg+=' '+f;pre=pre.replace(j,'')}
   if(/^[A-Za-zδ0-9 ]+$/.test(post))out+=' '+post;else if(post)out+=' '+post;
+  // cartes des champions d'arène (1998-2000) : « マチスのライチュウ » → « Raichu de Major Bob »
+  const GYM={'タケシ':'Pierre','カスミ':'Ondine','マチス':'Major Bob','エリカ':'Érika','キョウ':'Koga','ナツメ':'Morgane','カツラ':'Auguste','サカキ':'Giovanni','ロケット団':'Rocket'};
+  const gm=pre.match(/^(タケシ|カスミ|マチス|エリカ|キョウ|ナツメ|カツラ|サカキ|ロケット団)の$/);if(gm)return out+' de '+GYM[gm[1]]+reg;
   return (pre&&!/^[のの\s]*$/.test(pre)?pre+' ':'')+out+reg;
 }
 // Requêtes robustes : délai max 8 s par essai, nouvelles tentatives
@@ -1109,6 +1124,7 @@ async function fallbackDB(){
   return {updated:Date.now(),lang:LANG,partial:true,cards:cards.filter(c=>!/^(A\d|P-A|B\d)/.test(c.id)).map(c=>[c.id,c.localId,c.name,c.image||0,0,'']),sets:S,dupes:{},extra:{}};
 }
 function loadDB(force){
+  if(LANG==='ja'&&!JADEX)loadJADEX();
   if(dbLoading&&dbLang===LANG)return dbLoading;
   const lang=LANG;dbLang=lang;
   const p=(async()=>{
@@ -1158,6 +1174,7 @@ const isPromo=sid=>PROMO_SIDS.has(sid)||/-P$/.test(sid);
 const setLabel=(sid,name)=>{const n=name||setOf(sid).n;return LANG==='ja'?sid+(n?' · '+n:''):n};
 const REPRINTS={'cel25cc':'Réédition 25 ans','30th-c':'Réédition 30 ans'};
 function printed(no,sid){
+  if(LANG==='ja'&&/^(PMCG\d|neo\d)$/.test(sid)){const d=JADEXR?.[sid+'-'+no];return d?'No. '+String(d).padStart(3,'0')+' (Pokédex)':'sans numéro'}
   const s=setOf(sid);if(!s.of||/promo/i.test(s.n)||isPromo(sid)||REPRINTS[sid])return esc(no);
   const m=String(no).match(/^([A-Z]+)(\d+)$/i);
   if(m)return esc(no)+'/'+esc(m[1])+String(s.of).padStart(m[2].length,'0');
@@ -1609,7 +1626,11 @@ async function search(q){
   $('#res').innerHTML='<div class="spin"></div>';
   try{
     await loadDB();
-    const hits=find(qp);
+    let hits=find(qp),vint=[];
+    if(LANG==='ja'&&qp.kind==='promo'&&!qp.pre&&+qp.n>0&&+qp.n<=251){const D=await loadJADEX();
+      vint=(D[String(+qp.n)]||[]).map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(setOf(a.sid).rel||0)-(setOf(b.sid).rel||0));
+      const vs=new Set(vint.map(o=>o.id));hits=hits.filter(o=>!vs.has(o.id))}
+    if(vint.length){await renderHits([...vint,...[...hits].sort(newest)],qp.label,`<div class="hint">Ancienne carte japonaise : le « No. ${esc(qp.n)} » imprimé en bas est le numéro du Pokédex. ${vint.length+hits.length>1?'Compare la photo et le nom de la série pour choisir la bonne.':''}</div>`,seq);addHist(qp.label);return}
     if(!hits.length){$('#res').innerHTML=`<div class="msg">Aucune carte ${L().adj} pour <b>${esc(qp.label)}</b>.<br>Vérifie le numéro ou cherche par nom (🔍).${LANG==='ja'?'<br><span class="sub">La base japonaise ne contient pas encore toutes les séries.</span>':''}</div><div id="olh">${otherLangHint(qp)}</div>`;
       Promise.all(Object.keys(LANGS).filter(l=>l!==LANG).map(peekLang)).then(()=>{const el=$('#olh');if(el&&seq===searchSeq)el.innerHTML=otherLangHint(qp)});return}
     await renderHits([...hits].sort(newest),qp.label,'',seq);
