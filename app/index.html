@@ -913,12 +913,18 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 .ngBtns{display:flex;gap:10px;margin-top:auto}.ngBtns .addInv{flex:1;margin:0}.ngBtns .sec{width:auto;padding:0 18px}
 /* page de classeur */
 .binG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.binC{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:150px;padding:8px 6px;border-radius:14px;border:1px solid var(--line);background:var(--s1);text-align:center;cursor:pointer}
+.binC{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:150px;padding:20px 6px 8px;border-radius:14px;border:1px solid var(--line);background:var(--s1);text-align:center;cursor:pointer}
 .binC.ok{border-color:rgba(74,222,128,.45)}.binC.off{opacity:.45}.binC.ko{border-style:dashed}
 .binC img{width:56px;height:78px;border-radius:5px;object-fit:cover}
 .binC b{font-size:12px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.binC span{font-size:10.5px;color:var(--mut)}
 .binC .bn{position:absolute;left:7px;top:5px;font-size:9.5px}.binC .tick{position:absolute;right:7px;top:4px;font-size:14px;color:var(--ok)}
 .binC .q{font:800 26px Inter;color:var(--mut)}
+.binC.chk{border-color:rgba(242,196,90,.6);background:rgba(242,196,90,.06)}
+.bpair{display:flex;gap:4px;align-items:center}.bpair img{width:46px;height:64px}.binC img.bth{object-fit:cover;outline:1px dashed var(--line2)}.binC img.bth.solo{width:56px;height:78px}
+.binC .bv{font-size:10px;font-weight:700}.binC.ok .bv{color:var(--ok)}.binC.chk .bv{color:var(--gold)}
+.bpick{display:flex;gap:10px;margin:12px 0}.bbig{width:42%;align-self:flex-start;border-radius:10px;border:1px dashed var(--line2)}
+.balts{flex:1;display:flex;flex-direction:column;gap:8px}.balt{display:flex;gap:8px;align-items:center;text-align:left;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:12px Inter;cursor:pointer}
+.balt img{width:44px;height:61px;border-radius:4px;object-fit:cover;flex:none}.balt.on{border-color:var(--pri)}.balt i{color:var(--mut);font-style:normal;font-size:11px}
 .binF{display:flex}.binF label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}.binF input{height:46px;border-radius:14px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:700 17px Inter;padding:0 14px;box-sizing:border-box;width:100%}
 </style>
 </head>
@@ -1903,12 +1909,12 @@ function otherLangHint(qp){
     if(n)out.push(`<button class="sec" data-lang="${l}" data-relook="1">${LANGS[l].flag} ${n} carte${n>1?'s':''} en ${LANGS[l].code} : y passer</button>`)}
   return out.length?`<div class="msg" style="padding-top:0">${out.join(' ')}</div>`:'';
 }
-async function showCard(id,lang){
+async function showCard(id,lang,hint){
   if(lang&&lang!==LANG)setLang(lang,true);
   setTab('recherche');
   const seq=++searchSeq;
   $('#res').innerHTML='<div class="spin"></div>';
-  try{await loadDB();const o=byId.get(id);input=o?o.no:'';fresh=true;show();await renderHits([o||{id}],o?.no||'',`<div class="hint">Fiche ouverte depuis la liste</div>`,seq)}
+  try{await loadDB();const o=byId.get(id);input=o?o.no:'';fresh=true;show();await renderHits([o||{id}],o?.no||'',`<div class="hint">${hint||'Fiche ouverte depuis la liste'}</div>`,seq)}
   catch(e){$('#res').innerHTML='<div class="msg">Impossible de charger cette carte.</div>'}
 }
 
@@ -2969,6 +2975,19 @@ function numCands(txt){
   for(const m2 of t.matchAll(/\b(SWSH|SVP|SV|SM|XY|BW)\s?([0-9OoIl]{2,3})\b/g))out.push(m2[1]+dig(m2[2]));
   return [...new Set(out)];
 }
+// Chiffres souvent confondus par la lecture (1↔7, 0↔8…) : variantes testées UNIQUEMENT quand rien de valide n'a été lu.
+// Sans danger car chaque variante doit ensuite ressembler à la photo pour être retenue.
+const DCONF={0:'869',1:'74',2:'7',3:'851',4:'1',5:'63',6:'508',7:'12',8:'0369',9:'80'};
+function fuzzyNums(raw){
+  const out=new Set(),valid=x=>{const q=parse(x);return q&&find(q).length};
+  for(const x of raw){const m=x.match(/^(\D{0,4})(\d{1,3})\/(\D{0,4})(\d{1,3})$/);if(!m)continue;
+    const [,pa,a,pb,b]=m,bs=new Set([b]);if(b.length===2&&a.length===3)for(let d=0;d<10;d++)bs.add(b+d);
+    const as=new Set([a]);for(let i=0;i<a.length;i++)for(const r of DCONF[a[i]]||'')as.add(a.slice(0,i)+r+a.slice(i+1));
+    const bb=[...bs];for(const v of [...bs])for(let i=0;i<v.length;i++)for(const r of DCONF[v[i]]||'')bb.push(v.slice(0,i)+r+v.slice(i+1));
+    for(const A of as)for(const B of bb){const y=pa+A+'/'+pb+B;if(y!==x&&valid(y))out.add(y)}
+  }
+  return [...out].slice(0,12);
+}
 async function scanFile(f){
   if(!f)return;
   const url=URL.createObjectURL(f);
@@ -2982,6 +3001,8 @@ async function scanFile(f){
     const all=new Map(),valid=x=>{const q=parse(x);return q&&find(q).length};
     // bandes horizontales fines et agrandies, en partant du bas de la carte (où est imprimé le numéro)
     const Z=[];for(const y of [.83,.87,.8,.9,.77,.93,.74,.96,.71,.68,.65,.6])Z.push([Math.max(0,y-.04),Math.min(1,y+.04)]);
+    // bandes étroites côté gauche (cartes récentes : numéro en bas à gauche) et côté droit (anciennes)
+    Z.unshift([.885,.95,0,.42],[.85,.92,0,.5],[.8,.88,0,.5],[.87,.94,.5,1]);
     Z.push([.82,1,0,1,true],[.76,.92,0,1,true]);
     let n=0;
     for(const z of Z){
@@ -2991,7 +3012,31 @@ async function scanFile(f){
       if($('#scanMsg'))$('#scanMsg').textContent=`Lecture en cours… (${n}/${Z.length})`;
       if(c.some(x=>{const q=parse(x);return q&&find(q).length}))break;
     }
-    const ok=c.filter(x=>{const q=parse(x);return q&&find(q).length});
+    let ok=c.filter(x=>{const q=parse(x);return q&&find(q).length});
+    if(!ok.length)ok=fuzzyNums(c);
+    // contrôle par l'image : la photo doit ressembler à l'illustration officielle de la carte trouvée
+    if(ok.length){try{
+      $('#scanMsg')&&($('#scanMsg').textContent='Vérification de l\'image…');
+      const cs=cellSigs(bmp),lbl=o=>o.n+' · '+printed(o.no,o.sid).replace(/<[^>]+>/g,'');
+      let rk=await rankCands(cs,ok.flatMap(x=>find(parse(x))),24);
+      if(rk[0]&&sure(rk[0].s,rk[1]?.s??-1)){gClose();showCard(rk[0].o.id,null,`📷 Reconnue sur ta photo : numéro lu <b>et</b> image identique (${Math.round(rk[0].s*100)} %)`);toast('📷 '+lbl(rk[0].o));return}
+      if(rk.some(a=>a.s!=null)){
+        // l'image ne colle pas assez au numéro lu (chiffre mal lu ?) → on compare à toute la série du numéro
+        if(!(rk[0].s>=BIN_OK)){
+          $('#scanMsg')&&($('#scanMsg').textContent='Le numéro lu ne colle pas à l\'image : recherche dans la série…');
+          const sids=[...new Set(rk.map(a=>a.o.sid))].slice(0,2),pool=DB.cards.filter(c=>sids.includes(c[0].slice(0,c[0].length-c[1].length-1))).map(c=>byId.get(c[0])).filter(Boolean).slice(0,500);
+          for(let i=0;i<pool.length;i+=16)await Promise.all(pool.slice(i,i+16).map(refSig));
+          const r2=(await rankCands(cs,pool,99)).filter(a=>a.s!=null);
+          if(r2[0]&&r2[0].s>=.85&&r2[0].s-(r2[1]?.s??-1)>=.3){gClose();showCard(r2[0].o.id,null,`📷 Reconnue par l'image (${Math.round(r2[0].s*100)} %) — le numéro était mal lu`);toast('📷 '+lbl(r2[0].o));return}
+          if(r2[0]&&r2[0].s>(rk[0].s??-1))rk=r2;
+        }
+        // pas de certitude : on ne choisit jamais à ta place
+        gSheet(`<h2>📷 Laquelle est-ce ?</h2><div class="small">Je ne suis pas sûr à 100 % : touche la bonne carte (classées par ressemblance avec ta photo).</div>
+          <div class="bpick"><img src="${url}" alt="" class="bbig"><div class="balts">${rk.slice(0,4).map(a=>`<button class="balt" data-scanid="${esc(a.o.id)}">${imgTag(imgObj(a.o))}<span><b>${esc(a.o.n)}</b><br>${esc(printed(a.o.no,a.o.sid).replace(/<[^>]+>/g,''))} · ${esc(setOf(a.o.sid).n||a.o.sid)}<br><i>${a.s==null?'image indisponible':Math.max(0,Math.round(a.s*100))+' % de ressemblance'}</i></span></button>`).join('')}</div></div>
+          <button class="addInv" id="scanAgain">📷 Reprendre une photo</button><button class="close" data-gclose="1">Fermer</button>`);
+        return;
+      }
+    }catch(e){}}
     if(ok.length===1){gClose();input=ok[0];fresh=true;show();search(input);toast('📷 Numéro lu : '+ok[0]);return}
     const list=ok;
     gSheet(`<h2>📷 ${list.length?'Quel numéro ?':'Numéro non lu'}</h2><img src="${url}" class="scanImg" alt="">
@@ -3004,6 +3049,7 @@ async function scanFile(f){
 document.addEventListener('click',e=>{
   if(e.target.closest('#scanBtn')||e.target.closest('#scanAgain')){e.preventDefault();const i=$('#scanIn');i.value='';i.click();return}
   const q=e.target.closest('[data-scanq]');if(q){gClose();input=q.dataset.scanq;fresh=true;show();search(input)}
+  const si=e.target.closest('[data-scanid]');if(si){gClose();showCard(si.dataset.scanid,null,'📷 Carte choisie après le scan')}
 });
 document.addEventListener('change',e=>{if(e.target.id==='scanIn')scanFile(e.target.files[0])});
 
@@ -3971,49 +4017,178 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nego]');if
 document.addEventListener('click',e=>{if(e.target.closest('[data-binder]')){const i=$('#binIn');i.value='';i.click()}});
 document.addEventListener('change',e=>{if(e.target.id==='binIn')binderScan(e.target.files[0])});
 let BIN=null;
+/* --- Vérification visuelle : la photo de la case est comparée à l'image officielle de chaque carte candidate --- */
+// signature = zone de l'illustration (la partie qui change vraiment d'une carte à l'autre), 24×16 en couleur
+const SIGW=24,SIGH=16,SIGC=new Map();
+function sigOf(src,sx,sy,sw,sh){
+  sx+=sw*.08;sy+=sh*.1;sw*=.84;sh*=.42;
+  const c=document.createElement('canvas');c.width=SIGW;c.height=SIGH;const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingQuality='high';x.drawImage(src,sx,sy,sw,sh,0,0,SIGW,SIGH);
+  const d=x.getImageData(0,0,SIGW,SIGH).data,n=SIGW*SIGH,v=[new Float32Array(n),new Float32Array(n),new Float32Array(n)];
+  for(let i=0;i<n;i++){v[0][i]=d[i*4];v[1][i]=d[i*4+1];v[2][i]=d[i*4+2]}
+  // chaque canal centré et normalisé : insensible à la luminosité et à la balance des blancs de la photo
+  for(const a of v){let m=0;for(const t of a)m+=t;m/=n;let s=0;for(let i=0;i<n;i++){a[i]-=m;s+=a[i]*a[i]}s=Math.sqrt(s)||1;for(let i=0;i<n;i++)a[i]/=s}
+  return v;
+}
+const sigSim=(a,b)=>{let t=0;for(let k=0;k<3;k++){let s=0;const A=a[k],B=b[k];for(let i=0;i<A.length;i++)s+=A[i]*B[i];t+=s}return t/3};
+function loadImgCors(u){return new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=ko;i.src=u;setTimeout(ko,9000)})}
+async function refSig(o){
+  if(SIGC.has(o.id))return SIGC.get(o.id);
+  const p=(async()=>{for(const u of photos({...imgObj(o),lang:o.lang||LANG})){try{const im=await loadImgCors(u);return sigOf(im,0,0,im.naturalWidth,im.naturalHeight)}catch(e){}}return null})();
+  SIGC.set(o.id,p);return p;
+}
+// signatures de la case photo avec plusieurs cadrages (la pochette du classeur décale un peu la carte)
+function cellSigs(cb){
+  const W=cb.width,H=cb.height,out=[];
+  for(const ins of [0,.02,.04,.06,.08,.1])for(const dy of [-.04,-.02,0,.02,.04])for(const dx of [-.04,-.02,0,.02,.04]){
+    const sx=W*(ins+dx),sy=H*(ins*.9+dy),sw=W*(1-2*ins),sh=H*(1-1.8*ins);
+    if(sx<0||sy<0||sx+sw>W||sy+sh>H)continue;out.push(sigOf(cb,sx,sy,sw,sh));
+  }
+  return out;
+}
+const bestSim=(cs,r)=>r?Math.max(...cs.map(s=>sigSim(s,r))):null;
+// Classe les cartes candidates par ressemblance avec la photo de la case
+async function rankCands(cs,list,max=16){
+  const uniq=[...new Map(list.map(o=>[o.id,o])).values()].slice(0,max<99?max:1e4);
+  const sc=await Promise.all(uniq.map(async o=>({o,s:bestSim(cs,await refSig(o))})));
+  return sc.sort((a,b)=>(b.s??-1)-(a.s??-1)||newest(a.o,b.o));
+}
+// Verdict : « sûre » seulement si l'image officielle ressemble nettement à la photo ET aucune autre candidate n'est proche
+const BIN_OK=.68,BIN_MIN=.5,BIN_GAP=.25,sure=(s,s2)=>s!=null&&((s>=BIN_OK&&s-s2>=BIN_GAP)||(s>=.58&&s-s2>=.4));
+function verdict(cell,ranked){
+  cell.alts=ranked.slice(0,4);const b=ranked[0],s2=ranked[1]?.s??-1;
+  if(!b){cell.st='ko';return}
+  cell.o=b.o;cell.sim=b.s;
+  if(sure(b.s,s2)){cell.st='ok';cell.sel=true}
+  else if(b.s==null||b.s>=BIN_MIN){cell.st='chk';cell.sel=false}
+  else{cell.st='chk';cell.sel=false;cell.weak=true}
+}
+/* --- Découpe de la page : repère les séparations entre pochettes au lieu de couper en tiers fixes --- */
+function gridCuts(bmp){
+  const S=360/Math.max(bmp.width,bmp.height),w=Math.max(30,Math.round(bmp.width*S)),h=Math.max(30,Math.round(bmp.height*S));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  const prof=(len,other,at)=>{const p=new Float32Array(len);for(let a=0;a<len;a++){let s=0;for(let b=1;b<other;b++)s+=Math.abs(at(a,b)-at(a,b-1));p[a]=s/other}
+    const r=Math.max(1,Math.round(len*.012)),q=new Float32Array(len);for(let a=0;a<len;a++){let s=0,n=0;for(let k=a-r;k<=a+r;k++)if(k>=0&&k<len){s+=p[k];n++}q[a]=s/n}return q};
+  const px=prof(w,h,(a,b)=>g[b*w+a]),py=prof(h,w,(a,b)=>g[a*w+b]);
+  const axis=(p,len)=>{
+    const med=[...p].sort((a,b)=>a-b)[len>>1]||1,hi=med*.2;
+    let lo=0;while(lo<len*.18&&p[lo]<hi)lo++;let up=len-1;while(up>len*.82&&p[up]<hi)up--;
+    if(up-lo<len*.6){lo=0;up=len-1}
+    const span=up-lo,cut=f=>{const a=Math.round(lo+span*(f-.1)),b=Math.round(lo+span*(f+.1));let m=a;for(let i=a;i<=b;i++)if(p[i]<p[m])m=i;
+      // centre de la bande calme (bordures des 2 cartes + séparation)
+      const th=p[m]+(med-p[m])*.25;let l=m,r=m;while(l>a&&p[l-1]<=th)l--;while(r<b&&p[r+1]<=th)r++;return (l+r)/2};
+    let c1=cut(1/3),c2=cut(2/3);
+    const ok=v=>Math.abs((c1-lo)/span-1/3)<.08&&Math.abs((c2-lo)/span-2/3)<.08;if(!ok()){c1=lo+span/3;c2=lo+span*2/3}
+    return [lo,c1,c2,up+1].map(v=>v/len);
+  };
+  return {x:axis(px,w),y:axis(py,h)};
+}
+window.__binDbg={get B(){return BIN},refSig,bestSim,get DB(){return DB},byId:id=>byId.get(id)};
+function trimCard(bmp,sx,sy,sw,sh){
+  const S=200/Math.max(sw,sh),w=Math.max(20,Math.round(sw*S)),h=Math.max(20,Math.round(sh*S)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,sx,sy,sw,sh,0,0,w,h);const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  const pr=(len,oth,at)=>{const p=new Float32Array(len);for(let a=0;a<len;a++){let s=0;for(let b=1;b<oth;b++)s+=Math.abs(at(a,b)-at(a,b-1));p[a]=s/oth}return p};
+  const px=pr(w,h,(a,b)=>g[b*w+a]),py=pr(h,w,(a,b)=>g[a*w+b]);
+  const lim=(p,len)=>{const med=[...p].sort((a,b)=>a-b)[len>>1]||1,hi=med*.12;let lo=0;while(lo<len*.15&&p[lo]<hi)lo++;let up=len-1;while(up>len*.85&&p[up]<hi)up--;return up-lo<len*.6?[0,1]:[Math.max(0,lo-1)/len,Math.min(len,up+2)/len]};
+  const [a,b]=lim(px,w),[c2,d2]=lim(py,h),r=((b-a)*sw)/((d2-c2)*sh);return r>.64&&r<.8?[a,c2,b,d2]:null;
+}
 async function binderScan(f){
   if(!f)return;
   const url=URL.createObjectURL(f);
-  BIN={url,cells:Array.from({length:9},(_,i)=>({i,st:'wait'})),cl:ls.get('binCl',''),pg:ls.get('binPg',1)};
+  BIN={url,busy:true,cells:Array.from({length:9},(_,i)=>({i,st:'wait'})),cl:ls.get('binCl',''),pg:ls.get('binPg',1)};
   binDraw('Première fois : chargement du lecteur (quelques secondes).');
   try{
     await loadDB();const bmp=await createImageBitmap(f),w=await tessWorker();
-    const W=bmp.width,H=bmp.height,cw=W/3,ch=H/3;
+    const W=bmp.width,H=bmp.height,G=gridCuts(bmp);BIN.grid=G;
     for(let k=0;k<9;k++){
       const cell=BIN.cells[k];cell.st='run';binDraw(`Lecture de la case ${k+1} sur 9…`);
-      const cb=await createImageBitmap(bmp,Math.round((k%3)*cw+cw*.04),Math.round(Math.floor(k/3)*ch+ch*.03),Math.round(cw*.92),Math.round(ch*.94));
-      const all=new Map();let hit=null;
-      for(const z of [[.84,.95],[.8,.92],[.87,.99],[.76,.88],[.82,1,0,1,true],[.9,.98],[.86,.94,0,.6],[.88,.97,0,.55,true],[.72,.84],[.78,.9,0,.6,true],[.92,1,0,.6]]){
-        const r=await w.recognize(scanCanvas(cb,...z));
+      const cx=k%3,cy=Math.floor(k/3);let x0=G.x[cx]*W,x1=G.x[cx+1]*W,y0=G.y[cy]*H,y1=G.y[cy+1]*H;
+      // recadrage fin sur la carte (retire le fond de pochette autour)
+      {const t=trimCard(bmp,x0,y0,x1-x0,y1-y0);if(t)[x0,y0,x1,y1]=[x0+(x1-x0)*t[0],y0+(y1-y0)*t[1],x0+(x1-x0)*t[2],y0+(y1-y0)*t[3]]}
+      {const ex=(x1-x0)*.04,ey=(y1-y0)*.03;x0=Math.max(0,x0-ex);x1=Math.min(W,x1+ex);y0=Math.max(0,y0-ey);y1=Math.min(H,y1+ey)} // marge : la carte n'est jamais coupée
+const cb=await createImageBitmap(bmp,Math.round(x0),Math.round(y0),Math.max(8,Math.round(x1-x0)),Math.max(8,Math.round(y1-y0)));
+      // vignette de la case, affichée à côté de la carte proposée pour comparer d'un coup d'œil
+      {const t=document.createElement('canvas'),r=Math.min(1,180/cb.height);t.width=Math.round(cb.width*r);t.height=Math.round(cb.height*r);t.getContext('2d').drawImage(cb,0,0,t.width,t.height);cell.th=t.toDataURL('image/jpeg',.7)}
+      const cs=cellSigs(cb);cell.cs=cs;
+      const all=new Map();let ranked=[];
+      const Z=[[.885,.95,0,.42],[.88,.96,0,.42,true],[.84,.95],[.8,.92],[.87,.94,.5,1],[.87,.99],[.76,.88],[.82,1,0,1,true],[.9,.98],[.86,.94,0,.6],[.88,.97,0,.55,true],[.72,.84],[.78,.9,0,.6,true],[.92,1,0,.6],[.85,.96,.4,1],[.7,.82,0,1,true]];
+      for(let zi=0;zi<Z.length;zi++){
+        const r=await w.recognize(scanCanvas(cb,...Z[zi]));
         for(const x of numCands(r.data.text||''))all.set(x,(all.get(x)||0)+1);
-        const ok=[...all.keys()].sort((a,b)=>all.get(b)-all.get(a)).filter(x=>{const q=parse(x);return q&&find(q).length});
-        if(ok.length){hit=ok[0];break}
+        const ok=[...all.keys()].filter(x=>{const q=parse(x);return q&&find(q).length});
+        if(!ok.length)continue;
+        // toutes les cartes qui portent un des numéros lus, puis classement par ressemblance visuelle
+        ranked=await rankCands(cs,ok.flatMap(x=>find(parse(x)).map(o=>({...o,q:x}))));
+        if(ranked[0]&&sure(ranked[0].s,ranked[1]?.s??-1))break; // sûr : inutile de relire
       }
-      if(hit){const o=[...find(parse(hit))].sort(newest)[0];cell.q=hit;cell.o=o;cell.st='ok';cell.sel=true}else cell.st='ko';
+      if(!ranked.length){const fz=fuzzyNums([...all.keys()]);if(fz.length)ranked=await rankCands(cs,fz.flatMap(x=>find(parse(x)).map(o=>({...o,q:x}))),24)}
+      if(ranked.length){verdict(cell,ranked);cell.q=cell.o.q||[...all.keys()][0]}else cell.st='ko';
     }
-    binDraw();
-  }catch(err){gSheet(`<h2>📒 Scan indisponible</h2><div class="small">Le lecteur n'a pas pu se charger (il faut du réseau la première fois).</div><button class="close" data-gclose="1">Fermer</button>`)}
+    // 2e passage : numéro illisible → on compare la photo à toutes les cartes des séries déjà trouvées sur la page
+    const miss=BIN.cells.filter(c=>c.st==='ko'||(c.st==='chk'&&(c.weak||c.sim==null||c.sim<BIN_OK)));
+    // séries classées par nombre de cartes sûres sur la page, puis celles des numéros mal lus
+    const cnt={};BIN.cells.filter(c=>c.st==='ok').forEach(c=>cnt[c.o.sid]=(cnt[c.o.sid]||0)+1);
+    const sids=[...new Set(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).concat(miss.flatMap(c=>(c.alts||[]).map(a=>a.o.sid))))].slice(0,6);
+    let left=miss.slice(),pool=[];
+    for(const sid of sids){
+      if(!left.length)break;
+      binDraw(`Numéro illisible sur ${left.length} case${left.length>1?'s':''} : comparaison avec les images de « ${esc(setOf(sid).n||sid)} »…`);
+      const add=DB.cards.filter(c=>c[0].slice(0,c[0].length-c[1].length-1)===sid).map(c=>byId.get(c[0])).filter(Boolean).slice(0,400);
+      for(let i=0;i<add.length;i+=16)await Promise.all(add.slice(i,i+16).map(refSig));
+      pool=pool.concat(add);
+      for(const c of left){
+        const r=(await rankCands(c.cs,pool.concat((c.alts||[]).map(a=>a.o)),99)).filter(a=>a.s!=null);
+        if(r[0]&&r[0].s>=BIN_MIN&&(c.st==='ko'||r[0].s>(c.sim??-1))){c.alts=r.slice(0,4);c.o=r[0].o;c.sim=r[0].s;c.q='image';c.vis=true;c.weak=r[0].s<BIN_OK;
+          // trouvée sans numéro : « sûre » seulement si la ressemblance est quasi parfaite et loin devant toutes les autres cartes
+          const ok=r[0].s>=.85&&r[0].s-(r[1]?.s??-1)>=.3;c.st=ok?'ok':'chk';c.sel=ok}
+      }
+      left=left.filter(c=>c.st!=='ok');
+    }
+    BIN.busy=false;binDraw();
+  }catch(err){console.error(err);gSheet(`<h2>📒 Scan indisponible</h2><div class="small">Le lecteur n'a pas pu se charger (il faut du réseau la première fois).</div><button class="close" data-gclose="1">Fermer</button>`)}
 }
 function binDraw(msg){
-  const B=BIN,n=B.cells.filter(c=>c.st==='ok'&&c.sel).length,done=B.cells.every(c=>c.st==='ok'||c.st==='ko');
-  gSheet(`<h2>📒 Page de classeur</h2><div class="small">${msg||(done?`${B.cells.filter(c=>c.st==='ok').length} carte(s) reconnue(s) sur 9. Décoche une case si besoin, tape le numéro d'une case non lue.`:'')}</div>
-  <div class="binG">${B.cells.map(c=>`<div class="binC ${c.st}${c.st==='ok'&&!c.sel?' off':''}" data-bc="${c.i}">
+  const B=BIN,n=B.cells.filter(c=>(c.st==='ok'||c.st==='chk')&&c.sel).length,done=!B.busy&&B.cells.every(c=>['ok','ko','chk'].includes(c.st));
+  const nOk=B.cells.filter(c=>c.st==='ok').length,nChk=B.cells.filter(c=>c.st==='chk').length,nKo=B.cells.filter(c=>c.st==='ko').length;
+  const pct=s=>s==null?'':` · ${Math.max(0,Math.round(s*100))} %`;
+  gSheet(`<h2>📒 Page de classeur</h2><div class="small">${msg||(done?`<b class="okc">${nOk} sûre${nOk>1?'s':''}</b>${nChk?` · <b style="color:var(--gold)">${nChk} à vérifier</b>`:''}${nKo?` · ${nKo} non lue${nKo>1?'s':''}`:''}. Seules les cartes sûres sont cochées : touche une case orange pour confirmer ou choisir la bonne carte.`:'')}</div>
+  <div class="binG">${B.cells.map(c=>`<div class="binC ${c.st}${(c.st==='ok'||c.st==='chk')&&!c.sel?' off':''}" data-bc="${c.i}">
     <span class="bn">case ${c.i+1}</span>
-    ${c.st==='ok'?`${imgTag(imgObj(c.o))}<b>${esc(c.o.n)}</b><span>${esc(c.q)}</span><span class="tick">${c.sel?'✓':'○'}</span>`:c.st==='ko'?`<span class="q">?</span><button class="lnk2" data-bq="${c.i}">Taper le n°</button>`:c.st==='run'?'<span class="spin sm"></span>':'<span class="q">…</span>'}
+    ${c.st==='ok'||c.st==='chk'?`<div class="bpair">${c.th?`<img src="${c.th}" alt="" class="bth">`:''}${imgTag(imgObj(c.o))}</div><b>${esc(c.o.n)}</b><span>${esc(printed(c.o.no,c.o.sid).replace(/<[^>]+>/g,''))} · ${esc(setOf(c.o.sid).n||c.o.sid)}</span><span class="bv">${c.st==='ok'?'✓ sûre':c.weak?'⚠️ ne ressemble pas':c.vis?'🔎 trouvée par l\'image':'⚠️ à vérifier'}${pct(c.sim)}</span><span class="tick">${c.sel?'✓':'○'}</span>`
+    :c.st==='ko'?`${c.th?`<img src="${c.th}" alt="" class="bth solo">`:'<span class="q">?</span>'}<button class="lnk2" data-bq="${c.i}">Taper le n°</button>`:c.st==='run'?'<span class="spin sm"></span>':'<span class="q">…</span>'}
   </div>`).join('')}</div>
   ${done?`<div class="srow binF" style="gap:8px;margin-top:12px"><label class="edl" style="flex:1">Classeur<input id="binCl" value="${esc(B.cl)}" placeholder="ex. A" autocomplete="off"></label><label class="edl" style="width:110px">Page<input id="binPg" inputmode="numeric" value="${B.pg}"></label></div>
   <button class="addInv" data-binadd="1"${n?'':' disabled'}>📦 Ajouter ${n} carte${n>1?'s':''} au stock</button>`:''}
   <button class="close" data-gclose="1">Fermer</button>`);
 }
+// Fiche d'une case : photo de la case à côté des cartes possibles, on touche la bonne
+function binPick(i){
+  const x=BIN.cells[i];BIN.cl=$('#binCl')?.value??BIN.cl;BIN.pg=+($('#binPg')?.value||BIN.pg);
+  const pct=s=>s==null?'image indisponible':Math.max(0,Math.round(s*100))+' % de ressemblance';
+  gSheet(`<h2>📒 Case ${i+1}</h2><div class="small">À gauche ta photo. Touche la carte qui est vraiment dans la pochette.</div>
+  <div class="bpick">${x.th?`<img src="${x.th}" alt="" class="bbig">`:''}<div class="balts">${(x.alts||[]).map((a,j)=>`<button class="balt${a.o.id===x.o?.id?' on':''}" data-bpk="${j}">${imgTag(imgObj(a.o))}<span><b>${esc(a.o.n)}</b><br>${esc(printed(a.o.no,a.o.sid).replace(/<[^>]+>/g,''))} · ${esc(setOf(a.o.sid).n||a.o.sid)}<br><i${a.s!=null&&a.s<BIN_MIN?' style="color:#f87171"':''}>${pct(a.s)}${a.s!=null&&a.s<BIN_MIN?' · ne ressemble pas':''}</i></span></button>`).join('')}</div></div>
+  <button class="sec" data-bq="${i}" style="width:100%">Aucune : taper le numéro</button>
+  <button class="sec" data-bnone="${i}" style="width:100%">Ne pas ajouter cette case</button>
+  <button class="close" data-bback="1">Retour</button>`);
+  BIN.pick=i;
+}
 $('#gIn').addEventListener('click',async e=>{
   if(!BIN)return;
-  const c=e.target.closest('[data-bc]');const bq=e.target.closest('[data-bq]');
-  if(bq){const i=+bq.dataset.bq,v=prompt('Numéro de la carte (case '+(i+1)+')','');if(v){const q=parse(v.trim()),r=q?find(q):[];if(r.length){const x=BIN.cells[i];x.o=[...r].sort(newest)[0];x.q=v.trim();x.st='ok';x.sel=true}else toast('Numéro introuvable')}binDraw();return}
-  if(c&&!e.target.closest('button')){const x=BIN.cells[+c.dataset.bc];if(x.st==='ok'){x.sel=!x.sel;BIN.cl=$('#binCl')?.value||BIN.cl;BIN.pg=+($('#binPg')?.value||BIN.pg);binDraw()}return}
+  const c=e.target.closest('[data-bc]'),bq=e.target.closest('[data-bq]');
+  if(e.target.closest('[data-bback]')){binDraw();return}
+  const pk=e.target.closest('[data-bpk]');if(pk){const x=BIN.cells[BIN.pick],a=x.alts[+pk.dataset.bpk];x.o=a.o;x.sim=a.s;x.q=a.o.q||x.q;x.st=x.st==='ok'&&a===x.alts[0]?'ok':'chk';x.weak=false;x.sel=true;binDraw();return}
+  const no=e.target.closest('[data-bnone]');if(no){const x=BIN.cells[+no.dataset.bnone];x.sel=false;binDraw();return}
+  if(bq){const i=+bq.dataset.bq,v=prompt('Numéro imprimé en bas de la carte (case '+(i+1)+')','');if(v){const q=parse(v.trim()),r=q?find(q):[];
+    if(r.length){const x=BIN.cells[i];const ranked=x.cs?await rankCands(x.cs,r):r.map(o=>({o,s:null}));x.alts=ranked.slice(0,4);x.o=ranked[0].o;x.sim=ranked[0].s;x.q=v.trim();const lone=ranked.length===1&&(ranked[0].s==null||ranked[0].s>=BIN_MIN);x.st=lone?'ok':'chk';x.weak=!lone&&ranked[0].s!=null&&ranked[0].s<BIN_MIN;x.sel=lone;if(!lone){binPick(i);return}}else toast('Numéro introuvable')}binDraw();return}
+  if(c&&!e.target.closest('button')){const x=BIN.cells[+c.dataset.bc];BIN.cl=$('#binCl')?.value??BIN.cl;BIN.pg=+($('#binPg')?.value||BIN.pg);
+    if(x.st==='chk'){binPick(x.i);return}
+    if(x.st==='ok'){x.sel=!x.sel;binDraw()}return}
   const add=e.target.closest('[data-binadd]');if(!add)return;
   const cl=($('#binCl')?.value||'').trim(),pg=+($('#binPg')?.value||0)||null;ls.set('binCl',cl);if(pg)ls.set('binPg',pg+1);
   add.disabled=true;add.textContent='Ajout en cours…';let n=0;
-  for(const x of BIN.cells.filter(c=>c.st==='ok'&&c.sel)){
+  for(const x of BIN.cells.filter(c=>(c.st==='ok'||c.st==='chk')&&c.sel)){
     const v=await fetchCard(x.o.id).catch(()=>null);
     let it;if(v){const st=makeState(v.d);it=invFromState(st)}else it={id:x.o.id,lang:LANG,n:x.o.n,fr:'',sid:x.o.sid,sn:setOf(x.o.sid).n||'',no:x.o.no,pr:printed(x.o.no,x.o.sid).replace(/<[^>]+>/g,''),lab:'',img:imgObj(x.o).image,price:null,pt:Date.now(),paid:null,q:1};
     if(cl){it.cl=cl;if(pg){it.pg=pg;it.cs=x.i+1}}
