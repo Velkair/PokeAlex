@@ -154,7 +154,17 @@ if (!ONLY || ONLY === "offline") {
       if (l === "en") for (const id of known) raw[id] = [frOff[id][0], frOff[id][10] || 0];
       if (l === "ja") for (const k of ["w-jasup", "w-pcjsup"]) { const sp = (await store.get(k))?.prices || {}; for (const [id, x] of Object.entries(sp)) if (x?.pid && !raw[id]?.[0]) raw[id] = [x.pid, 0]; }
       const start = new Map(); for (const [id, a] of Object.entries(raw)) if (a?.[0]) start.set(id, a[0]);
-      const v = verify(l, ix.cards, start, (c) => (l === "ja" ? enFromJp(c[2]) : c[2]), l === "ja" ? westExp : null);
+      // noms anglais des cartes japonaises : traduction Limitless (par numéro, sinon par nom), sinon nom du Pokémon
+      let enJa = (c) => enFromJp(c[2]);
+      if (l === "ja") {
+        const lim = (await store.get("w-lim"))?.sets || {}, nk = (x) => String(x || "").normalize("NFKC").replace(/\s/g, "");
+        const cnt = new Map(), byNo = new Map();
+        for (const [code, S] of Object.entries(lim)) for (const [no, jp, en] of S.cards || []) { if (!en || !jp) continue; const m = cnt.get(nk(jp)) || new Map(); m.set(en, (m.get(en) || 0) + 1); cnt.set(nk(jp), m); byNo.set(code.toUpperCase() + "|" + String(+no || no), en); }
+        const dict = new Map([...cnt].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
+        const sidOf = (c) => c[0].slice(0, c[0].length - String(c[1]).length - 1);
+        enJa = (c) => byNo.get(sidOf(c).toUpperCase() + "|" + String(+c[1] || c[1])) || dict.get(nk(c[2])) || enFromJp(c[2]);
+      }
+      const v = verify(l, ix.cards, start, (c) => (l === "ja" ? enJa(c) : c[2]), l === "ja" ? westExp : null);
       const pids = {};
       for (const [id, pid] of v.linked) pids[id] = [pid, raw[id]?.[1] || 0, 0, v.src.get(id) || (v.fix[id] ? 3 : 0)];
       const off = buildOffline(pids, guide); off.fix = v.fix;

@@ -9,7 +9,7 @@ def ok(name, cond, info=''):
     res.append(('OK ' if cond else 'KO ') + name + (' — ' + str(info)[:160] if info else ''))
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(proxy={'server': px} if px else None)
+    b = pw.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -96,6 +96,18 @@ with sync_playwright() as pw:
         before = pg.evaluate("document.documentElement.dataset.theme"); pg.locator('[data-theme-toggle]').filter(visible=True).first.click(); after = pg.evaluate("document.documentElement.dataset.theme")
         ok(nm + ' thème clair/sombre', before != after, f'{before}->{after}')
         
+        # Nouveautés : carte déjà en stock, conseil d'achat, filtres, prix auto, rentabilité
+        pg.evaluate("document.querySelector('#nav button[data-t=recherche]').click()"); pg.wait_for_timeout(300)
+        search('fr', '199/165')
+        ok(nm + ' déjà en stock', pg.locator('#res .owned').count() > 0)
+        pg.locator('#res .shopIn').first.fill('50'); pg.locator('#res .shopIn').first.dispatch_event('input'); pg.wait_for_timeout(300)
+        ok(nm + ' conseil d\'achat', 'Bénéfice estimé' in pg.locator('#res .shopV').first.inner_text(), pg.locator('#res .shopV').first.inner_text()[:100])
+        pg.evaluate("document.querySelector('#nav button[data-t=bilan]').click()"); pg.wait_for_timeout(600)
+        ok(nm + ' rentabilité par lieu', 'Rentabilité' in pg.locator('#vBilan').inner_text())
+        pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(300)
+        if nm == 'iphone' and pg.locator('#setBack').is_visible(): pg.click('#setBack')
+        pg.click('[data-sec="vente"]'); pg.wait_for_timeout(300)
+        ok(nm + ' prix de vente auto', 'Marge minimum' in pg.locator('#saleBox').inner_text())
         ok(nm + ' AUCUNE ERREUR JS', not errs, errs)
         ctx.close()
     b.close()
