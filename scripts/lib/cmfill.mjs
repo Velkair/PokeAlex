@@ -13,10 +13,14 @@ let JPEN = null, JPK = [];
 export function enFromJp(jp) {
   if (!JPEN) { try { JPEN = JSON.parse(fs.readFileSync(new URL("../../app/jpnames-en.json", import.meta.url), "utf8")); } catch { JPEN = {}; } JPK = Object.keys(JPEN).sort((a, b) => b.length - a.length); }
   let s = String(jp).normalize("NFKC"), pre = "";
+  if (/^[\x20-\x7E]+$/.test(s)) return s; // nom déjà en lettres latines
   const EN = { "草": "Grass", "炎": "Fire", "水": "Water", "雷": "Lightning", "超": "Psychic", "闘": "Fighting", "悪": "Darkness", "鋼": "Metal", "フェアリー": "Fairy", "ドラゴン": "Dragon", "無色": "Colorless" };
   const en = s.match(/^(?:基本)?(草|炎|水|雷|超|闘|悪|鋼|フェアリー)エネルギー$/); if (en) return EN[en[1]] + " Energy";
   if (/^闇のエネルギー$/.test(s)) return "Darkness Energy"; if (/^鋼のエネルギー$/.test(s)) return "Metal Energy";
-  for (const [a, b] of [["メガ", "M "], ["かがやく", "Radiant "], ["ヒスイ", "Hisuian "], ["アローラ", "Alolan "], ["ガラル", "Galarian "], ["パルデア", "Paldean "], ["ダーク", "Dark "], ["ロケット団の", "Team Rocket's "]])
+  for (const [a, b] of [["メガ", "M "], ["かがやく", "Radiant "], ["ひかる", "Shining "], ["わるい", "Dark "], ["やさしい", "Light "], ["ヒスイ", "Hisuian "], ["アローラ", "Alolan "], ["ガラル", "Galarian "], ["パルデア", "Paldean "], ["ダーク", "Dark "], ["ロケット団の", "Team Rocket's "],
+    ["タケシの", "Brock's "], ["カスミの", "Misty's "], ["マチスの", "Lt. Surge's "], ["エリカの", "Erika's "], ["キョウの", "Koga's "], ["ナツメの", "Sabrina's "], ["カツラの", "Blaine's "], ["サカキの", "Giovanni's "],
+    ["ハヤトの", "Falkner's "], ["ツクシの", "Bugsy's "], ["アカネの", "Whitney's "], ["マツバの", "Morty's "], ["シジマの", "Chuck's "], ["ミカンの", "Jasmine's "], ["ヤナギの", "Pryce's "], ["イブキの", "Clair's "],
+    ["アクア団の", "Team Aqua's "], ["マグマ団の", "Team Magma's "], ["ギンガ団の", "Team Galactic's "]])
     if (s.startsWith(a) && JPK.some((k) => s.slice(a.length).startsWith(k))) { pre += b; s = s.slice(a.length); }
   for (const k of JPK) if (s.startsWith(k)) return (pre + JPEN[k] + " " + s.slice(k.length).replace(/&/g, " & ").trim()).trim();
   return "";
