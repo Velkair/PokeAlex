@@ -1063,8 +1063,8 @@ async function fetchCard(id,lang){
     if(d){await loadOff(lang);const O=OFFS[lang];
       // contrôle carte par carte de la nuit : la fiche donnée par TCGdex était celle d'une autre carte
       if(O?.fix&&id in O.fix){const oc=O.fix[id]?offCard(id,lang):null;
-        d=oc?{...d,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:3,nightPrice:1}:{...d,pricing:{...(d.pricing||{}),cardmarket:null},pbad:1}}
-      else if(!d.pricing?.cardmarket?.idProduct){const oc=offCard(id,lang);if(oc)d={...d,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:oc.pmatch||0,nightPrice:1}}}
+        d=oc?{...d,variants_detailed:undefined,variants:oc.variants,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:3,nightPrice:1}:{...d,variants_detailed:undefined,pricing:{...(d.pricing||{}),cardmarket:null},pbad:1}}
+      else if(!d.pricing?.cardmarket?.idProduct){const oc=offCard(id,lang);if(oc)d={...d,variants_detailed:undefined,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:oc.pmatch||0,nightPrice:1}}}
     const v={t:Date.now(),d};CC.set(key,v);idbPutK('cards',key,v);return v}
   catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return await offFetch(id,lang)}
 }
@@ -1298,7 +1298,7 @@ function decide0(v,st){
     }
     return{price:Math.min(p,v.cm),conf:'faible',why:"Cardmarket et Pokécardex ne donnent pas le même prix : l'app retient le plus bas par prudence. Vérifie la fiche avant d'acheter."};
   }
-  if(st.dupe)return{price:v.cm,conf:'faible',why:"La fiche Cardmarket de cette carte est aussi utilisée pour une autre carte : prix peut-être faux."+(pc===undefined&&v.base?' Vérification Pokécardex en cours…':'')};
+  if(st.dupe&&!st.c?.pmatch)return{price:v.cm,conf:'faible',why:"La fiche Cardmarket de cette carte est aussi utilisée pour une autre carte : prix peut-être faux."+(pc===undefined&&v.base?' Vérification Pokécardex en cours…':'')};
   if(tp===false)return{price:v.cm,conf:'faible',why:"Gros écart avec le prix américain TCGplayer : peut-être le prix d'une autre version."};
   if(v.src2)return{price:v.cm,conf:tp?'bonne':'moyenne',why:'Prix Cardmarket obtenu par une 2ᵉ source (pokemontcg.io).'};
   if(tp)return{price:v.cm,conf:'bonne',why:'Prix Cardmarket cohérent avec TCGplayer.'+(v.base&&pc===undefined?' Vérification Pokécardex en cours…':'')};
@@ -1325,7 +1325,7 @@ function makeState(c,extra,hint){
     if(m>=0)sel=m;
   }
   if(!vs[sel]?.cm&&vs[sel]?.est==null){const i=vs.findIndex(v=>v.cm||v.est!=null);if(i>=0)sel=i}
-  const st={c,vs,sel,pcx:LANG==='fr'&&PCX?undefined:null,dupe:!!DB?.dupes?.[c.id],extra,hint,seenIdx:hint?sel:-1};
+  const st={c,vs,sel,pcx:LANG==='fr'&&PCX?undefined:null,dupe:!!DB?.dupes?.[c.id]&&!c.pmatch&&!(DB.dupes[c.id]||[]).every(x=>OFFS[LANG]?.fix&&x in OFFS[LANG].fix),extra,hint,seenIdx:hint?sel:-1};
   CS.set(c.id,st);return st;
 }
 function cardHTML(st){
