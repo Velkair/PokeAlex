@@ -834,7 +834,7 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 #bgfx .tw{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 78% 12%,#fff,transparent),radial-gradient(1.4px 1.4px at 64% 44%,#fff,transparent),radial-gradient(1.2px 1.2px at 22% 62%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 78%,#fff,transparent),radial-gradient(1.2px 1.2px at 40% 88%,#fff,transparent);opacity:.25;animation:tw 3.6s ease-in-out infinite alternate}
 @keyframes neb{to{transform:translate(5%,-4%) scale(1.1)}}
 @keyframes tw{to{opacity:.75}}
-:root[data-theme=light] #bgfx{display:none}
+:root[data-theme=light] #bgfx .neb,:root[data-theme=light] #bgfx .tw{display:none} /* thème clair : pas de ciel étoilé, mais les effets de saison restent */
 #app{z-index:1}
 /* accueil : mini-cartes des dernières cartes */
 .seenH{margin:20px 0 10px;font:700 11px Inter;letter-spacing:2px;text-transform:uppercase;color:var(--mut)}
@@ -878,7 +878,7 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 .view.vin{animation:vin .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes vin{from{opacity:0;transform:translateY(10px)}}
 .flyc{position:fixed;z-index:60;border-radius:8px;object-fit:cover;pointer-events:none;box-shadow:0 16px 40px rgba(0,0,0,.5)}
-@media (prefers-reduced-motion:reduce){#bgfx *,.phw .holo,.view.vin{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#bgfx .neb,#bgfx .tw,.phw .holo,.view.vin{animation:none!important}}
 
 /* effets de saison */
 #bgfx .sea{position:absolute;inset:0}
@@ -886,6 +886,9 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 #bgfx .sea.neige i{border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8)}
 #bgfx .sea.petales i{border-radius:80% 0 80% 0;background:linear-gradient(135deg,#ffd1e6,#ff8ec2)}
 #bgfx .sea.feuilles i{border-radius:0 80% 0 80%;background:linear-gradient(135deg,#ffb347,#d35400)}
+:root[data-theme=light] #bgfx .sea.neige i{background:#cfdcf2;box-shadow:0 0 0 1px rgba(120,140,180,.35),0 1px 4px rgba(60,80,130,.25)}
+:root[data-theme=light] #bgfx .sea.lucioles i{background:#ffd54a;box-shadow:0 0 8px 2px rgba(230,170,0,.55)}
+:root[data-theme=light] #bgfx .sea{opacity:.9}
 #bgfx .sea.lucioles i{top:auto;bottom:-10px;border-radius:50%;background:#fff3a6;box-shadow:0 0 10px 3px rgba(255,230,120,.7);animation-name:seaRise}
 @keyframes seaFall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--dr),50vh) rotate(180deg)}100%{transform:translate(calc(var(--dr)*-1),110vh) rotate(360deg)}}
 @keyframes seaRise{0%{transform:translate(0,0);opacity:0}15%{opacity:var(--o)}60%{transform:translate(var(--dr),-55vh)}100%{transform:translate(calc(var(--dr)*-1),-105vh);opacity:0}}
@@ -910,7 +913,7 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 .ngMe.hid .ngMg,.ngMe.hid .ngLeg{filter:blur(9px);user-select:none}
 #ngR{width:100%;height:44px;accent-color:#9db4ff}
 .ngLeg{display:flex;justify-content:space-between;font-size:11.5px;color:#9aa4c7}
-.ngBtns{display:flex;gap:10px;margin-top:auto}.ngBtns .addInv{flex:1;margin:0}.ngBtns .sec{width:auto;padding:0 18px}
+.ngBtns{display:flex;gap:10px;margin-top:auto}@media (min-width:1024px){.ngIn{min-height:0;padding-top:48px}.ngBtns{margin-top:6px}}.ngBtns .addInv{flex:1;margin:0}.ngBtns .sec{width:auto;padding:0 18px}
 /* page de classeur */
 .binG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .binC{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:150px;padding:20px 6px 8px;border-radius:14px;border:1px solid var(--line);background:var(--s1);text-align:center;cursor:pointer}
@@ -920,6 +923,16 @@ h1{font:400 34px/1.05 var(--serif)!important;letter-spacing:0!important}
 .binC .bn{position:absolute;left:7px;top:5px;font-size:9.5px}.binC .tick{position:absolute;right:7px;top:4px;font-size:14px;color:var(--ok)}
 .binC .q{font:800 26px Inter;color:var(--mut)}
 
+
+/* Mac (grand écran) : corrections */
+#nav>button svg{flex:none}
+.cam-help{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 160px);text-align:center;font-size:12px;color:#aab4d8}.cam-help kbd{background:rgba(255,255,255,.12);border:0;color:#fff}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239aa3bf' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;padding-right:36px!important}
+.binF label input{height:46px!important;min-height:46px;font-size:16px}
+@media (min-width:1024px){
+  .tot,#vInv .bar .srow,#vStock .bar>*,#vTrend .bar>*,.statB{max-width:none}
+  #bTot .tiles,.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 /* Scan pro : viseur caméra + état estimé */
 #cam{position:fixed;inset:0;z-index:60;background:#000;color:#fff;font-family:Inter,system-ui}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
@@ -1942,7 +1955,7 @@ async function showCard(id,lang,hint){
   setTab('recherche');scanPend([id]);
   const seq=++searchSeq;
   $('#res').innerHTML='<div class="spin"></div>';
-  try{await loadDB();const o=byId.get(id);input=o?o.no:'';fresh=true;show();await renderHits([o||{id}],o?.no||'',`<div class="hint">${hint||'Fiche ouverte depuis la liste'}</div>`,seq)}
+  try{await loadDB();const o=byId.get(id);input=o?(printed(o.no,o.sid).replace(/<[^>]+>/g,'').replace(/\s.*$/,'')||o.no):'';fresh=true;show();await renderHits([o||{id}],o?.no||'',`<div class="hint">${hint||'Fiche ouverte depuis la liste'}</div>`,seq)}
   catch(e){$('#res').innerHTML='<div class="msg">Impossible de charger cette carte.</div>'}
 }
 
@@ -3246,6 +3259,7 @@ function camUI(){
   <div class="cam-top"><button class="cam-x" data-camx aria-label="Fermer">✕</button><div class="cam-st" id="camSt"></div><div style="width:40px"></div></div>
   <div class="cam-tip" id="camTip"></div>
   <div class="cam-q" id="camQ"><span data-q="card">Carte cadrée</span><span data-q="net">Net</span><span data-q="glare">Sans reflet</span></div>
+  <div class="cam-help" id="camHelp" hidden><kbd>Espace</kbd> photo · <kbd>Échap</kbd> fermer</div>
   <div class="cam-bot"><button class="cam-b" data-camfile>🖼️ Photo</button><button class="cam-shot" data-camshot aria-label="Prendre la photo"><i></i></button><button class="cam-b" data-camskip hidden>Passer le verso</button></div>
   <input type="file" id="camIn" accept="image/*" capture="environment" hidden></div>`);
 }
@@ -3253,9 +3267,11 @@ function camUI(){
 function camMask(){const m=$('#camMask'),f=$('#camFr');if(!m||!f)return;const W=innerWidth,H=innerHeight,r=f.getBoundingClientRect(),k=14;
   m.setAttribute('viewBox',`0 0 ${W} ${H}`);m.innerHTML=`<path fill="rgba(5,8,20,.62)" fill-rule="evenodd" d="M0 0H${W}V${H}H0Z M${r.left+k} ${r.top}H${r.right-k}Q${r.right} ${r.top} ${r.right} ${r.top+k}V${r.bottom-k}Q${r.right} ${r.bottom} ${r.right-k} ${r.bottom}H${r.left+k}Q${r.left} ${r.bottom} ${r.left} ${r.bottom-k}V${r.top+k}Q${r.left} ${r.top} ${r.left+k} ${r.top}Z"/>`}
 addEventListener('resize',()=>{if(CAM)camMask()});
+const MAC=matchMedia('(pointer:fine)').matches&&!/iPhone|iPad|Android/.test(navigator.userAgent);
 function camStepUI(){camMask();
   const v=CAM.step===1;$('#camSt').innerHTML=`<b>${v?'2/2 · Verso':'1/2 · Recto'}</b>`;
-  $('#camTip').textContent=CAM.msg||(v?'Retourne la carte : même cadrage pour le verso':'Place la carte dans le cadre, à plat, sur un fond uni');
+  $('#camTip').textContent=CAM.msg||(v?'Retourne la carte : même cadrage pour le verso':MAC?'Tiens la carte face à la caméra du Mac, dans le cadre · ou 🖼️ Photo pour une photo de l\'iPhone':'Place la carte dans le cadre, à plat, sur un fond uni');
+  if($('#camHelp'))$('#camHelp').hidden=!MAC;
   $('[data-camskip]').hidden=!v;$('#camGhost').style.backgroundImage=v&&CAM.shots[0]?`url(${CAM.shots[0].th})`:'';
 }
 async function camStart(){
@@ -3265,7 +3281,7 @@ async function camStart(){
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
     if(!CAM){s.getTracks().forEach(t=>t.stop());return}
     CAM.stream=s;const v=$('#camV');v.srcObject=s;await v.play().catch(()=>{});CAM.timer=setInterval(camTick,250);
-  }catch(e){CAM.msg='Accès caméra refusé : touche 🖼️ Photo (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
+  }catch(e){CAM.msg=MAC?'Caméra non autorisée : touche 🖼️ Photo, ou autorise la caméra dans Safari › Réglages pour ce site web':'Accès caméra refusé : touche 🖼️ Photo (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
 }
 function sameSide(a,b){const sa=sigOf(imgCv(a),0,0,RW,RH),sb=sigOf(imgCv(b),0,0,RW,RH);return sigSim(sa,sb)>.75}
 function imgCv(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').putImageData(img,0,0);return c}
@@ -4219,6 +4235,17 @@ document.addEventListener('pointermove',e=>{if(gyroOn||e.pointerType!=='mouse')r
   w.style.setProperty('--gx',((x-.5)*16).toFixed(1));w.style.setProperty('--gy',((.5-y)*12).toFixed(1));w.style.setProperty('--hx',(x*100).toFixed(0));w.classList.add('live')});
 document.addEventListener('pointerout',e=>{const w=e.target.closest&&e.target.closest('.phw');if(w&&!w.contains(e.relatedTarget)){w.classList.remove('live');w.style.removeProperty('--gx');w.style.removeProperty('--gy')}});
 
+/* ---------- Clavier Mac : Échap ferme les écrans plein écran, et la frappe ne part pas dans la recherche derrière ---------- */
+addEventListener('keydown',e=>{
+  const cam=CAM&&!$('#cam')?.hidden,ng=!$('#nego')?.hidden;if(!cam&&!ng)return;
+  if(e.target.closest?.('input,textarea,select'))return;
+  if(e.key==='Escape'){if(cam)camStop();else{$('#nego').hidden=true;NEGO=null}}
+  else if(cam&&(e.key===' '||e.key==='Enter'))camShoot();
+  else if(ng&&e.key==='Enter')$('#nego [data-ngok]')?.click();
+  else return;
+  e.preventDefault();e.stopImmediatePropagation();
+},true);
+addEventListener('keydown',e=>{const cam=CAM&&!$('#cam')?.hidden,ng=!$('#nego')?.hidden;if((cam||ng)&&!e.metaKey&&!e.target.closest?.('input,textarea,select'))e.stopImmediatePropagation()},true);
 /* ---------- Effets de saison : neige, pétales, lucioles, feuilles ---------- */
 function seasonOf(d=new Date()){const m=d.getMonth();return m===11||m<2?'neige':m<5?'petales':m<8?'lucioles':'feuilles'}
 const SEA_TXT={neige:'❄️ neige de Noël et d\'hiver',petales:'🌸 pétales de printemps',lucioles:'✨ lucioles d\'été',feuilles:'🍂 feuilles d\'automne'};
@@ -4226,14 +4253,17 @@ function seasonFx(){
   const host=document.getElementById('bgfx');if(!host)return;host.querySelector('.sea')?.remove();
   const on=ls.get('season',true),k=seasonOf();
   const sn=document.getElementById('seaName');if(sn)sn.textContent='· '+SEA_TXT[k];const cb=document.getElementById('seaOn');if(cb)cb.checked=on;
-  if(!on||RM.matches)return;
+  if(!on)return;
+  // grand écran (Mac) : plus d'éléments et un peu plus gros pour que l'effet se voie ; « Réduire les animations » : plus lent et plus léger
+  const W=innerWidth,big=W>=1024,scale=Math.min(2.6,Math.max(1,W/520)),slow=RM.matches?2.2:1,sz0=big?1.45:1;
   const box=document.createElement('div');box.className='sea '+k;
-  const N=k==='lucioles'?18:k==='neige'?34:20;let h='';
-  for(let i=0;i<N;i++){const x=Math.random()*100,dl=-Math.random()*20,du=(k==='neige'?9:k==='lucioles'?7:12)+Math.random()*9,sz=(k==='neige'?2+Math.random()*4:k==='lucioles'?2.5+Math.random()*2.5:8+Math.random()*8).toFixed(1),dr=(Math.random()*60-30).toFixed(0);
+  const N=Math.round((k==='lucioles'?18:k==='neige'?34:20)*scale*(RM.matches?.5:1));let h='';
+  for(let i=0;i<N;i++){const x=Math.random()*100,dl=-Math.random()*20*slow,du=((k==='neige'?9:k==='lucioles'?7:12)+Math.random()*9)*slow*(big?1.25:1),sz=((k==='neige'?2+Math.random()*4:k==='lucioles'?2.5+Math.random()*2.5:8+Math.random()*8)*sz0).toFixed(1),dr=((Math.random()*60-30)*(big?1.8:1)).toFixed(0);
     h+=`<i style="left:${x.toFixed(1)}%;--s:${sz}px;--d:${du.toFixed(1)}s;--dl:${dl.toFixed(1)}s;--dr:${dr}px;--o:${(.45+Math.random()*.5).toFixed(2)}"></i>`}
   box.innerHTML=h;host.appendChild(box);
 }
 document.addEventListener('change',e=>{if(e.target.id==='seaOn'){ls.set('season',e.target.checked);seasonFx();toast(e.target.checked?'✓ Effets de saison activés':'Effets de saison désactivés')}});
+let seaW=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-seaW)>200){seaW=innerWidth;seasonFx()}});
 seasonFx();
 
 /* ---------- Négociation : écran à montrer au vendeur + réglette de marge (pour toi) ---------- */
