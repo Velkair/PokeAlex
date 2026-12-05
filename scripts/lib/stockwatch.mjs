@@ -33,11 +33,13 @@ const med = (g, s) => {
 };
 const eur = (v) => v.toFixed(2).replace(".", ",") + " €";
 
-export async function stockWatch({ repo, token, log = console.log }) {
+export async function stockWatch({ repo, token, log = console.log , fix = {} }) {
   const gh = api(repo, token);
   const { data: stock } = await gh.get("stock.json");
   if (!stock?.inv && !stock?.wish) return { skipped: "stock vide" };
   stock.inv = stock.inv || [];
+  // fiche Cardmarket corrigée par le contrôle carte par carte (ou retirée si aucune fiche fiable)
+  for (const i of stock.inv) { const f = fix[i.lang]?.[i.id]; if (f !== undefined) i.pid = f || null; }
   const items = stock.inv.filter((i) => i.st !== "vendu" && i.pid);
   const guide = await (await fetch(CM, { signal: AbortSignal.timeout(120000) })).json();
   const G = new Map(guide.priceGuides.map((g) => [g.idProduct, g]));

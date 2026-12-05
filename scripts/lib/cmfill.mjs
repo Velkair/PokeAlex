@@ -22,7 +22,11 @@ export function enFromJp(jp) {
     ["ハヤトの", "Falkner's "], ["ツクシの", "Bugsy's "], ["アカネの", "Whitney's "], ["マツバの", "Morty's "], ["シジマの", "Chuck's "], ["ミカンの", "Jasmine's "], ["ヤナギの", "Pryce's "], ["イブキの", "Clair's "],
     ["アクア団の", "Team Aqua's "], ["マグマ団の", "Team Magma's "], ["ギンガ団の", "Team Galactic's "]])
     if (s.startsWith(a) && JPK.some((k) => s.slice(a.length).startsWith(k))) { pre += b; s = s.slice(a.length); }
-  for (const k of JPK) if (s.startsWith(k)) return (pre + JPEN[k] + " " + s.slice(k.length).replace(/&/g, " & ").trim()).trim();
+  for (const k of JPK) if (s.startsWith(k)) {
+    const rest = s.slice(k.length).replace(/&/g, " & ").trim();
+    if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(rest)) return ""; // suite non traduite (ex. objet « ラッキーメット ») : nom inconnu
+    return (pre + JPEN[k] + " " + rest).trim();
+  }
   return "";
 }
 
@@ -143,4 +147,55 @@ export function fillByRank({ cards, linked, catalog, enName }) {
     });
   }
   return { found: out, stats: { checked, found: out.size, unsafe } };
+}
+
+// ---------- Contrôle de chaque carte reliée (TCGdex ou PokéAlex) ----------
+// 1) le nom de la fiche Cardmarket doit correspondre à la carte ;
+// 2) deux cartes différentes d'une même série ne peuvent pas avoir la même fiche : on garde celle
+//    dont la place dans la série correspond, les autres sont détachées puis recherchées à nouveau.
+const nk2 = (s) => normEn(s).replace(/^basic /, "").replace(/^mega /, "m ").replace(/\bimposter\b/g, "impostor").replace(/ (lv|lv\.)\s?\d+$/, "").trim();
+export function nameOk(en, pname) {
+  const k = nk2(en), pn = nk2(pname);
+  if (!k || !pn) return true; // nom inconnu : on ne juge pas
+  if (pn === k || pn.startsWith(k + " ") || k.startsWith(pn + " ")) return true;
+  const a = k.split(" "), b = pn.split(" ");
+  if (a[0] === b[0]) return true;
+  if (a[0] === "m" && b[0] === "m" && a[1] === b[1]) return true;
+  // formes : « Ogerpon … ex » ↔ « Hearthflame Mask Ogerpon ex », « Necrozma … » ↔ « Dawn Wings Necrozma GX »
+  if (a[0].length >= 4 && b.includes(a[0])) return true;
+  return false;
+}
+export function auditLinks({ cards, linked, enName, catalog }) {
+  const prod = new Map(catalog.map((p) => [p.idProduct, p]));
+  const byExp = new Map();
+  for (const p of catalog) { if (!byExp.has(p.idExpansion)) byExp.set(p.idExpansion, []); byExp.get(p.idExpansion).push(p); }
+  for (const l of byExp.values()) l.sort((a, b) => a.idProduct - b.idProduct);
+  const rankOf = new Map(); for (const l of byExp.values()) l.forEach((p, i) => rankOf.set(p.idProduct, i));
+  const removed = new Map(); let badName = 0, dup = 0;
+  // 1) noms
+  for (const c of cards) {
+    const pid = linked.get(c[0]); if (!pid) continue;
+    const p = prod.get(pid);
+    if (!p) { linked.delete(c[0]); removed.set(c[0], pid); continue; }
+    if (!nameOk(enName(c), p.name)) { linked.delete(c[0]); removed.set(c[0], pid); badName++; }
+  }
+  // 2) doublons dans une même série
+  const sets = new Map();
+  for (const c of cards) { const s = sidOf(c); if (!sets.has(s)) sets.set(s, []); sets.get(s).push(c); }
+  for (const [, list] of sets) {
+    list.sort((a, b) => String(a[1]).localeCompare(String(b[1]), "en", { numeric: true }));
+    const byPid = new Map();
+    list.forEach((c, i) => { const pid = linked.get(c[0]); if (!pid) return; if (!byPid.has(pid)) byPid.set(pid, []); byPid.get(pid).push([c, i]); });
+    const offs = new Map();
+    list.forEach((c, i) => { const r = rankOf.get(linked.get(c[0])); if (r != null) offs.set(r - i, (offs.get(r - i) || 0) + 1); });
+    const d = [...offs].sort((a, b) => b[1] - a[1])[0]?.[0];
+    for (const [pid, g] of byPid) {
+      if (g.length < 2) continue;
+      if (g.every(([c]) => String(c[1]) === String(g[0][0][1]))) continue; // même numéro (cartes en double dans la base)
+      const r = rankOf.get(pid);
+      let keep = g.find(([, i]) => d != null && r - i === d) || null;
+      for (const [c] of g) if (!keep || c !== keep[0]) { linked.delete(c[0]); removed.set(c[0], pid); dup++; }
+    }
+  }
+  return { removed, stats: { badName, dup, removed: removed.size } };
 }

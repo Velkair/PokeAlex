@@ -13,7 +13,7 @@ import { stockWatch } from "./lib/stockwatch.mjs";
 import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
 import { buildFrSupplement } from "./lib/frsup.mjs";
 import { pidCrawl, loadGuide, buildOffline, moversFor, loadCatalog } from "./lib/offline.mjs";
-import { fillByName, fillByRank, enFromJp } from "./lib/cmfill.mjs";
+import { fillByName, fillByRank, enFromJp, auditLinks } from "./lib/cmfill.mjs";
 import { isAlert, ALERT } from "./lib/watch.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
@@ -106,7 +106,10 @@ if (!ONLY || ONLY === "jasup") {
     });
   });
 }
-// 4c) Prix hors ligne japonais et anglais (guide Cardmarket public)
+// 4c) Prix de chaque carte, contrôlés carte par carte (guide et catalogue Cardmarket publics)
+//  - fiches données par TCGdex : contrôle du nom et des doublons (deux numéros → une même fiche) ;
+//  - cartes sans fiche (ou détachées) : recherche par le nom, puis par la place dans la série ;
+//  - fix : cartes dont la fiche TCGdex était fausse → bonne fiche (ou 0 = pas de fiche fiable).
 if (!ONLY || ONLY === "offline") {
   await safe("offline", async () => {
     const guide = await loadGuide(), catalog = await loadCatalog();
@@ -115,18 +118,29 @@ if (!ONLY || ONLY === "offline") {
     const enIx = await store.get("w-index-en"), enById = new Map((enIx?.cards || []).map((c) => [c[0], c[2]]));
     for (const a of Object.values(frOff)) westExp.add(P.get(a[0]));
     for (const a of Object.values((await store.get("w-pids-en")) || {})) if (a[0]) westExp.add(P.get(a[0]));
-    // Vérification carte par carte des cartes françaises sans prix (catalogue Cardmarket, nom anglais)
+    const verify = (lang, cards, start, enN, skipExp) => {
+      const linked = new Map(start), src = new Map([...start.keys()].map((k) => [k, 0]));
+      const a1 = auditLinks({ cards, linked, enName: enN, catalog });
+      const r1 = fillByName({ cards, linked, enName: enN, catalog, skipExp });
+      for (const [id, x] of r1.found) { linked.set(id, x.pid); src.set(id, 1); }
+      const r2 = fillByRank({ cards, linked, catalog, enName: enN });
+      for (const [id, x] of r2.found) { linked.set(id, x.pid); src.set(id, 2); }
+      const a2 = auditLinks({ cards, linked, enName: enN, catalog });
+      const fix = {};
+      for (const [id, pid] of start) if (linked.get(id) !== pid) fix[id] = linked.get(id) || 0;
+      log("contrôle carte par carte", lang, JSON.stringify({ tcgdex: start.size, faussesDetachees: a1.stats, parNom: r1.stats.found, parNumero: r2.stats.found, recontrole: a2.stats.removed, corrigees: Object.values(fix).filter(Boolean).length, sansFicheFiable: Object.values(fix).filter((x) => !x).length, total: linked.size, cartes: cards.length }));
+      return { linked, src, fix };
+    };
+    // Françaises
     {
       const fr = await store.get("w-index");
       if (fr) {
-        const linked = new Map(Object.entries(frOff).map(([id, a]) => [id, a[0]]));
-        const enN = (c) => enById.get(c[0]) || "";
-        const r = fillByName({ cards: fr.cards, linked, enName: enN, catalog });
-        const pids = {}; for (const [id, x] of r.found) { pids[id] = [x.pid, 0, 0, 1]; linked.set(id, x.pid); }
-        const r2 = fillByRank({ cards: fr.cards, linked, catalog, enName: enN });
-        for (const [id, x] of r2.found) pids[id] = [x.pid, 0, 0, 2];
-        await store.set("w-offline-frx", buildOffline(pids, guide));
-        log("vérif carte par carte fr", JSON.stringify(r.stats), "par numéro", JSON.stringify(r2.stats));
+        const start = new Map(Object.entries(frOff).map(([id, a]) => [id, a[0]]));
+        const v = verify("fr", fr.cards, start, (c) => enById.get(c[0]) || "", null);
+        const pids = {};
+        for (const [id, pid] of v.linked) pids[id] = [pid, frOff[id]?.[10] || 0, 0, v.src.get(id) || (v.fix[id] ? 3 : 0)];
+        const off = buildOffline(pids, guide); off.fix = v.fix;
+        await store.set("w-offline-fr", off);
       }
     }
     for (const l of ["ja", "en"]) {
@@ -136,21 +150,14 @@ if (!ONLY || ONLY === "offline") {
       if (l === "ja") { const a1 = await store.get("w-jasup"), a2 = await store.get("w-pcjsup"); ix = { ...ix, cards: ix.cards.concat(a1?.cards || [], a2?.cards || []), sets: { ...ix.sets, ...(a1?.sets || {}), ...(a2?.sets || {}) } }; }
       const known = l === "en" ? new Set(Object.keys(frOff)) : new Set();
       log("pids", JSON.stringify(await pidCrawl(store, l, crawlIds, known, 7 * 60e3)));
-      const pids = { ...(await store.get("w-pids-" + l)) };
-      if (l === "en") for (const id of known) pids[id] = [frOff[id][0], frOff[id][10] || 0];
-      if (l === "ja") { // cartes ajoutées (Limitless, base officielle) dont la fiche Cardmarket est reliée
-        for (const k of ["w-jasup", "w-pcjsup"]) { const sp = (await store.get(k))?.prices || {}; for (const [id, x] of Object.entries(sp)) if (x?.pid && !pids[id]?.[0]) pids[id] = [x.pid, 0]; }
-      }
-      { // vérification carte par carte des cartes restées sans prix
-        const linked = new Map(); for (const [id, a] of Object.entries(pids)) if (a?.[0]) linked.set(id, a[0]);
-        const enN = (c) => (l === "ja" ? enFromJp(c[2]) : c[2]);
-        const r = fillByName({ cards: ix.cards, linked, enName: enN, catalog, skipExp: l === "ja" ? westExp : null });
-        for (const [id, x] of r.found) { pids[id] = [x.pid, 0, 0, 1]; linked.set(id, x.pid); }
-        const r2 = fillByRank({ cards: ix.cards, linked, catalog, enName: enN });
-        for (const [id, x] of r2.found) pids[id] = [x.pid, 0, 0, 2];
-        log("vérif carte par carte", l, JSON.stringify(r.stats), "par numéro", JSON.stringify(r2.stats));
-      }
-      const off = buildOffline(pids, guide);
+      const raw = { ...(await store.get("w-pids-" + l)) };
+      if (l === "en") for (const id of known) raw[id] = [frOff[id][0], frOff[id][10] || 0];
+      if (l === "ja") for (const k of ["w-jasup", "w-pcjsup"]) { const sp = (await store.get(k))?.prices || {}; for (const [id, x] of Object.entries(sp)) if (x?.pid && !raw[id]?.[0]) raw[id] = [x.pid, 0]; }
+      const start = new Map(); for (const [id, a] of Object.entries(raw)) if (a?.[0]) start.set(id, a[0]);
+      const v = verify(l, ix.cards, start, (c) => (l === "ja" ? enFromJp(c[2]) : c[2]), l === "ja" ? westExp : null);
+      const pids = {};
+      for (const [id, pid] of v.linked) pids[id] = [pid, raw[id]?.[1] || 0, 0, v.src.get(id) || (v.fix[id] ? 3 : 0)];
+      const off = buildOffline(pids, guide); off.fix = v.fix;
       await store.set("w-offline-" + l, off);
       log("hors ligne", l, Object.keys(off.p).length, "cartes");
       // Hausses du jour (une fois par jour) : les cartes anglaises qui ont la même fiche Cardmarket qu'une française sont déjà suivies
@@ -170,6 +177,11 @@ if (!ONLY || ONLY === "offline") {
         log("hausses", l, mv.length, "dont alertes", al.length);
       }
     }
+    // Hausses françaises : une carte dont la fiche TCGdex est fausse ne déclenche pas d'alerte
+    const fx = (await store.get("w-offline-fr"))?.fix || {};
+    alerts = alerts.filter((a) => !(a.id in fx) || a.lang);
+    const res = await store.get("w-result");
+    if (res) { let n = 0; for (const m of res.movers) if (m.id in fx && !m.warn) { m.warn = "fiche Cardmarket corrigée par PokéAlex"; m.alert = false; n++; } if (n) await store.set("w-result", res); }
   });
 }
 // 4b) Complément français (fiches anglaises des cartes / séries absentes en français chez TCGdex)
@@ -185,7 +197,7 @@ if (!ONLY || ONLY === "jasup" || ONLY === "frsup") {
 
 // 5) Alertes de prix sur mon stock (dépôt privé, clé dans le secret STOCK_TOKEN)
 if ((!ONLY || ONLY === "stockwatch") && process.env.STOCK_TOKEN) {
-  await safe("stockwatch", async () => log("stockwatch", JSON.stringify(stockRes = await stockWatch({ repo: process.env.STOCK_REPO || "Velkair/pokealex-stock", token: process.env.STOCK_TOKEN, log }))));
+  await safe("stockwatch", async () => log("stockwatch", JSON.stringify(stockRes = await stockWatch({ repo: process.env.STOCK_REPO || "Velkair/pokealex-stock", token: process.env.STOCK_TOKEN, log, fix: { fr: (await store.get("w-offline-fr"))?.fix || {}, en: (await store.get("w-offline-en"))?.fix || {}, ja: (await store.get("w-offline-ja"))?.fix || {} } }))));
 }
 
 // Publication des fichiers lus par l'app
@@ -201,7 +213,7 @@ for (const l of ["ja", "en"]) {
 for (const l of STOCK_LANGS) out(`stock-${l}.json`, await store.get(resultKey(l)));
 out("trends.json", await store.get("w-result"));
 for (const l of ["ja", "en"]) out(`trends-${l}.json`, await store.get("w-result-" + l));
-{ const a = await store.get("w-offline"), b = await store.get("w-offline-frx"); if (a) out("offline-fr.json", { ...a, p: { ...(b?.p || {}), ...a.p } }); }
+out("offline-fr.json", (await store.get("w-offline-fr")) || (await store.get("w-offline")));
 for (const l of ["ja", "en"]) out(`offline-${l}.json`, await store.get("w-offline-" + l));
 { // historique publié par série (petits fichiers chargés à la demande)
   const h = await store.get("w-hist"), ix = await store.get("w-index");
