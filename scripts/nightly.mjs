@@ -7,6 +7,7 @@ import { watchStep } from "./lib/watch.mjs";
 import { extraStep } from "./lib/extra.mjs";
 import { step, resultKey, STOCK_LANGS } from "./lib/stock.mjs";
 import { buildIndex } from "./lib/langidx.mjs";
+import { applyNames } from "./lib/namefix.mjs";
 import { messageFor } from "./lib/message.mjs";
 import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 import { stockWatch } from "./lib/stockwatch.mjs";
@@ -29,7 +30,10 @@ if (process.env.ONCE_PER_DAY) {
   await store.set("w-lastrun", { day: today, at: Date.now() });
 }
 fs.mkdirSync(OUT, { recursive: true });
-const out = (name, v) => { if (v) fs.writeFileSync(path.join(OUT, name), JSON.stringify(v)); };
+const out = (name, v) => {
+  const m = name.match(/^index(?:-(ja|en))?\.json$/); if (m && v) v = applyNames(m[1] || "fr", v);
+  if (v) fs.writeFileSync(path.join(OUT, name), JSON.stringify(v));
+};
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function loop(fn, label, maxMs) {
@@ -70,7 +74,7 @@ if (!ONLY || ONLY === "watch") {
 // 2) Index japonais / anglais
 if (!ONLY || ONLY === "index") {
   for (const l of ["ja", "en"]) {
-    try { const idx = await buildIndex(l); if (idx.cards.length > 1000) await store.set("w-index-" + l, idx); log("index", l, idx.cards.length); }
+    try { const idx = applyNames(l, await buildIndex(l)); if (idx.cards.length > 1000) await store.set("w-index-" + l, idx); log("index", l, idx.cards.length); }
     catch (e) { log("index", l, "échec", e.message); }
   }
 }
