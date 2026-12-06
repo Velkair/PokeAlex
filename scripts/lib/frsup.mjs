@@ -2,6 +2,7 @@
 // (ex. Arceus : 9 cartes sur 111) ni certaines séries sorties en France. On reprend la fiche
 // anglaise (même produit Cardmarket, même prix) avec le nom du Pokémon traduit en français.
 import fs from "fs";
+import { PROMO_SETS } from "./namefix.mjs";
 
 // Séries sorties en français mais absentes de TCGdex FR (nom français affiché)
 const FR_SETS = {
@@ -42,6 +43,7 @@ export function buildFrSupplement(fr, en) {
     const sid = c[0].slice(0, c[0].length - String(c[1]).length - 1);
     const inFr = !!fr.sets[sid];
     if (!inFr && !FR_SETS[sid]) continue;
+    if (inFr && PROMO_SETS.has(sid)) continue; // promo absente en FR = promo non sortie en France
     if (have.has(c[0])) continue;
     have.add(c[0]);
     cards.push([c[0], c[1], frName(c[2]), c[3] ? 1 : 0, 0, "", 2]);

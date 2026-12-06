@@ -1564,11 +1564,12 @@ let brand=ls.get('brand',{name:'',siret:'',addr:'',contact:'',logo:''});
 let cli=Object.assign({pct:Math.max(30,(cfg.pct||60)-5),pin:''},ls.get('cli',{}));
 let saleRule=Object.assign({on:true,mm:20},ls.get('saleRule',{})),OFF=null,wish=ls.get('wish',[]),lotMode=ls.get('lotMode',false),fsel=new Set(),lastInvIt=null;
 const ADMIN_H='6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9';const USER=ls.get('admH','')!==ADMIN_H; // appli publique tant que le code créateur n'a pas été tapé sur cet appareil
-let CLIENT=USER||(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})();
-const KIOSK=()=>CLIENT&&!USER; // écran boutique (vue client du créateur)
+const VIEWCLI=!USER&&(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})(); // créateur qui montre l'appli à un client
+let CLIENT=USER||VIEWCLI;
+const KIOSK=()=>false; // ancien « écran boutique » : remplacé par la vue client = appli publique
 // Appli publique « complète » (collection, wishlist, vendre à distance en Mondial Relay) : en veille pour l'instant.
 // Pour la rallumer pour tout le monde : PUB_FULL0=true. Le code reste en place et testé.
-const PUB_FULL0=false,PUB_FULL=PUB_FULL0||ls.get('pubFull',false),LITE=USER&&!PUB_FULL; // LITE : chercher une carte → cote + prix de reprise
+const PUB_FULL0=false,PUB_FULL=PUB_FULL0||ls.get('pubFull',false),LITE=(USER&&!PUB_FULL)||VIEWCLI; // LITE : chercher une carte → cote + prix de reprise
 const SIMPLE=()=>KIOSK()||LITE;
 let RQK=ls.get('rqk',null),RQS=ls.get('rqs',{}),RQOUT=ls.get('rqOut',{}),RQCFG=ls.get('rqcfg',{mr:{},shipMax:6,days:7,u:0}),SALES=ls.get('sales',[]); // rachat à distance
 let lot=ls.get('lot',[]);
@@ -1927,7 +1928,7 @@ function cardHTML(st){
   const c=st.c,sid=c.set?.id||'',v=st.vs[st.sel];
   const d=decide(v,st);
   const dupeNames=st.dupe?DB.dupes[c.id].map(id=>{const x=byId.get(id);return x?`${x.n} (${setOf(x.sid).n} ${x.no})`:id}).slice(0,3).join(', '):'';
-  const tags=[c.rarity&&!/^(Sans Rareté|None)$/.test(c.rarity)?`<span class="tg">${esc(c.rarity)}</span>`:'',st.extra?`<span class="tg re">${esc(st.extra)}</span>`:''].join('');
+  const tags=[c.rarity&&!/^(Sans Rareté|None)$/.test(c.rarity)?`<span class="tg">${esc(c.rarity)}</span>`:'',st.extra?`<span class="tg re">${esc(st.extra)}</span>`:'',c.ensrc?'<span class="tg" title="TCGdex n\'a pas la photo française de cette carte : photo de la version anglaise, même fiche et même prix Cardmarket">🇬🇧 Photo VA</span>':''].join('');
   const vers=st.vs.length>1?`<div class="vers">${st.vs.map((x,i)=>{const dx=decide(x,st);return `<button data-v="${i}" class="${i===st.sel?'on':''}">${esc(x.shared?x.shared.join(' / '):x.lab)}${i===st.seenIdx?' ◉':''}<b>${dx?eur(dx.price):'—'}</b></button>`}).join('')}</div>`:'';
   const panel=(CLIENT?'':ownedHTML(c)+scanEtHTML(c.id,d?.price??null))+(CLIENT?clientPanel(d,c):d?`<div class="dec c-${d.conf==='faible'?'faible':d.conf==='moyenne'?'moyenne':'ok'}">
       <div class="nums"><div><div class="k">TON MAX NM · ${buyPctV('NM',d.price)} %${LANG!=='fr'?` · <span class="lg">${L().flag} ${L().code}</span>`:''}</div>
@@ -3112,7 +3113,7 @@ function setSub(k){
   switch(k){
     case 'prix':return `NM ${cfg.pct} % · petites ${(grid.tiers||[]).slice().sort((a,b)=>b.max-a.max).map(t=>t.pct).join('/')} % · gradées ${grRate} %`;
     case 'vente':return useEbay?'Vinted + eBay':'Vinted uniquement · 0 % de frais';
-    case 'ent':return (brand.name||'Nom à renseigner')+(cli.pin?' · code vue client ✓':' · code vue client à choisir');
+    case 'ent':return (brand.name||'Nom à renseigner')+(brand.contact?' · contact ✓':' · contact à renseigner');
     case 'sync':return sync.on?(syncMsg?'⚠ '+syncMsg:'Activée'+(sync.last?' · '+agoShort(sync.last):'')):'Désactivée';
     case 'notif':return sync.ntfy?'Prix du stock ✓ · cartes qui s\'envolent':'À configurer';
     case 'app':return 'Apparence, base des cartes, version';
@@ -3130,7 +3131,7 @@ function setSection(k){if(k==='app')setTimeout(offInfo,0);if(k==='vente')setTime
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){setSection(b.dataset.sec);return}if(e.target.closest('#setBack'))setSection(null)});
 ['change','click'].forEach(ev=>document.addEventListener(ev,()=>{if(tab==='reglages')setTimeout(setMenuUI,60)}));
-function openSettings(){if(USER){userSettings();return}if(!$('#admQuit'))$('#setWrap').insertAdjacentHTML('afterend','<div class="box admQ"><b>Mode créateur</b><div class="small">Cet appareil a l\'accès créateur (stock, prix, bilan). Sur un appareil prêté ou vendu, retire-le : l\'appli redevient l\'appli publique (ton stock reste sur ce compte de synchronisation).</div><button class="sec" id="admQuit" style="width:100%;margin-top:8px">🔒 Quitter le mode créateur sur cet appareil</button></div>');syncUI();mvUI();brandUI();feeUI();if($('#setVer'))$('#setVer').textContent=APP_V.startsWith('__')?'Version locale':'Version '+APP_V;setSection(DESK?(setSec||'prix'):null);pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
+function openSettings(){if(USER||VIEWCLI){userSettings();return}if(!$('#admQuit'))$('#setWrap').insertAdjacentHTML('afterend','<div class="box admQ"><b>Mode créateur</b><div class="small">Cet appareil a l\'accès créateur (stock, prix, bilan). Sur un appareil prêté ou vendu, retire-le : l\'appli redevient l\'appli publique (ton stock reste sur ce compte de synchronisation).</div><button class="sec" id="admQuit" style="width:100%;margin-top:8px">🔒 Quitter le mode créateur sur cet appareil</button></div>');syncUI();mvUI();brandUI();feeUI();if($('#setVer'))$('#setVer').textContent=APP_V.startsWith('__')?'Version locale':'Version '+APP_V;setSection(DESK?(setSec||'prix'):null);pctChips();$('#sRef').value=cfg.ref;sPct.value=cfg.pct;$('#sRnd').value=String(cfg.rnd);$('#sPv').textContent=cfg.pct+' %';dbInfo();loadDB().then(dbInfo);pushUI()}
 function saveCfg(){cfg={ref:$('#sRef').value,pct:+sPct.value,rnd:+$('#sRnd').value};if(typeof syncSoon==='function')syncSoon();grid.buy.NM=cfg.pct;ls.set('grid',grid);ls.set('cfg',cfg);$('#sPv').textContent=cfg.pct+' %';if(typeof gridUI==='function')gridUI();
   for(const st of CS.values()){st.vs=variantsOf(st.c);if(st.sel>=st.vs.length)st.sel=0}
   for(const id of CS.keys())rerender(id);if(stock)sList()}
@@ -4442,8 +4443,8 @@ document.addEventListener('change',e=>{if(e.target.id==='hVlo'){const v=parseFlo
 
 /* ---------- Mode client ---------- */
 function applyClient(){
-  document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER);document.documentElement.toggleAttribute('data-lite',LITE);
-  document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.classList.toggle('on',CLIENT);b.innerHTML=CLIENT?'🔒<span> Vue client</span>':'👤<span> Mode client</span>'});
+  document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER||VIEWCLI);document.documentElement.toggleAttribute('data-lite',LITE);
+  document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.innerHTML='👁<span> Vue client</span>';b.title='Montrer l\'appli telle que la voit un client (retour avec ton code créateur)'});
   const cb=$('#clientBar');
   cb.hidden=!KIOSK();
   cb.innerHTML=`${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><b>${esc(brandName())}</b><span>Rachat de cartes Pokémon · prix Cardmarket du jour</span></div>`;
@@ -4455,28 +4456,10 @@ function applyClient(){
 }
 function gSheet(html){const was=$('#gSheet').hidden;$('#gIn').innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
 const gClose=()=>{$('#gSheet').hidden=true;$('#gIn').innerHTML=''};
-function pinSheet(mode){
-  gSheet(`<h2>${mode!=='exit'?'Choisis ton code':'Code pour quitter la vue client'}</h2>
-  <div class="small">${mode!=='exit'?'4 chiffres. Il servira à quitter la vue client, pour qu\'un client ne voie pas tes prix max ni ton stock.':'Tape ton code à 4 chiffres.'}</div>
-  <input id="pinIn" class="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-  <div class="small koc" id="pinMsg"></div>
-  <button class="primary" id="pinOk" data-mode="${mode}">${mode==='new'?'Enregistrer et passer en vue client':mode==='set'?'Enregistrer':'Déverrouiller'}</button>
-  <button class="close" data-gclose="1">Annuler</button>`);
-  setTimeout(()=>$('#pinIn')?.focus(),60);
-}
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(!CLIENT){if(!cli.pin)pinSheet('new');else{CLIENT=true;sessionStorage.setItem('client','1');applyClient();toast('👤 Vue client : tes prix max et ton stock sont cachés')}}else pinSheet('exit');return}
+  if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI)return;try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : l\'appli telle que la voit un client');setTimeout(()=>location.reload(),500);return}
   if(e.target.closest('[data-gclose]')){gClose();return}
-  const ok=e.target.closest('#pinOk');
-  if(ok){const v=($('#pinIn').value||'').trim();
-    if(!/^\d{4}$/.test(v)){$('#pinMsg').textContent='4 chiffres, s\'il te plaît.';return}
-    if(ok.dataset.mode==='new'){cli.pin=v;ls.set('cli',cli);CLIENT=true;sessionStorage.setItem('client','1');gClose();applyClient();toast('👤 Vue client activée')}
-    else if(ok.dataset.mode==='set'){cli.pin=v;ls.set('cli',cli);gClose();brandUI();toast('✓ Code enregistré')}
-    else if(v===cli.pin){CLIENT=false;sessionStorage.removeItem('client');gClose();applyClient();toast('🔓 Vue pro')}
-    else{$('#pinMsg').textContent='Code incorrect.';$('#pinIn').value=''}
-  }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pinIn'){e.preventDefault();$('#pinOk').click()}});
 function clientPanel(d,c){
   if(!d)return `<div class="dec cli"><div class="k">Prix du marché</div><div class="why">Pas de vente récente enregistrée pour cette carte.</div></div>`;
   return `<div class="dec cli"><div class="cliRow"><div><div class="k">Prix du marché · Cardmarket</div><div class="mk">${eur(d.price)}</div></div>
@@ -4898,8 +4881,7 @@ function brandUI(){
   <label class="edl">Mention TVA (factures)<input id="brTva" value="${esc(brand.tva??'TVA non applicable, art. 293 B du CGI')}"></label>
   <div class="srow" style="align-items:center">${brand.logo?`<img src="${esc(brand.logo)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff">`:''}<label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin:0;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">${brand.logo?'Changer le logo':'Ajouter mon logo'}<input type="file" id="brLogo" accept="image/*" hidden></label>${brand.logo?'<button class="sec" id="brLogoDel" style="margin:0">Retirer</button>':''}</div>
   <div class="edsec">Vue client</div>
-  <div class="small">L'offre montrée au client suit tes réglages de « Prix de rachat ».</div>
-  <button class="sec" id="pinReset" style="margin:6px 0 0">${cli.pin?'Changer mon code':'Choisir mon code'}</button>`;
+  <div class="small">Le bouton « 👁 Vue client » montre l'appli exactement comme la voit un client (cote + ton prix de reprise). Pour revenir : Réglages › ton code créateur.</div>`;
   gridUI();
 }
 document.addEventListener('change',async e=>{
@@ -4911,7 +4893,6 @@ document.addEventListener('change',async e=>{
 document.addEventListener('click',e=>{
   if(e.target.closest('#brLogoDel')){brand.logo='';ls.set('brand',brand);brandUI();applyClient();return}
   const cp=e.target.closest('[data-cp]');if(cp){cli.pct=Math.min(100,Math.max(10,cli.pct+ +cp.dataset.cp));ls.set('cli',cli);brandUI();return}
-  if(e.target.closest('#pinReset')){pinSheet('set');return}
 });
 
 /* ---------- Écran de démarrage : vérifie les mises à jour puis charge les cartes ---------- */
@@ -5042,7 +5023,7 @@ const SEA_TXT={neige:'❄️ neige de Noël et d\'hiver',petales:'🌸 pétales 
 /* ================= Appli publique (collection, gratuite) — admin réservé au créateur ================= */
 const ADMIN_SALT='pokealex-admin|';
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function adminTry(code){const h=await sha256(ADMIN_SALT+String(code||'').trim());if(h===ADMIN_H){ls.set('admH',h);toast('🔓 Mode créateur activé sur cet appareil');setTimeout(()=>location.reload(),700);return true}return false}
+async function adminTry(code){const h=await sha256(ADMIN_SALT+String(code||'').trim());if(h===ADMIN_H){ls.set('admH',h);try{sessionStorage.removeItem('client')}catch(x){}toast(VIEWCLI?'🔓 Retour à ton espace créateur':'🔓 Mode créateur activé sur cet appareil');setTimeout(()=>location.reload(),700);return true}return false}
 function adminQuit(){try{localStorage.removeItem('admH')}catch(e){}ls.set('admH','');toast('Mode créateur retiré de cet appareil');setTimeout(()=>location.reload(),700)}
 // réglages de rachat publiés par le créateur (prix, grille, contact) : lus par l'appli publique
 async function proLoad(){
@@ -5126,7 +5107,7 @@ function userSettings(){
   ${LITE?`<div class="box"><b>Revendre tes cartes</b><div class="small">Le prix de reprise affiché sur chaque fiche est l'offre de ${esc(brandName())} pour une carte en bon état (Near Mint), selon la cote Cardmarket du jour.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div></div>`:''}
   ${LITE?'':`<div class="box"><b>Vendre mes cartes</b><div class="small">${esc(brandName())} rachète tes cartes au prix affiché sur chaque fiche (selon leur état). Ajoute-les avec « 💶 Vendre à… » puis envoie ta sélection : tu suis ensuite ta vente ici, comme sur Vinted.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div><button class="sec" data-sales="1" style="width:100%;margin-top:8px">💶 Mes ventes${SALES.length?' ('+SALES.length+')':''}</button></div>`}
   <div class="box"><b>À propos</b><div class="small">PokéAlex est gratuit, sans compte et sans publicité. Prix : Cardmarket, mis à jour chaque jour. ${(APP_V.startsWith('__')?'Version locale':'Version '+esc(APP_V))}</div></div>
-  <details class="box adm"><summary>Accès créateur</summary><div class="small">Réservé au créateur de l'appli.</div><div class="srow" style="gap:8px;margin-top:8px"><input id="admIn" type="password" autocomplete="off" placeholder="Code" style="flex:1"><button class="sec" id="admOk" style="margin:0;width:auto;padding:0 16px">Valider</button></div><div class="small koc" id="admMsg"></div></details>`;
+  <details class="box adm"${VIEWCLI?' open':''}><summary>${VIEWCLI?'Revenir à mon espace créateur':'Accès créateur'}</summary><div class="small">${VIEWCLI?'Tape ton code créateur.':'Réservé au créateur de l\'appli.'}</div><div class="srow" style="gap:8px;margin-top:8px"><input id="admIn" type="password" autocomplete="off" placeholder="Code" style="flex:1"><button class="sec" id="admOk" style="margin:0;width:auto;padding:0 16px">Valider</button></div><div class="small koc" id="admMsg"></div></details>`;
 }
 document.addEventListener('click',async e=>{
   if(e.target.closest('#admOk')){const ok=await adminTry($('#admIn').value);if(!ok){$('#admMsg').textContent='Code incorrect.';$('#admIn').value=''}return}
