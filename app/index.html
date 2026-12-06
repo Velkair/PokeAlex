@@ -4444,8 +4444,10 @@ function rr(t,x,y,w,h,r){t.beginPath();t.moveTo(x+r,y);t.arcTo(x+w,y,x+w,y+h,r);
 function fitTxt(t,s,max){if(t.measureText(s).width<=max)return s;while(s.length>1&&t.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'}
 async function devisCanvas(items){
   await Promise.all(['400 60px "DM Serif Display"','800 40px Inter','600 20px Inter','700 20px Inter'].map(f=>document.fonts.load(f).catch(()=>{})));
+  // les plus chères d'abord ; plus il y a de cartes, plus la grille est serrée (3, 4, 5 puis 6 colonnes)
+  items=[...items].sort((a,b)=>(b.offer||0)*b.q-(a.offer||0)*a.q);
   const imgs=await Promise.all(items.map(devImg));
-  const W=1080,P=56,COLS=items.length<=2?items.length||1:items.length<=6?3:4,GAP=22,cw=(W-2*P-GAP*(COLS-1))/COLS,ih=cw*88/63,ch=ih+(DEV.cote?136:112);
+  const N=items.length,W=1080,P=56,COLS=N<=2?N||1:N<=6?3:N<=12?4:N<=30?5:6,GAP=N>12?14:22,cw=(W-2*P-GAP*(COLS-1))/COLS,ih=cw*88/63,K=Math.min(1,cw/290),ch=ih+Math.round((DEV.cote?136:112)*Math.max(.78,K));
   const rows=Math.ceil(items.length/COLS),H=Math.round(330+rows*(ch+GAP)+250);
   const c=document.createElement('canvas');c.width=W;c.height=H;const t=c.getContext('2d');
   // fond PokéAlex : bleu nuit, halos bleu et violet, quelques étoiles
@@ -4473,22 +4475,22 @@ async function devisCanvas(items){
   const gy=y0+92+34;
   items.forEach((x,i)=>{
     const cx=P+(i%COLS)*(cw+GAP),cy=gy+Math.floor(i/COLS)*(ch+GAP);
-    rr(t,cx,cy,cw,ch,20);t.fillStyle='rgba(18,26,51,.82)';t.fill();t.strokeStyle='rgba(157,180,255,.18)';t.lineWidth=1.5;t.stroke();
-    const ix=cx+12,iy=cy+12,iw=cw-24,ihh=iw*88/63;
+    rr(t,cx,cy,cw,ch,N>12?14:20);t.fillStyle='rgba(18,26,51,.82)';t.fill();t.strokeStyle='rgba(157,180,255,.18)';t.lineWidth=1.5;t.stroke();
+    const pd=N>12?8:12,ix=cx+pd,iy=cy+pd,iw=cw-2*pd,ihh=iw*88/63,fs=v=>Math.round(v*Math.max(.72,K));
     t.save();rr(t,ix,iy,iw,ihh,10);t.clip();
     if(imgs[i])t.drawImage(imgs[i],ix,iy,iw,ihh);
     else{const gg=t.createLinearGradient(ix,iy,ix+iw,iy+ihh);gg.addColorStop(0,'#fff1a8');gg.addColorStop(.35,'#ffcb05');gg.addColorStop(1,'#e9a200');t.fillStyle=gg;t.fillRect(ix,iy,iw,ihh);
       t.fillStyle='rgba(11,16,34,.75)';t.font='700 16px Inter';t.textAlign='center';t.fillText('Photo indisponible',ix+iw/2,iy+ihh/2);t.textAlign='left'}
     t.restore();
-    if(x.q>1){rr(t,ix+iw-62,iy+10,52,32,16);t.fillStyle='rgba(11,16,34,.85)';t.fill();t.font='800 17px Inter';t.fillStyle='#eef1ff';t.textAlign='center';t.fillText('×'+x.q,ix+iw-36,iy+32);t.textAlign='left'}
-    let ty=iy+ihh+32;
-    t.font='700 20px Inter';t.fillStyle='#eef1ff';t.fillText(fitTxt(t,x.fr||x.n,iw),ix,ty);
-    ty+=26;t.font='500 15px Inter';t.fillStyle='#8e9ac0';t.fillText(fitTxt(t,`${LANGS[x.lang]?.code||''} · ${x.lang==='ja'?x.sid:x.sn} · ${x.pr||x.no}`,iw),ix,ty);
-    ty+=40;
+    if(x.q>1){const bw=fs(52),bh=fs(32);rr(t,ix+iw-bw-fs(10),iy+fs(10),bw,bh,bh/2);t.fillStyle='rgba(11,16,34,.85)';t.fill();t.font=`800 ${fs(17)}px Inter`;t.fillStyle='#eef1ff';t.textAlign='center';t.fillText('×'+x.q,ix+iw-bw/2-fs(10),iy+fs(10)+bh*.69);t.textAlign='left'}
+    let ty=iy+ihh+fs(32);
+    t.font=`700 ${fs(20)}px Inter`;t.fillStyle='#eef1ff';t.fillText(fitTxt(t,x.fr||x.n,iw),ix,ty);
+    ty+=fs(26);t.font=`500 ${fs(15)}px Inter`;t.fillStyle='#8e9ac0';t.fillText(fitTxt(t,`${LANGS[x.lang]?.code||''} · ${x.lang==='ja'?x.sid:x.sn} · ${x.pr||x.no}`,iw),ix,ty);
+    ty+=fs(40);
     // état
-    t.font='800 14px Inter';const ew=t.measureText(x.et||'NM').width+20;rr(t,ix,ty-24,ew,30,15);t.fillStyle='rgba(157,180,255,.16)';t.fill();t.fillStyle='#cfd6ff';t.fillText(x.et||'NM',ix+10,ty-4);
-    t.textAlign='right';t.font='800 27px Inter';t.fillStyle='#4ade80';t.fillText(eur((x.offer||0)*x.q),ix+iw,ty);t.textAlign='left';
-    if(DEV.cote){t.font='500 14px Inter';t.fillStyle='#8e9ac0';t.textAlign='right';t.fillText('cote '+eur((x.price||0)*x.q),ix+iw,ty+24);t.textAlign='left'}
+    t.font=`800 ${fs(14)}px Inter`;const ew=t.measureText(x.et||'NM').width+fs(20),eh=fs(30);rr(t,ix,ty-eh*.8,ew,eh,eh/2);t.fillStyle='rgba(157,180,255,.16)';t.fill();t.fillStyle='#cfd6ff';t.fillText(x.et||'NM',ix+fs(10),ty-eh*.13);
+    t.textAlign='right';t.font=`800 ${fs(27)}px Inter`;t.fillStyle='#4ade80';t.fillText(eur((x.offer||0)*x.q),ix+iw,ty);t.textAlign='left';
+    if(DEV.cote){t.font=`500 ${fs(14)}px Inter`;t.fillStyle='#8e9ac0';t.textAlign='right';t.fillText('cote '+eur((x.price||0)*x.q),ix+iw,ty+fs(24));t.textAlign='left'}
   });
   // pied : total + conditions
   const fy=gy+rows*(ch+GAP)+12;
