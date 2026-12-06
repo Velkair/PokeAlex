@@ -92,7 +92,10 @@ with sync_playwright() as pw:
         txt = pg.locator('#res .card .dec').first.inner_text()
         ok(nm + ' vue client (pas de max)', 'TON MAX' not in txt and 'NOTRE OFFRE' in txt.upper(), txt.replace('\n', ' ')[:120])
         ok(nm + ' vue client onglets cachés', not pg.locator('#nav [data-t=inv]').is_visible() and pg.locator('#res [data-lot]').filter(visible=True).count() == 0)
-        pg.locator('[data-client-toggle]').filter(visible=True).first.click()  # retour d'un geste, sans code
+        btn = pg.locator('[data-client-toggle]').filter(visible=True).first
+        btn.click(); pg.wait_for_timeout(900)
+        ok(nm + ' vue client : un simple appui ne suffit pas', pg.evaluate("document.documentElement.hasAttribute('data-viewcli')"))
+        bx = btn.bounding_box(); pg.mouse.move(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1300); pg.mouse.up()  # appui long 1 s
         reboot()
         ok(nm + ' sortie vue client', pg.locator('#nav [data-t=inv]').is_visible() and inv0 == pg.evaluate("localStorage.getItem('inv')"))
         # Bon de rachat (en face du vendeur) depuis le lot

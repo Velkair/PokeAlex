@@ -1201,6 +1201,10 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 
 /* Vue client du créateur : le bouton 👁 reste là pour revenir d'un geste */
 [data-viewcli] [data-client-toggle]{display:inline-flex!important}
+
+[data-viewcli] [data-client-toggle]{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+[data-viewcli] [data-client-toggle]::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35);transform:scaleX(0);transform-origin:left;pointer-events:none}
+[data-viewcli] [data-client-toggle].hold::after{transform:scaleX(1);transition:transform 1s linear}
 </style>
 </head>
 <body>
@@ -4447,7 +4451,7 @@ document.addEventListener('change',e=>{if(e.target.id==='hVlo'){const v=parseFlo
 /* ---------- Mode client ---------- */
 function applyClient(){
   document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER||VIEWCLI);document.documentElement.toggleAttribute('data-lite',LITE);document.documentElement.toggleAttribute('data-viewcli',VIEWCLI);
-  document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.classList.toggle('on',VIEWCLI);b.innerHTML=VIEWCLI?'👁<span> Revenir</span>':'👁<span> Vue client</span>';b.title=VIEWCLI?'Revenir à ton espace créateur':'Montrer l\'appli telle que la voit un client'});
+  document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.classList.toggle('on',VIEWCLI);b.innerHTML=VIEWCLI?'👁<span> Revenir</span>':'👁<span> Vue client</span>';b.title=VIEWCLI?'Maintiens appuyé 1 seconde pour revenir à ton espace créateur':'Montrer l\'appli telle que la voit un client'});
   const cb=$('#clientBar');
   cb.hidden=!KIOSK();
   cb.innerHTML=`${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><b>${esc(brandName())}</b><span>Rachat de cartes Pokémon · prix Cardmarket du jour</span></div>`;
@@ -4457,10 +4461,16 @@ function applyClient(){
   if(RES){const st=CS.get(RES.mainId);drawRes()}else if(tab==='recherche'&&!input)idle();
   refreshLot();
 }
+// Vue client : retour par un appui long (1 s), pour qu'un client ne revienne pas par erreur sur tes prix max
+let cliHold=null,cliHeld=false;
+document.addEventListener('pointerdown',e=>{const b=VIEWCLI&&e.target.closest('[data-client-toggle]');if(!b)return;cliHeld=false;b.classList.add('hold');
+  cliHold=setTimeout(()=>{cliHeld=true;b.classList.remove('hold');try{sessionStorage.removeItem('client')}catch(x){}navigator.vibrate?.(30);toast('🔓 Retour à ton espace créateur');setTimeout(()=>location.reload(),300)},1000)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(!cliHold||cliHeld)return;clearTimeout(cliHold);cliHold=null;document.querySelectorAll('[data-client-toggle].hold').forEach(b=>b.classList.remove('hold'))},true));
+document.addEventListener('contextmenu',e=>{if(VIEWCLI&&e.target.closest('[data-client-toggle]'))e.preventDefault()});
 function gSheet(html){const was=$('#gSheet').hidden;$('#gIn').innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
 const gClose=()=>{$('#gSheet').hidden=true;$('#gIn').innerHTML=''};
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-client-toggle]')){e.preventDefault();try{VIEWCLI?sessionStorage.removeItem('client'):sessionStorage.setItem('client','1')}catch(x){}toast(VIEWCLI?'🔓 Retour à ton espace créateur':'👁 Vue client : l\'appli telle que la voit un client');setTimeout(()=>location.reload(),400);return}
+  if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI){if(!cliHeld)toast('Maintiens « Revenir » appuyé 1 seconde');return}try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : maintiens « Revenir » 1 s pour retrouver ton espace');setTimeout(()=>location.reload(),400);return}
   if(e.target.closest('[data-gclose]')){gClose();return}
 });
 function clientPanel(d,c){
@@ -4884,7 +4894,7 @@ function brandUI(){
   <label class="edl">Mention TVA (factures)<input id="brTva" value="${esc(brand.tva??'TVA non applicable, art. 293 B du CGI')}"></label>
   <div class="srow" style="align-items:center">${brand.logo?`<img src="${esc(brand.logo)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff">`:''}<label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin:0;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">${brand.logo?'Changer le logo':'Ajouter mon logo'}<input type="file" id="brLogo" accept="image/*" hidden></label>${brand.logo?'<button class="sec" id="brLogoDel" style="margin:0">Retirer</button>':''}</div>
   <div class="edsec">Vue client</div>
-  <div class="small">Le bouton « 👁 Vue client » montre l'appli exactement comme la voit un client (cote + ton prix de reprise). Pour revenir : touche « 👁 Revenir » en haut, sans code.</div>`;
+  <div class="small">Le bouton « 👁 Vue client » montre l'appli exactement comme la voit un client (cote + ton prix de reprise). Pour revenir : maintiens « 👁 Revenir » appuyé 1 seconde, sans code.</div>`;
   gridUI();
 }
 document.addEventListener('change',async e=>{
