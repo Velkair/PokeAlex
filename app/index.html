@@ -1168,6 +1168,26 @@ html:not([data-user]) .usrOnly{display:none!important}
 body.camOn #toTop,body:has(.sheet:not([hidden])) #toTop{display:none}
 @media (min-width:1024px){#toTop{bottom:28px;right:28px;width:50px;height:50px}}
 @media (prefers-reduced-motion:reduce){#toTop{transition:none}}
+
+/* ===== Rachat à distance ===== */
+.rqStep{display:flex;gap:4px;margin:12px 0 14px}.rqStep span{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--mut);text-align:center;position:relative}
+.rqStep i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;border:1.5px solid var(--line2);background:var(--s1)}
+.rqStep .ok i{background:#2bd47a;border-color:#2bd47a;color:#06240f}.rqStep .on i{background:#ffc83d;border-color:#ffc83d;color:#141414}.rqStep .on{color:var(--ink);font-weight:700}
+.rqStep span+span::before{content:"";position:absolute;top:12px;right:calc(50% + 14px);width:calc(100% - 28px);height:1.5px;background:var(--line2)}.rqStep .ok::before,.rqStep .on::before{background:#2bd47a}
+.rqItems{display:grid;gap:6px;margin:8px 0}.rqI{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:var(--s1);border:1px solid var(--line)}
+.rqI img,.rqI .noimg{width:34px;height:47px;object-fit:cover;border-radius:4px;flex:none}.rqI>span{flex:1;min-width:0;display:flex;flex-direction:column}.rqI>span b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rqI em{font-style:normal;font-size:11.5px;color:var(--mut)}
+.rqI.gone{opacity:.45}.rqI.gone>span b{text-decoration:line-through}.rqI.vf{flex-direction:column;align-items:stretch}
+.rqI .rqOf{width:78px!important;min-width:0;flex:none;height:34px;text-align:right;font-weight:700;padding:0 8px}.rqX{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;flex:none}
+.ets.sm{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ets.sm button{height:30px;padding:0 10px;font-size:12px}.ets.sm button.bad.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.rqTot{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 12px;border-radius:14px;background:var(--s2);margin:8px 0;font-size:14px}.rqTot b{text-align:right;font-variant-numeric:tabular-nums}.rqTot b.g{font-size:18px}
+.rqBox{padding:12px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--line);margin:8px 0;font-size:13.5px;line-height:1.5}.rqBox.ok{border-color:rgba(43,212,122,.45);background:rgba(43,212,122,.08)}.rqBox.koc{border-color:rgba(255,120,90,.45)}
+.rqBox .btn2{margin-top:6px}.sel{user-select:text;-webkit-user-select:text}
+.rqHow{padding:10px 14px;border-radius:14px;background:var(--s2);font-size:13px;margin:8px 0}.rqHow ol{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
+.rqL{display:grid;gap:8px}.rqC{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:12px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--line);color:var(--ink);font:inherit;cursor:pointer}
+.rqC .rqT{display:flex;flex-direction:column}.rqC .rqT em{font-style:normal;font-size:12px;color:var(--mut)}.rqC .sub{grid-column:1}.rqC>b{grid-row:1/3;grid-column:2;align-self:center;font-size:16px}
+.rqC.st-new,.rqC.st-shipped,.rqC.st-accepted.u,.rqC.st-check{border-color:rgba(255,200,61,.6)}.rqC.st-new .rqT em,.rqC.st-shipped .rqT em{color:#ffc83d;font-weight:700}
+.rqC.st-paid,.rqC.st-refused,.rqC.st-cancelled,.rqC.st-returned{opacity:.6}
+.hb.hot{border-color:rgba(255,200,61,.65)!important;box-shadow:0 0 0 1px rgba(255,200,61,.25)}
 </style>
 </head>
 <body>
@@ -1536,6 +1556,7 @@ let saleRule=Object.assign({on:true,mm:20},ls.get('saleRule',{})),OFF=null,wish=
 const ADMIN_H='6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9';const USER=ls.get('admH','')!==ADMIN_H; // appli publique tant que le code créateur n'a pas été tapé sur cet appareil
 let CLIENT=USER||(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})();
 const KIOSK=()=>CLIENT&&!USER; // écran boutique (vue client du créateur)
+let RQK=ls.get('rqk',null),RQS=ls.get('rqs',{}),RQOUT=ls.get('rqOut',{}),RQCFG=ls.get('rqcfg',{addr:'',shipMax:6,days:7,u:0}),SALES=ls.get('sales',[]); // rachat à distance
 let lot=ls.get('lot',[]);
 let reg=ls.get('reg',[]);
 
@@ -2454,7 +2475,7 @@ function homeBlocks(){
     dort:()=>{const n=st.filter(sleeps).length;return `<button class="hb" data-hgo="dort"><span class="k">Stock qui dort</span><b class="${n?'o':'g'}">${n}</b><span class="hs">${n?'60 jours ou plus ›':'rien ne dort ✓'}</span></button>`},
     mois:()=>{const d0=new Date();d0.setDate(1);d0.setHours(0,0,0,0);const s=inv.filter(i=>i.st==='vendu'&&(i.d||0)>=d0.getTime());return `<button class="hb" data-hgo="ventes"><span class="k">Ventes du mois</span><b>${eur(s.reduce((a,i)=>a+(i.sp||0)*i.q,0))}</b><span class="hs">${s.length} vente${s.length>1?'s':''} ›</span></button>`}
   };
-  const h=(USER?['val','series','lot']:HB).filter(k=>B[k]).map(k=>B[k]()).join('');
+  const h=rqHB()+salesHB()+(USER?['val','series','lot']:HB).filter(k=>B[k]).map(k=>B[k]()).join('');
   return `<div class="hblocks">${h}</div>${USER?'':'<button class="lnk2 hbEdit" data-hbedit="1">✎ Choisir et ranger mes blocs</button>'}`;
 }
 function hbEdit(){
@@ -2478,6 +2499,7 @@ document.addEventListener('click',e=>{
   else if(w==='ventes'){isf.mode='sold';setTab('inv')}
   else if(w==='stock')setTab('stock');
   else if(w==='lot'){lot.length||USER?openLot():camStart('serie')}
+  else if(w==='web'){isf.mode='web';setTab('inv')}
   else if(w==='series')seriesOpen();
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.hbk){hbSave()}});
@@ -2641,7 +2663,7 @@ function invView(){
   if(isf.mode==='wish'||isf.mode==='stats')isf.mode='stock';if(isf.mode!=='sold')isf.fsel=false;
   const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
   if(USER&&!['stock','cl','series'].includes(isf.mode))isf.mode='stock';
-  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['cl','Classeurs'],['series','Séries']]:[['stock','En stock'],['cl','Classeurs'],['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
+  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['cl','Classeurs'],['series','Séries']]:[['stock','En stock'],['web',`Rachats clients${rqNew()?' ('+rqNew()+')':''}`],['cl','Classeurs'],['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
   const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';
   $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
@@ -2657,6 +2679,7 @@ function invList(){try{fltUI()}catch(e){}
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
   $('#iMv').innerHTML=USER?'':(isf.mode!=='stock'?'':movesBar())+(!sync.on&&inv.length?'<button class="syncWarn" data-gosync="1">⚠ Ton stock n\'est enregistré que sur cet appareil. Active la synchronisation (sauvegarde + iPhone ↔ Mac) ›</button>':'');
+  if(isf.mode==='web')return rqList();
   if(isf.mode==='reg')return regList();
   if(isf.mode==='stats')return statsList();
   if(isf.mode==='wish')return wishList();
@@ -2986,8 +3009,14 @@ async function syncNow(){if(USER)return;
       else throw new Error('GitHub ne répond pas ('+r.status+')');
       const m=mergeInv(remote);
       if(!sync.ntfy&&remote.cfg?.ntfy){sync.ntfy=remote.cfg.ntfy;ls.set('sync',sync)}
-      m.cfg={...(remote.cfg||{}),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''}}};
-      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[]}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed});
+      // rachat à distance : une seule clé pour tous tes appareils (la première créée gagne), demandes et réponses fusionnées
+      if(remote.cfg?.rq?.priv){if(RQK?.pub!==remote.cfg.rq.pub){RQK=remote.cfg.rq;ls.set('rqk',RQK)}}else if(!RQK){RQK=await rqKeyNew();ls.set('rqk',RQK)}
+      if((remote.cfg?.rqcfg?.u||0)>(RQCFG.u||0)){RQCFG=remote.cfg.rqcfg;ls.set('rqcfg',RQCFG)}
+      for(const[k,v]of Object.entries(remote.rqs||{}))if(!RQS[k]||(RQS[k].u||0)<(v.u||0))RQS[k]=v;
+      for(const[k,v]of Object.entries(remote.rqOut||{}))if(!RQOUT[k]||(RQOUT[k].u||0)<(v.u||0))RQOUT[k]=v;
+      ls.set('rqs',RQS);ls.set('rqOut',RQOUT);m.rqs=RQS;m.rqOut=RQOUT;
+      m.cfg={...(remote.cfg||{}),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG};
+      const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[],rqs:remote.rqs||{},rqOut:remote.rqOut||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed,rqs:m.rqs,rqOut:m.rqOut});
       inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
       if(before!==after){
         const body={message:`Stock : ${STK().reduce((a,i)=>a+i.q,0)} cartes (${navigator.platform||'appareil'})`,content:b64e(JSON.stringify({app:'PokeAlex',v:1,date:new Date().toISOString(),...m},null,1))};
@@ -4492,7 +4521,7 @@ function openLot(){
     <button class="sec" id="lotNego" style="width:100%;margin-bottom:8px">🤝 Négocier avec le vendeur (écran à lui montrer)</button>
     <button class="addInv" id="lotStock">✓ Lot acheté → ajouter à mon stock</button></div>`})()}
   <button class="sec" data-serie="1" style="width:100%;margin-bottom:8px">📷 Continuer en scannant (rachat en série)</button>
-  ${USER?`<button class="addInv" id="userSend">📤 Envoyer ma sélection à ${esc(brandName())}</button><div class="small">Une image de ta sélection avec l'offre est créée : envoie-la${brand.contact?' à <b>'+esc(brand.contact)+'</b>':''} pour convenir de la vente. Offre indicative, confirmée à la remise des cartes.</div>`:`<button class="sec" id="lotDevis" style="width:100%;margin-bottom:8px">🖼️ Fiche devis en image (à envoyer au vendeur)</button>
+  ${USER?`<button class="addInv" id="userSend">📤 Envoyer ma sélection à ${esc(brandName())}</button><div class="small">${esc(brandName())} reçoit ta sélection tout de suite et te répond dans l'appli. Offre définitive après vérification des cartes ; tes frais d'envoi te sont remboursés.</div>${SALES.length?'<button class="lnk2" data-sales="1">💶 Mes ventes ('+SALES.length+')</button>':''}`:`<button class="sec" id="lotDevis" style="width:100%;margin-bottom:8px">🖼️ Fiche devis en image (à envoyer au vendeur)</button>
   <button class="${CLIENT?'addInv':'sec'}" id="lotBon" style="${CLIENT?'':'width:100%'}">${CLIENT?'✓ Offre acceptée → bon de rachat':'📝 Faire un bon de rachat (vendeur particulier)'}</button>`}
   <div class="btns" style="margin-top:8px"><a href="#" class="alt" id="lotClear" onclick="return false">Vider le panier</a></div>`
   :`<div class="small">${USER?`Ta sélection est vide. Ouvre une carte puis touche <b>💶 Vendre à ${esc(brandName())}</b>, ou depuis ta collection.`:'Le panier est vide. Cherche une carte puis touche <b>🧺 Ajouter au panier de rachat</b>.'}</div>`}
@@ -4636,7 +4665,8 @@ $('#gIn').addEventListener('click',async e=>{
 });
 /* ---------- Bon de rachat (avec signature) + registre des achats ---------- */
 let sigDirty=false;
-function bonForm(){
+let BONREM=null;
+function bonForm(pre){BONREM=pre||null;
   const of=lot.reduce((a,x)=>a+(x.offer||0)*x.q,0);
   gSheet(`<h2>Bon de rachat</h2><div class="small" style="margin:-6px 0 8px">${lot.reduce((a,x)=>a+x.q,0)} cartes · total <b>${eur(of)}</b>. Les informations du vendeur vont dans ton registre des achats (livre de police).</div>
   <div class="edg2"><label>Nom<input id="bNom" autocomplete="off"></label><label>Prénom<input id="bPre" autocomplete="off"></label></div>
@@ -4653,6 +4683,8 @@ function bonForm(){
   <button class="addInv" id="bOk">✓ Valider et créer le bon</button>
   <button class="close" id="bBack">Retour au panier</button>`);
   initSig();
+  if(pre){const set=(i,v)=>{if(v&&$('#'+i))$('#'+i).value=v};set('bNom',pre.nom);set('bPre',pre.pre);set('bAdr',pre.adr);set('bTel',pre.tel);set('bLieu','À distance (colis)');if(pre.pay)set('bPay',pre.pay);
+    if(pre.cert&&$('#bCert')){$('#bCert').checked=true;$('#bCert').parentElement.insertAdjacentHTML('afterend',`<div class="small">✓ Certifié à distance par le vendeur le ${new Date(pre.cert).toLocaleString('fr-FR')} (vente ${esc(pre.ref)}) : la signature n'est pas nécessaire.</div>`)}}
 }
 function initSig(){
   const c=$('#sig');if(!c)return;const x=c.getContext('2d');sigDirty=false;
@@ -4670,12 +4702,13 @@ $('#gIn').addEventListener('click',e=>{
     if(!g('bNom')||!g('bPre')){$('#bMsg').textContent='Indique le nom et le prénom du vendeur.';return}
     if(!g('bIdN')){$('#bMsg').textContent='Indique le numéro de la pièce d\'identité (obligatoire pour le registre).';return}
     if(!$('#bCert').checked){$('#bMsg').textContent='Le vendeur doit cocher la case de certification.';return}
-    if(!sigDirty){$('#bMsg').textContent='Le vendeur doit signer dans le cadre.';return}
+    if(!sigDirty&&!BONREM?.cert){$('#bMsg').textContent='Le vendeur doit signer dans le cadre.';return}
     const now=new Date(),pad=n=>String(n).padStart(2,'0');
     const no=`${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
     const sig=$('#sig').toDataURL('image/png');
     const b={k:'b|'+no,no,d:Date.now(),u:Date.now(),seller:{nom:g('bNom'),pre:g('bPre'),adr:g('bAdr'),idT:g('bIdT'),idN:g('bIdN'),idD:g('bIdD'),tel:g('bTel')},pay:g('bPay'),lieu:g('bLieu'),
-      items:lot.map(x=>({id:x.id,n:x.n,fr:x.fr,lang:x.lang,sn:x.sn,sid:x.sid,pr:x.pr,lab:x.lab,et:x.et,q:x.q,offer:x.offer,price:x.price})),total:Math.round(lot.reduce((a,x)=>a+(x.offer||0)*x.q,0)*100)/100,sig};
+      items:lot.map(x=>({id:x.id,n:x.n,fr:x.fr,lang:x.lang,sn:x.sn,sid:x.sid,pr:x.pr,lab:x.lab,et:x.et,q:x.q,offer:x.offer,price:x.price})),total:Math.round(lot.reduce((a,x)=>a+(x.offer||0)*x.q,0)*100)/100,sig:sigDirty?sig:'',...(BONREM?{remote:{ref:BONREM.ref,cert:BONREM.cert}}:{})};
+    if(BONREM&&RQS[BONREM.ref]){RQS[BONREM.ref].bon=no;RQS[BONREM.ref].u=Date.now();saveRqs()}
     reg.unshift(b);saveReg();
     if($('#bInv').checked)for(const x of lot)invAdd({id:x.id,lang:x.lang,n:x.n,fr:x.fr,sid:x.sid,sn:x.sn,no:x.no,pr:x.pr,lab:x.lab,img:x.img,price:x.price,pt:Date.now(),paid:x.offer,q:x.q,et:x.et,pid:x.pid,src:'Particulier',note:'Bon '+no});
     lot=[];saveLot();gClose();printBon(b);toast('✓ Bon de rachat créé');
@@ -4691,7 +4724,7 @@ function bonHTML(b){
   ${b.items.map(x=>`<tr><td>${esc(x.fr||x.n)}${x.lab?' ('+esc(x.lab)+')':''}</td><td>${LANGS[x.lang]?.code||''}</td><td>${esc(x.lang==='ja'?x.sid:x.sn)} · ${esc(x.pr)}</td><td>${esc(x.et||'NM')}</td><td>${x.q}</td><td>${eur(x.price)}</td><td><b>${eur((x.offer||0)*x.q)}</b></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="4">TOTAL PAYÉ (${esc(b.pay)})</td><td></td><td></td><td><b>${eur(b.total)}</b></td></tr></tfoot></table></div>
   <p class="bm">Le vendeur certifie être le propriétaire des cartes ci-dessus, être majeur et les céder librement et définitivement contre la somme indiquée. Prix de référence : Cardmarket au ${d.toLocaleDateString('fr-FR')}.</p>
-  <div class="bsig"><div><span>Signature du vendeur</span><img src="${b.sig}" alt=""></div><div><span>Pour ${esc(brandName())}</span></div></div></div>`;
+  <div class="bsig"><div><span>Signature du vendeur</span>${b.sig?`<img src="${b.sig}" alt="">`:`<p style="font-size:11px">Vente à distance n° ${esc(b.remote?.ref||'')} : certifié par le vendeur dans l\'appli le ${b.remote?.cert?new Date(b.remote.cert).toLocaleString('fr-FR'):'—'}</p>`}</div><div><span>Pour ${esc(brandName())}</span></div></div></div>`;
 }
 function printBon(b){
   $('#printArea').innerHTML=bonHTML(b)+`<div class="noprint pbtn"><button class="primary" onclick="window.print()">🖨 Imprimer / Enregistrer en PDF</button><button class="close" onclick="document.getElementById('printArea').hidden=true">Fermer</button></div>`;
@@ -5072,7 +5105,7 @@ function userSettings(){
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="seaOnU"${ls.get('season',true)?' checked':''}> Effets de saison</label></div>
   <div class="box"><b>Ma collection</b><div class="small">${inv.reduce((a,i)=>a+i.q,0)} cartes enregistrées sur cet appareil.</div><button class="sec" data-bak="1" style="width:100%;margin-top:8px">💾 Sauvegarder ou transférer</button>
   <button class="sec" id="offPrep" style="width:100%;margin-top:8px">📴 Préparer le mode hors ligne</button></div>
-  <div class="box"><b>Vendre mes cartes</b><div class="small">${esc(brandName())} rachète tes cartes au prix affiché sur chaque fiche (selon leur état). Ajoute-les au panier 🧺 puis envoie ta sélection.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div></div>
+  <div class="box"><b>Vendre mes cartes</b><div class="small">${esc(brandName())} rachète tes cartes au prix affiché sur chaque fiche (selon leur état). Ajoute-les avec « 💶 Vendre à… » puis envoie ta sélection : tu suis ensuite ta vente ici, comme sur Vinted.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div><button class="sec" data-sales="1" style="width:100%;margin-top:8px">💶 Mes ventes${SALES.length?' ('+SALES.length+')':''}</button></div>
   <div class="box"><b>À propos</b><div class="small">PokéAlex est gratuit, sans compte et sans publicité. Prix : Cardmarket, mis à jour chaque jour. ${(APP_V.startsWith('__')?'Version locale':'Version '+esc(APP_V))}</div></div>
   <details class="box adm"><summary>Accès créateur</summary><div class="small">Réservé au créateur de l'appli.</div><div class="srow" style="gap:8px;margin-top:8px"><input id="admIn" type="password" autocomplete="off" placeholder="Code" style="flex:1"><button class="sec" id="admOk" style="margin:0;width:auto;padding:0 16px">Valider</button></div><div class="small koc" id="admMsg"></div></details>`;
 }
@@ -5093,7 +5126,7 @@ async function userSend(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ma-selection.png';document.body.appendChild(a);a.click();a.remove();
   toast('Image enregistrée et texte copié : envoie-les à '+brandName()+(brand.contact?' ('+brand.contact+')':''));
 }
-$('#gIn').addEventListener('click',e=>{if(e.target.closest('#userSend'))userSend()});
+$('#gIn').addEventListener('click',e=>{if(e.target.closest('#userSend'))sendForm()});
 /* Bouton « remonter tout en haut » dans chaque page */
 let topEl=null;
 document.addEventListener('scroll',e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||!t.closest||t.closest('#gSheet,#cam,#vitrine,#printArea,.sheet'))return;
@@ -5101,6 +5134,267 @@ document.addEventListener('scroll',e=>{const t=e.target===document?document.scro
 document.addEventListener('click',e=>{if(e.target.closest('#toTop')&&topEl){topEl.scrollTo({top:0,behavior:'smooth'});$('#toTop').classList.remove('on')}});
 document.addEventListener('click',e=>{if(e.target.closest('#nav button'))$('#toTop')?.classList.remove('on')},true);
 setTimeout(proLoad,1500);
+
+/* ================= Rachat à distance : demande chiffrée → validation → colis → vérification → paiement ================= */
+/* Transport : ntfy.sh (gratuit, sans compte). Tout ce qui est personnel est chiffré (ECDH P-256 + AES-GCM) :
+   seul le créateur lit les demandes, seul le client lit les réponses. Archive durable : dépôt privé (demandes)
+   et branche « mailbox » du dépôt public (réponses chiffrées), écrites par .github/workflows/rachat.yml. */
+const RQ_BASE=location.origin+location.pathname,MB_RAW='https://raw.githubusercontent.com/Velkair/PokeAlex/mailbox/rq.json';
+const EC={name:'ECDH',namedCurve:'P-256'};
+async function ecGen(){const k=await crypto.subtle.generateKey(EC,true,['deriveKey']);return{pub:b64u(await crypto.subtle.exportKey('raw',k.publicKey)),priv:await crypto.subtle.exportKey('jwk',k.privateKey)}}
+async function seal(pub,obj){
+  const eph=await crypto.subtle.generateKey(EC,true,['deriveKey']),P=await crypto.subtle.importKey('raw',ub64(pub),EC,false,[]);
+  const k=await crypto.subtle.deriveKey({name:'ECDH',public:P},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,ub64(await zip(JSON.stringify(obj))))),e=new Uint8Array(await crypto.subtle.exportKey('raw',eph.publicKey));
+  const o=new Uint8Array(e.length+12+ct.length);o.set(e);o.set(iv,e.length);o.set(ct,e.length+12);return b64u(o);
+}
+async function unseal(priv,b){
+  const u=ub64(b),K=await crypto.subtle.importKey('jwk',{...priv,key_ops:['deriveKey']},EC,false,['deriveKey']),P=await crypto.subtle.importKey('raw',u.slice(0,65),EC,false,[]);
+  const k=await crypto.subtle.deriveKey({name:'ECDH',public:P},K,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(await unzip(b64u(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(65,77)},k,u.slice(77)))));
+}
+const rnd=(n,al='abcdefghijkmnpqrstuvwxyz23456789')=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>al[x%al.length]).join('');
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const mbKey=async t=>(await sha256('mb|'+t)).slice(0,24);
+// un message = 1 notification ; un gros contenu est découpé (une notif ntfy est limitée à ~4 ko)
+async function ntfySend(topic,title,message,blob,tags=[]){
+  const parts=blob.match(/.{1,2400}/g),mid=rnd(10);
+  for(let i=0;i<parts.length;i++){
+    const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic,title:i?title+` (${i+1}/${parts.length})`:title,message:i?'(suite)':message,tags,priority:i?1:4,click:`${RQ_BASE}#rq=${mid}.${i}.${parts.length}.${parts[i]}`})});
+    if(!r.ok)throw new Error('envoi refusé ('+r.status+')');
+  }
+}
+async function ntfyPoll(topics){
+  if(!topics.length)return[];
+  const r=await fetch(`https://ntfy.sh/${topics.join(',')}/json?poll=1&since=12h`,{cache:'no-store'});if(!r.ok)return[];
+  return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message'&&/#rq=/.test(m.click||'')).map(m=>({id:m.id,time:m.time,topic:m.topic,click:m.click}));
+}
+function rqJoin(msgs){ // regroupe les morceaux → [{mid,blob,time,topic}]
+  const G={};for(const m of msgs){const x=(m.click||'').split('#rq=')[1];if(!x)continue;const[mid,i,n,p]=x.split('.');if(!p)continue;(G[mid]??={n:+n,p:[],time:m.time,topic:m.topic}).p[+i]=p}
+  return Object.entries(G).filter(([,g])=>g.p.filter(Boolean).length===g.n).map(([mid,g])=>({mid,blob:g.p.join(''),time:g.time,topic:g.topic}));
+}
+const RQST={new:'Nouvelle',accepted:'Acceptée · colis attendu',refused:'Refusée',shipped:'Colis en route',check:'Vérifiée · réponse du client attendue',received:'Vérifiée · à payer',paid:'Payée',return:'Le client refuse · colis à renvoyer',returned:'Colis renvoyé',cancelled:'Annulée par le client'};
+const RQDONE=['refused','paid','returned','cancelled'];
+const CARRIERS={mr:'Mondial Relay',col:'Colissimo',ls:'Lettre suivie (La Poste)',main:'Remise en main propre',autre:'Autre transporteur'};
+const trackUrl=s=>!s?.num?'':s.mode==='mr'?`https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=${encodeURIComponent(s.num)}&codePostal=${encodeURIComponent(s.cp||'')}`:['col','ls'].includes(s.mode)?`https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(s.num)}`:'';
+const PAYS={paypal:'PayPal (e-mail)',wero:'Wero / Lydia (téléphone)',vir:'Virement (IBAN)',esp:'Espèces (en main propre)'};
+const itemTotal=a=>Math.round(a.reduce((s,x)=>s+(x.offer||0)*x.q,0)*100)/100;
+const ddmm=t=>new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+const dmyh=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function stepper(steps,cur){return `<div class="rqStep">${steps.map(([k,l],i)=>`<span class="${i<cur?'ok':i===cur?'on':''}"><i>${i<cur?'✓':i+1}</i>${l}</span>`).join('')}</div>`}
+function rqItemsHTML(items,opt={}){return `<div class="rqItems">${items.map((x,i)=>`<div class="rqI${x.gone?' gone':''}">${imgTag({id:x.id,no:x.no,sid:x.sid,lang:x.lang})}<span><b>${esc(x.n)}</b><em>${LANGS[x.lang]?.flag||''} ${esc(x.no||'')} · ${esc(x.et)}${x.q>1?' · ×'+x.q:''}${x.et2&&x.et2!==x.et?` → <b class="koc">${esc(x.et2)}</b>`:''}${x.gone?' · <b class="koc">absente</b>':''}</em></span>${opt.edit?`<input class="rqOf" data-rqi="${i}" inputmode="decimal" value="${String(x.offer).replace('.',',')}"><button class="rqX" data-rqx="${i}" title="Retirer">${x.gone?'↺':'✕'}</button>`:`<b class="g">${eur((x.offer||0)*x.q)}</b>`}</div>`).join('')}</div>`}
+
+/* ---------- Côté créateur ---------- */
+const saveRqs=()=>{ls.set('rqs',RQS);ls.set('rqOut',RQOUT);syncSoon()};
+async function rqKeyNew(){const k=await ecGen();return{topic:'pokealex-rachat-'+hex(8),pub:k.pub,priv:k.priv}}
+const rqOpen=()=>Object.values(RQS).filter(r=>!RQDONE.includes(r.status));
+const rqNew=()=>Object.values(RQS).filter(r=>r.status==='new'||r.status==='shipped'||(r.status==='return'&&!r.retSeen)).length;
+function rqApply(m,t){
+  const r=RQS[m.id],now=Date.now();
+  if(m.k==='req'){if(r)return false;RQS[m.id]={id:m.id,t:m.t||t,name:m.name,contact:m.contact,msg:m.msg||'',cpub:m.cpub,ctopic:m.ctopic,
+    items:m.items.map(a=>({id:a[0],lang:a[1],et:a[2],q:a[3],offer:a[4]/100,n:a[5],no:a[6],sid:a[7],price:a[8]!=null?a[8]/100:null})),status:'new',hist:[['new',m.t||t]],u:now};
+    RQS[m.id].total=itemTotal(RQS[m.id].items);return true}
+  if(!r)return false;
+  if(m.k==='ship'&&r.status==='accepted'){r.ship={mode:m.mode,num:m.num,cp:m.cp,cost:+m.cost||0,t};r.pay={m:m.pm,v:m.pv};r.seller=m.seller;r.status='shipped';r.hist.push(['shipped',t]);r.u=now;return true}
+  if(m.k==='cancel'&&['new','accepted'].includes(r.status)){r.status='cancelled';r.hist.push(['cancelled',t]);r.u=now;return true}
+  if(m.k==='answer'&&r.status==='check'){r.status=m.ok?'received':'return';r.hist.push([r.status,t]);r.u=now;return true}
+  return false;
+}
+let rqBusy=false,rqLastArch=0;
+async function rqPoll(force){
+  if(USER||!RQK||rqBusy)return;rqBusy=true;
+  try{
+    let msgs=await ntfyPoll([RQK.topic]).catch(()=>[]);
+    if(sync.on&&sync.token&&(force||Date.now()-rqLastArch>6e5)){rqLastArch=Date.now();try{const r=await ghApi('requests.json',{headers:{Accept:'application/vnd.github.raw'}});if(r.ok){const j=await r.json();msgs=msgs.concat(j.msgs||[])}}catch(e){}}
+    const seen=new Set(ls.get('rqSeen',[]));let n=0;const news=[];
+    for(const g of rqJoin(msgs).sort((a,b)=>a.time-b.time)){if(seen.has(g.mid))continue;
+      try{const m=await unseal(RQK.priv,g.blob);if(rqApply(m,g.time*1000)){n++;news.push(m)}}catch(e){}seen.add(g.mid)}
+    ls.set('rqSeen',[...seen].slice(-800));
+    if(n){saveRqs();const a=news[news.length-1],r=RQS[a.id];toast(a.k==='req'?`📥 Nouvelle demande de rachat : ${r.name} · ${r.items.reduce((s,x)=>s+x.q,0)} cartes · ${eur(r.total)}`:a.k==='ship'?`📦 ${r.name} a envoyé son colis`:a.k==='answer'?`💬 ${r.name} a répondu à la vérification`:`↩ ${r.name} a annulé sa demande`);rqRefresh()}
+  }finally{rqBusy=false}
+}
+function rqRefresh(){if(tab==='inv')invView();else if(tab==='recherche'&&!RES)idle();const id=$('#gIn')?.dataset.rqid;if(id&&!$('#gSheet').hidden)rqSheet(id)}
+async function rqSend(r){ // état complet → client (notification + boîte durable)
+  const st={k:'st',id:r.id,status:r.status,at:Date.now(),note:r.note||'',offers:r.items.map(x=>x.gone?null:[x.off2??x.offer,x.et2||x.et]),total:r.acc??r.total,
+    addr:['accepted','shipped','check','received','paid'].includes(r.status)?RQCFG.addr:'',by:r.by||0,shipMax:RQCFG.shipMax,fin:r.fin||null};
+  const b=await seal(r.cpub,st);RQOUT[await mbKey(r.ctopic)]={b,u:st.at};saveRqs();
+  try{await ntfySend(r.ctopic,brandName(),{accepted:'✓ Offre acceptée : envoie ton colis',refused:'Offre refusée',check:'Cartes vérifiées : confirme le montant',received:'Cartes vérifiées ✓ paiement en cours',paid:'Paiement envoyé ✓',returned:'Ton colis t\'a été renvoyé'}[r.status]||'Mise à jour de ta vente',b,['card_index'])}catch(e){toast('Réponse enregistrée : elle arrivera chez le client dans 30 min max (réseau)')}
+}
+function rqList(){
+  const all=Object.values(RQS).sort((a,b)=>(RQDONE.includes(a.status)-RQDONE.includes(b.status))||b.u-a.u),open=all.filter(r=>!RQDONE.includes(r.status));
+  $('#iTot').innerHTML=`<div class="hero"><span class="hk">Rachats clients en cours</span><span class="hv">${open.length}</span><span class="hp">${eur(open.reduce((a,r)=>a+(r.acc??r.total),0))} d'offres en cours · ${all.filter(r=>r.status==='paid').length} payés</span></div>`;
+  $('#iList').innerHTML=(RQK?'':`<div class="msg">Active la synchronisation (Réglages) : la clé de réception des demandes est créée et partagée entre ton iPhone et ton Mac.</div>`)+(!RQCFG.addr?`<button class="syncWarn" data-rqcfg="1">⚠ Renseigne ton adresse de réception des colis (envoyée au client quand tu acceptes)</button>`:'')+
+  (all.length?`<div class="rqL">${all.map(r=>`<button class="rqC st-${r.status}" data-rqid="${esc(r.id)}"><span class="rqT"><b>${esc(r.name)}</b><em>${esc(RQST[r.status])}</em></span><span class="sub">Réf. ${esc(r.id)} · ${dmyh(r.t)} · ${r.items.reduce((s,x)=>s+x.q,0)} cartes</span><b class="g">${eur(r.fin?.total??r.acc??r.total)}</b></button>`).join('')}</div>`
+  :`<div class="msg">Aucune demande pour l'instant.<br>Quand un client touche « Vendre à ${esc(brandName())} » dans l'appli, sa sélection arrive ici et sur ton téléphone (app ntfy).</div>`)+`<button class="sec" data-rqcfg="1" style="width:100%;margin-top:12px">⚙︎ Réglages du rachat à distance</button>`;
+}
+function rqSheet(id){
+  const r=RQS[id];if(!r)return;const S=r.status,ver=S==='shipped'&&r.verif,nc=r.items.reduce((s,x)=>s+x.q,0);
+  const stp=S==='refused'||S==='cancelled'?'':stepper([['new','Demande'],['accepted','Acceptée'],['shipped','Colis'],['received','Vérifiée'],['paid','Payée']],{new:0,accepted:1,shipped:2,check:3,return:3,received:3,returned:4,paid:5}[S]??0);
+  const c=r.contact||'',link=/^[+0-9 .]{8,}$/.test(c)?`<a class="btn2" href="tel:${esc(c.replace(/[ .]/g,''))}">📞 Appeler</a><a class="btn2" href="sms:${esc(c.replace(/[ .]/g,''))}">💬 SMS</a>`:/@.+\./.test(c)?`<a class="btn2" href="mailto:${esc(c)}?subject=${encodeURIComponent('Ta vente '+r.id)}">✉️ E-mail</a>`:/^@?[\w.]{2,30}$/.test(c)?`<a class="btn2" href="https://instagram.com/${esc(c.replace('@',''))}" target="_blank" rel="noopener">📷 Instagram</a>`:'';
+  let body='';
+  if(S==='new')body=`<div class="edsec">Cartes proposées · tu peux ajuster chaque prix ou retirer une carte</div>${rqItemsHTML(r.items,{edit:true})}
+    <div class="rqTot"><span>Offre totale</span><b class="g" id="rqTotV">${eur(itemTotal(r.items.filter(x=>!x.gone)))}</b></div>
+    <label class="edl">Mot pour le client (facultatif)<input id="rqNote" value="${esc(r.note||'')}" placeholder="ex. Merci ! Pense aux toploaders 🙂" autocomplete="off"></label>
+    ${RQCFG.addr?`<div class="small">Adresse envoyée au client : <b>${esc(RQCFG.addr.split('\n')[0])}…</b> · frais d'envoi remboursés jusqu'à ${eur(RQCFG.shipMax)} · à envoyer sous ${RQCFG.days} jours.</div>`:`<div class="small koc">Renseigne d'abord ton adresse de réception : <button class="lnk2" data-rqcfg="1">réglages</button></div>`}
+    <button class="addInv" data-rqacc="${esc(id)}"${RQCFG.addr?'':' disabled'}>✓ Accepter et envoyer l'adresse au client</button><button class="sec" data-rqref="${esc(id)}" style="width:100%">✕ Refuser</button>`;
+  else if(S==='accepted')body=`${rqItemsHTML(r.items.filter(x=>!x.gone))}<div class="rqTot"><span>Offre acceptée</span><b class="g">${eur(r.acc)}</b></div><div class="small">Le client doit envoyer son colis avant le <b>${ddmm(r.by)}</b> (frais à sa charge, remboursés jusqu'à ${eur(RQCFG.shipMax)} au paiement).</div><button class="sec" data-rqresend="${esc(id)}" style="width:100%">🔁 Renvoyer l'offre au client</button>`;
+  else if(S==='shipped'){const s=r.ship||{},u=trackUrl(s);
+    body=`<div class="rqBox"><b>📦 ${esc(CARRIERS[s.mode]||s.mode||'')}</b>${s.num?` · n° <b>${esc(s.num)}</b>`:''}<br>Frais payés par le client : <b>${eur(s.cost||0)}</b> (remboursés : ${eur(Math.min(s.cost||0,RQCFG.shipMax))})${u?`<br><a class="btn2" href="${esc(u)}" target="_blank" rel="noopener">Suivre le colis</a>`:''}</div>
+    ${ver?`<div class="edsec">Vérification · état réel de chaque carte</div><div class="rqItems">${r.items.map((x,i)=>x.gone0?'':`<div class="rqI vf"><span><b>${esc(x.n)}</b><em>${esc(x.no||'')} · annoncée ${esc(x.et)} · ${eur(x.offer)}</em></span><div class="ets sm">${ETS.map(e=>`<button data-rqv="${i}|${e}" class="${(x.et2||x.et)===e&&!x.gone?'on':''}">${e}</button>`).join('')}<button data-rqv="${i}|X" class="${x.gone?'on bad':''}">Absente</button></div></div>`).join('')}</div>
+      ${(()=>{const f=rqFinal(r);return `<div class="rqTot"><span>Cartes</span><b>${eur(f.cards)}</b><span>Frais d'envoi remboursés</span><b>${eur(f.ship)}</b><span>À payer au client</span><b class="g">${eur(f.total)}</b></div>${f.cards<r.acc-.005?'<div class="small koc">Le montant baisse : le client devra l\'accepter (sinon tu lui renvoies le colis).</div>':''}`})()}
+      <button class="addInv" data-rqvok="${esc(id)}">✓ Valider la vérification</button>`
+    :`${rqItemsHTML(r.items.filter(x=>!x.gone))}<button class="addInv" data-rqrecv="${esc(id)}">📦 J'ai reçu le colis → vérifier les cartes</button>`}`}
+  else if(S==='check')body=`${rqFinHTML(r)}<div class="small">En attente de la réponse du client au nouveau montant.</div><button class="sec" data-rqresend="${esc(id)}" style="width:100%">🔁 Renvoyer au client</button>`;
+  else if(S==='received')body=`${rqFinHTML(r)}<div class="rqBox">Paiement demandé : <b>${esc(PAYS[r.pay?.m]||r.pay?.m||'—')}</b><br><b class="sel">${esc(r.pay?.v||'')}</b> <button class="lnk2" data-copy="${esc(r.pay?.v||'')}">Copier</button><br>Montant : <b class="g">${eur(r.fin.total)}</b></div><button class="addInv" data-rqpaid="${esc(id)}">✓ J'ai payé ${eur(r.fin.total)}</button>`;
+  else if(S==='return')body=`${rqFinHTML(r)}<div class="rqBox koc">Le client refuse le nouveau montant : renvoie-lui ses cartes à l'adresse ci-dessous.<br><b>${esc([r.seller?.pre,r.seller?.nom].join(' '))}</b><br>${esc(r.seller?.adr||'')}</div><button class="addInv" data-rqret="${esc(id)}">✓ Colis renvoyé</button>`;
+  else if(S==='paid')body=`${rqFinHTML(r)}<div class="small">Payée le ${dmyh(r.hist.at(-1)[1])}.</div>${r.bon?`<div class="small">✓ Bon de rachat n° ${esc(r.bon)} créé.</div>`:`<button class="addInv" data-rqbon="${esc(id)}">📝 Bon de rachat + mettre les cartes en stock</button>`}`;
+  else body=`${rqItemsHTML(r.items)}${r.note?`<div class="small">${esc(r.note)}</div>`:''}`;
+  gSheet(`<h2 style="margin-bottom:2px">${esc(r.name)}</h2><div class="sub">Réf. ${esc(r.id)} · ${dmyh(r.t)} · ${nc} carte${nc>1?'s':''} · <b>${esc(RQST[S])}</b></div>${stp}
+  <div class="rqBox">Contact : <b class="sel">${esc(c)}</b> <button class="lnk2" data-copy="${esc(c)}">Copier</button><div class="srow" style="gap:6px;flex-wrap:wrap;margin-top:6px">${link}</div>${r.msg?`<div class="small" style="margin-top:6px">« ${esc(r.msg)} »</div>`:''}</div>
+  ${body}${['new','accepted','refused','cancelled','returned'].includes(S)?`<button class="lnk2" data-rqdel="${esc(id)}" style="margin-top:10px;color:var(--bad)">Supprimer cette demande</button>`:''}
+  <button class="close" data-gclose="1">Fermer</button>`);
+  $('#gIn').dataset.rqid=id;if(S==='return'&&!r.retSeen){r.retSeen=1;saveRqs()}
+}
+function rqFinal(r){const cards=Math.round(r.items.reduce((s,x)=>s+(x.gone||x.gone0?0:(x.off2??x.offer)*x.q),0)*100)/100,ship=Math.round(Math.min(r.ship?.cost||0,RQCFG.shipMax)*100)/100;return{cards,ship,total:Math.round((cards+ship)*100)/100}}
+function rqFinHTML(r){const f=r.fin||rqFinal(r);return `${rqItemsHTML(r.items.filter(x=>!x.gone0).map(x=>({...x,offer:x.gone?0:(x.off2??x.offer)})))}<div class="rqTot"><span>Cartes</span><b>${eur(f.cards)}</b><span>Frais d'envoi remboursés</span><b>${eur(f.ship)}</b><span>Total</span><b class="g">${eur(f.total)}</b></div>`}
+function rqCfgSheet(){
+  gSheet(`<h2>Rachat à distance</h2><div class="small">Les clients de l'appli t'envoient leur sélection en un geste. Tout ce qui est personnel (nom, contact, adresse, paiement) est chiffré : toi seul peux le lire.</div>
+  <label class="edl">Adresse de réception des colis (envoyée au client quand tu acceptes)<textarea id="rqAddr" rows="4" placeholder="Nom Prénom&#10;Adresse&#10;Code postal Ville&#10;(ou ton Point Relais Mondial Relay)">${esc(RQCFG.addr||'')}</textarea></label>
+  <div class="edg2"><label>Frais d'envoi remboursés jusqu'à (€)<input id="rqMax" inputmode="decimal" value="${String(RQCFG.shipMax).replace('.',',')}"></label><label>Délai pour envoyer (jours)<input id="rqDays" inputmode="numeric" value="${RQCFG.days}"></label></div>
+  <div class="edsec">Notifications sur ton téléphone</div>
+  ${RQK?`<div class="small">Dans l'app <b>ntfy</b> : <b>+</b> → colle ce sujet → <b>Subscribe</b>. Chaque nouvelle demande ou colis envoyé te sonne aussitôt.</div><div class="srow" style="gap:8px;margin-top:6px"><code class="sel" style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(RQK.topic)}</code><button class="sec" data-copy="${esc(RQK.topic)}" style="margin:0;width:auto;padding:0 14px">Copier</button></div>`:'<div class="small koc">Active la synchronisation pour créer ta clé de réception.</div>'}
+  <button class="addInv" id="rqCfgOk">Enregistrer</button><button class="close" data-gclose="1">Fermer</button>`);
+}
+document.addEventListener('click',async e=>{
+  const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Copié')}catch(x){toast(cp.dataset.copy)}return}
+  if(USER)return;
+  if(e.target.closest('[data-rqcfg]')){rqCfgSheet();return}
+  if(e.target.closest('#rqCfgOk')){RQCFG={addr:$('#rqAddr').value.trim(),shipMax:Math.max(0,parseFloat($('#rqMax').value.replace(',','.'))||0),days:Math.max(1,parseInt($('#rqDays').value)||7),u:Date.now()};ls.set('rqcfg',RQCFG);syncSoon();gClose();toast('✓ Réglages du rachat enregistrés');rqRefresh();return}
+  const o=e.target.closest('[data-rqid]');if(o&&!o.closest('#gIn')){rqSheet(o.dataset.rqid);return}
+  const id=$('#gIn')?.dataset.rqid,r=id&&RQS[id];if(!r)return;
+  const x=e.target.closest('[data-rqx]');if(x){const it=r.items[+x.dataset.rqx];it.gone=!it.gone;r.u=Date.now();saveRqs();rqSheet(id);return}
+  if(e.target.closest('[data-rqacc]')){const b=e.target.closest('[data-rqacc]');b.disabled=true;r.note=$('#rqNote')?.value.trim()||'';r.items.forEach(x=>{if(x.gone){x.gone0=1}});r.acc=itemTotal(r.items.filter(x=>!x.gone));r.by=Date.now()+RQCFG.days*864e5;r.status='accepted';r.hist.push(['accepted',Date.now()]);r.u=Date.now();await rqSend(r);rqSheet(id);toast(`✓ Offre de ${eur(r.acc)} envoyée à ${r.name}`);return}
+  if(e.target.closest('[data-rqref]')){const b=e.target.closest('[data-rqref]');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer le refus';return}r.note=$('#rqNote')?.value.trim()||'';r.status='refused';r.hist.push(['refused',Date.now()]);r.u=Date.now();await rqSend(r);rqSheet(id);return}
+  if(e.target.closest('[data-rqresend]')){await rqSend(r);toast('🔁 Renvoyé au client');return}
+  if(e.target.closest('[data-rqrecv]')){r.verif=1;r.u=Date.now();saveRqs();rqSheet(id);return}
+  const v=e.target.closest('[data-rqv]');if(v){const[i,et]=v.dataset.rqv.split('|'),it=r.items[+i];if(et==='X'){it.gone=1;delete it.et2;delete it.off2}else{it.gone=0;it.et2=et;it.off2=et===it.et?it.offer:Math.min(it.offer,it.price!=null?offerOf(it.price,et):it.offer)}r.u=Date.now();saveRqs();rqSheet(id);return}
+  if(e.target.closest('[data-rqvok]')){r.fin=rqFinal(r);r.status=r.fin.cards<r.acc-.005?'check':'received';r.hist.push([r.status,Date.now()]);r.u=Date.now();await rqSend(r);rqSheet(id);return}
+  if(e.target.closest('[data-rqpaid]')){r.status='paid';r.hist.push(['paid',Date.now()]);r.u=Date.now();await rqSend(r);rqSheet(id);toast('✓ Vente réglée');return}
+  if(e.target.closest('[data-rqret]')){r.status='returned';r.hist.push(['returned',Date.now()]);r.u=Date.now();await rqSend(r);rqSheet(id);return}
+  if(e.target.closest('[data-rqbon]')){lot=r.items.filter(x=>!x.gone&&!x.gone0).map(x=>({k:x.lang+'|'+x.id+'|',id:x.id,lang:x.lang,n:x.n,fr:x.n,sid:x.sid,sn:'',no:x.no,pr:x.no,lab:'',price:x.price,max:x.price!=null?bid(x.price):null,offer:x.off2??x.offer,et:x.et2||x.et,q:x.q}));saveLot();bonForm({ref:r.id,nom:r.seller?.nom,pre:r.seller?.pre,adr:r.seller?.adr,tel:r.contact,pay:{paypal:'PayPal',wero:'Lydia / Wero',vir:'Virement',esp:'Espèces'}[r.pay?.m],cert:r.seller?.cert});return}
+  const d=e.target.closest('[data-rqdel]');if(d){if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Confirmer la suppression';return}delete RQS[id];saveRqs();gClose();rqRefresh();return}
+});
+document.addEventListener('input',e=>{if(USER)return;const f=e.target.closest('.rqOf');if(!f)return;const r=RQS[$('#gIn')?.dataset.rqid];if(!r)return;const v=parseFloat(f.value.replace(',','.'));if(v>=0){r.items[+f.dataset.rqi].offer=Math.round(v*100)/100;r.u=Date.now();saveRqs();const t=$('#rqTotV');if(t)t.textContent=eur(itemTotal(r.items.filter(x=>!x.gone)))}});
+function rqHB(){if(USER||!Object.keys(RQS).length)return '';const o=rqOpen(),n=rqNew();return `<button class="hb${n?' hot':''}" data-hgo="web"><span class="k">Rachats clients</span><b class="${n?'o':''}">${o.length}</b><span class="hs">${n?n+' à traiter ›':'en cours ›'}</span></button>`}
+
+/* ---------- Côté client ---------- */
+const saveSales=()=>ls.set('sales',SALES);
+const proRq=()=>{const p=ls.get('pro',null)?.rq;return p?.topic&&p?.pub?p:null};
+function sendForm(){
+  if(!lot.length)return;
+  if(!proRq()){userSend();return} // pas encore configuré par le créateur : on garde l'envoi par image
+  const me=ls.get('me',{}),n=lot.reduce((a,x)=>a+x.q,0),of=itemTotal(lot);
+  gSheet(`<h2>📤 Envoyer à ${esc(brandName())}</h2><div class="small" style="margin:-6px 0 10px">${n} carte${n>1?'s':''} · offre <b>${eur(of)}</b>. ${esc(brandName())} reçoit ta sélection tout de suite et te répond ici, dans l'appli.</div>
+  <div class="edg2"><label>Ton prénom<input id="sfName" value="${esc(me.name||'')}" autocomplete="given-name"></label><label>Pour te recontacter<input id="sfCt" value="${esc(me.contact||'')}" placeholder="téléphone, @instagram ou e-mail" autocomplete="off"></label></div>
+  <label class="edl">Un message (facultatif)<input id="sfMsg" autocomplete="off" placeholder="ex. cartes sorties de booster, jamais jouées"></label>
+  <div class="rqHow"><b>Comment ça marche</b><ol><li>${esc(brandName())} valide ton offre (ou l'ajuste).</li><li>Tu envoies tes cartes (Mondial Relay, Colissimo…) : les frais sont avancés par toi.</li><li>À la réception, les cartes sont vérifiées.</li><li>Tu es payé : <b>offre + frais d'envoi remboursés</b>.</li></ol></div>
+  <div class="small">🔒 Ton prénom et ton contact sont chiffrés : seul ${esc(brandName())} peut les lire.</div><div class="small koc" id="sfErr"></div>
+  <button class="addInv" id="sfGo">📤 Envoyer ma sélection</button><button class="lnk2" id="sfImg" style="margin-top:8px">Envoyer plutôt une image (par message)</button><button class="close" data-gclose="1">Annuler</button>`);
+}
+async function saleSend(s,msg,title,text){s.out=s.out||[];s.out.push({msg,title,text});saveSales();return saleFlush(s)}
+async function saleFlush(s){ // file d'attente : si le réseau coupe, on réessaie plus tard
+  const P=proRq();if(!P)return false;
+  while(s.out?.length){const q=s.out[0];try{await ntfySend(P.topic,q.title,q.text,await seal(P.pub,q.msg),['moneybag']);s.out.shift();saveSales()}catch(e){return false}}
+  return true;
+}
+document.addEventListener('click',async e=>{
+  if(!USER)return;
+  if(e.target.closest('#sfImg')){userSend();return}
+  if(e.target.closest('#sfGo')){
+    const b=e.target.closest('#sfGo'),name=$('#sfName').value.trim(),contact=$('#sfCt').value.trim(),msg=$('#sfMsg').value.trim();
+    if(!name||contact.length<4){$('#sfErr').textContent='Indique ton prénom et un moyen de te recontacter.';return}
+    b.disabled=true;b.textContent='Envoi…';ls.set('me',{...ls.get('me',{}),name,contact});
+    const kp=await ecGen(),id='R'+rnd(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'),ctopic='pokealex-v-'+hex(8),t=Date.now();
+    const items=lot.map(x=>({id:x.id,lang:x.lang,et:x.et,q:x.q,offer:x.offer||0,n:x.fr||x.n,no:x.pr||x.no,sid:x.sid,price:x.price}));
+    const s={id,t,ctopic,kp,items,total:itemTotal(items),name,contact,st:null};SALES.unshift(s);
+    const ok=await saleSend(s,{k:'req',id,t,name,contact,msg,cpub:kp.pub,ctopic,items:items.map(x=>[x.id,x.lang,x.et,x.q,Math.round(x.offer*100),x.n,x.no,x.sid,x.price!=null?Math.round(x.price*100):null])},
+      '💶 Demande de rachat',`${(n=>n+' carte'+(n>1?'s':''))(items.reduce((a,x)=>a+x.q,0))} · ${eur(s.total)} · réf. ${id}`);
+    lot=[];saveLot();saleSheet(id,ok?'sent':'queued');return}
+  const o=e.target.closest('[data-sale]');if(o&&o.id!=='gIn'){saleSheet(o.dataset.sale);return}
+  if(e.target.closest('[data-sales]')){salesSheet();return}
+  const id=$('#gIn')?.dataset.sale,s=id&&SALES.find(x=>x.id===id);if(!s)return;
+  if(e.target.closest('[data-scancel]')){const b=e.target.closest('[data-scancel]');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer l\'annulation';return}s.cancel=Date.now();saveSales();await saleSend(s,{k:'cancel',id},'↩ Demande annulée',`réf. ${id}`);saleSheet(id);return}
+  if(e.target.closest('[data-sship]')){
+    const g=i=>($('#'+i)?.value||'').trim(),mode=g('shMode'),pm=g('shPm');
+    const need=mode!=='main',err=m=>{$('#shErr').textContent=m};
+    if(need&&g('shNum').length<6)return err('Indique le numéro de suivi (sur ton reçu ou ton bordereau).');
+    if(!g('shNom')||!g('shPre')||g('shAdr').length<8)return err('Indique ton nom, prénom et adresse (pour le registre et un éventuel retour).');
+    if(pm!=='esp'&&g('shPv').length<5)return err('Indique où recevoir ton paiement.');
+    if(!$('#shCert').checked)return err('Coche la case de certification.');
+    const b=e.target.closest('[data-sship]');b.disabled=true;
+    s.ship={mode,num:g('shNum'),cp:g('shCp'),cost:need?Math.max(0,parseFloat(g('shCost').replace(',','.'))||0):0,t:Date.now()};s.pay={m:pm};saveSales();
+    ls.set('me',{...ls.get('me',{}),nom:g('shNom'),pre:g('shPre'),adr:g('shAdr'),pm,pv:g('shPv')});
+    await saleSend(s,{k:'ship',id,...s.ship,pm,pv:g('shPv'),seller:{nom:g('shNom'),pre:g('shPre'),adr:g('shAdr'),cert:Date.now()}},'📦 Colis envoyé',`${CARRIERS[mode]} · réf. ${id}`);
+    toast('📦 C\'est noté : '+brandName()+' est prévenu');saleSheet(id);return}
+  const an=e.target.closest('[data-sans]');if(an){s.ans=an.dataset.sans==='1'?'ok':'no';saveSales();await saleSend(s,{k:'answer',id,ok:s.ans==='ok'},'💬 Réponse du client',`réf. ${id}`);saleSheet(id);return}
+  if(e.target.closest('[data-sdelete]')){SALES=SALES.filter(x=>x.id!==id);saveSales();salesSheet();return}
+});
+function saleStatus(s){const st=s.st?.status;if(s.cancel&&!st)return 'cancelled';if(!st)return s.out?.length?'queued':'sent';if(st==='accepted'&&s.ship)return 'shipped';if(st==='check'&&s.ans)return s.ans==='ok'?'received':'return';return st}
+const SST={queued:'Envoi en attente de réseau',sent:'Envoyée · en attente de réponse',accepted:'Acceptée · à toi d\'envoyer le colis',refused:'Refusée',shipped:'Colis envoyé · en attente de vérification',check:'Vérifiée · ta réponse est attendue',received:'Vérifiée ✓ · paiement en cours',paid:'Payée ✓',return:'Refusée par toi · colis renvoyé bientôt',returned:'Colis renvoyé',cancelled:'Annulée'};
+function salesSheet(){
+  gSheet(`<h2>💶 Mes ventes</h2>${SALES.length?`<div class="rqL">${SALES.map(s=>{const k=saleStatus(s);return `<button class="rqC st-${k}" data-sale="${esc(s.id)}"><span class="rqT"><b>Réf. ${esc(s.id)}</b><em>${esc(SST[k])}</em></span><span class="sub">${dmyh(s.t)} · ${s.items.reduce((a,x)=>a+x.q,0)} cartes</span><b class="g">${eur(s.st?.fin?.total??s.st?.total??s.total)}</b></button>`}).join('')}</div>`:`<div class="msg">Tu n'as encore rien vendu.<br>Ouvre une carte et touche <b>💶 Vendre à ${esc(brandName())}</b>.</div>`}<button class="close" data-gclose="1">Fermer</button>`);
+  delete $('#gIn').dataset.sale;salesPoll();
+}
+function saleSheet(id,just){
+  const s=SALES.find(x=>x.id===id);if(!s)return;const k=saleStatus(s),st=s.st||{},me=ls.get('me',{});
+  const items=s.items.map((x,i)=>{const o=st.offers?st.offers[i]:[x.offer,x.et];return o?{...x,offer:o[0]}:{...x,gone:1}});
+  const stp=['refused','cancelled'].includes(k)?'':stepper([['sent','Envoyée'],['accepted','Acceptée'],['shipped','Colis'],['received','Vérifiée'],['paid','Payée']],{queued:0,sent:0,accepted:1,shipped:2,check:3,return:3,received:3,returned:4,paid:5}[k]??0);
+  let body='';
+  if(k==='queued'||k==='sent')body=`${just==='sent'?`<div class="rqBox ok">✓ Envoyée ! ${esc(brandName())} a reçu ta sélection et va te répondre ici. Tu peux fermer l'appli : la réponse t'attendra dans <b>Mes ventes</b>.</div>`:''}${k==='queued'?'<div class="rqBox koc">Pas de réseau : ta demande partira automatiquement dès que tu seras connecté.</div>':''}${rqItemsHTML(items)}<div class="rqTot"><span>Offre</span><b class="g">${eur(s.total)}</b></div><button class="sec" data-scancel="1" style="width:100%">Annuler ma demande</button>`;
+  else if(k==='accepted'){const days=Math.ceil((st.by-Date.now())/864e5);
+    body=`<div class="rqBox ok">✓ ${esc(brandName())} accepte : <b>${eur(st.total)}</b>${st.total<s.total-.005?` (au lieu de ${eur(s.total)})`:''}.${st.note?`<br>« ${esc(st.note)} »`:''}</div>${rqItemsHTML(items)}
+    <div class="edsec">1 · Prépare ton colis</div><div class="small">Chaque carte dans une pochette + un toploader, le tout dans une enveloppe à bulles. Glisse un papier avec ta réf. <b>${esc(id)}</b>.</div>
+    <div class="edsec">2 · Envoie-le à cette adresse${days>0?` (avant le ${ddmm(st.by)})`:''}</div><div class="rqBox"><b class="sel" style="white-space:pre-line">${esc(st.addr)}</b><br><button class="lnk2" data-copy="${esc(st.addr)}">Copier l'adresse</button></div>
+    <div class="srow" style="gap:8px;flex-wrap:wrap"><a class="btn2" href="https://www.mondialrelay.fr/envoi-de-colis/" target="_blank" rel="noopener">Mondial Relay</a><a class="btn2" href="https://www.laposte.fr/colissimo-en-ligne" target="_blank" rel="noopener">Colissimo</a></div>
+    <div class="small">Tu avances les frais d'envoi : ils te sont <b>remboursés jusqu'à ${eur(st.shipMax||0)}</b> avec le paiement, une fois les cartes reçues et vérifiées. C'est ce qui protège les deux côtés des arnaques.</div>
+    <div class="edsec">3 · Dis-nous que c'est parti</div>
+    <div class="edg2"><label>Transporteur<select id="shMode">${Object.entries(CARRIERS).map(([k2,l])=>`<option value="${k2}">${l}</option>`).join('')}</select></label><label>N° de suivi<input id="shNum" autocomplete="off"></label></div>
+    <div class="edg2"><label>Frais d'envoi payés (€)<input id="shCost" inputmode="decimal" placeholder="ex. 4,50"></label><label>Code postal (suivi Mondial Relay)<input id="shCp" inputmode="numeric" autocomplete="postal-code"></label></div>
+    <div class="edg2"><label>Nom<input id="shNom" value="${esc(me.nom||'')}" autocomplete="family-name"></label><label>Prénom<input id="shPre" value="${esc(me.pre||s.name||'')}" autocomplete="given-name"></label></div>
+    <label class="edl">Ton adresse (registre des achats, et retour si besoin)<input id="shAdr" value="${esc(me.adr||'')}" autocomplete="street-address"></label>
+    <div class="edg2"><label>Je veux être payé par<select id="shPm">${Object.entries(PAYS).map(([k2,l])=>`<option value="${k2}"${me.pm===k2?' selected':''}>${l}</option>`).join('')}</select></label><label>E-mail PayPal / téléphone / IBAN<input id="shPv" value="${esc(me.pv||'')}" autocomplete="off"></label></div>
+    <label class="chk"><input type="checkbox" id="shCert"> Je certifie être propriétaire de ces cartes, avoir plus de 18 ans (ou l'accord de mes parents) et les céder librement.</label>
+    <div class="small">🔒 Ces informations sont chiffrées : seul ${esc(brandName())} peut les lire.</div><div class="small koc" id="shErr"></div>
+    <button class="addInv" data-sship="1">📦 J'ai envoyé mon colis</button><button class="sec" data-scancel="1" style="width:100%">Annuler la vente</button>`}
+  else if(k==='shipped'){const u=trackUrl(s.ship);body=`<div class="rqBox">📦 ${esc(CARRIERS[s.ship?.mode]||'')}${s.ship?.num?' · n° <b>'+esc(s.ship.num)+'</b>':''}${u?`<br><a class="btn2" href="${esc(u)}" target="_blank" rel="noopener">Suivre mon colis</a>`:''}</div><div class="small">Dès réception, tes cartes sont vérifiées et tu es payé : <b>${eur(st.total)}</b> + frais d'envoi (jusqu'à ${eur(st.shipMax||0)}).</div>${rqItemsHTML(items)}`}
+  else if(['check','received','paid','return','returned'].includes(k)){const f=st.fin||{};body=`${k==='check'?`<div class="rqBox koc">Certaines cartes ne correspondent pas à l'annonce (état ou carte absente). Nouveau montant : <b>${eur(f.total)}</b>.</div>`:k==='paid'?`<div class="rqBox ok">✓ Paiement de <b>${eur(f.total)}</b> envoyé. Merci pour ta vente !</div>`:k==='received'?`<div class="rqBox ok">✓ Cartes vérifiées. Paiement de <b>${eur(f.total)}</b> en cours.</div>`:`<div class="rqBox">Tes cartes te sont renvoyées.</div>`}
+    ${rqItemsHTML(s.items.map((x,i)=>{const o=st.offers?.[i];return o?{...x,offer:o[0],et2:o[1]}:{...x,gone:1,offer:0}}))}<div class="rqTot"><span>Cartes</span><b>${eur(f.cards||0)}</b><span>Frais d'envoi remboursés</span><b>${eur(f.ship||0)}</b><span>Total</span><b class="g">${eur(f.total||0)}</b></div>
+    ${k==='check'?`<button class="addInv" data-sans="1">✓ J'accepte ${eur(f.total)}</button><button class="sec" data-sans="0" style="width:100%">✕ Je refuse : renvoyez-moi mes cartes</button>`:''}`}
+  else body=`<div class="rqBox">${k==='refused'?esc(brandName())+' ne peut pas racheter cette sélection.':'Vente annulée.'}${st.note?`<br>« ${esc(st.note)} »`:''}</div>${rqItemsHTML(items)}<button class="lnk2" data-sdelete="1" style="margin-top:8px">Retirer de mes ventes</button>`;
+  gSheet(`<h2 style="margin-bottom:2px">Vente ${esc(id)}</h2><div class="sub">${dmyh(s.t)} · <b>${esc(SST[k])}</b></div>${stp}${body}<button class="lnk2" data-sales="1" style="margin-top:10px">‹ Toutes mes ventes</button><button class="close" data-gclose="1">Fermer</button>`);
+  $('#gIn').dataset.sale=id;
+}
+let salesBusy=false;
+async function salesPoll(){
+  if(!USER||salesBusy)return;const open=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(s.st?.status)&&!s.cancel);
+  for(const s of SALES)if(s.out?.length)await saleFlush(s);
+  if(!open.length)return;salesBusy=true;
+  try{
+    const blobs=rqJoin(await ntfyPoll(open.map(s=>s.ctopic)).catch(()=>[])).map(g=>({t:g.topic,b:g.blob}));
+    try{const r=await fetch(MB_RAW+'?t='+Math.floor(Date.now()/6e4),{cache:'no-store'});if(r.ok){const M=(await r.json()).out||{};for(const s of open){const v=M[await mbKey(s.ctopic)];if(v)blobs.push({t:s.ctopic,b:v.b})}}}catch(e){}
+    let ch=null;
+    for(const x of blobs){const s=open.find(y=>y.ctopic===x.t);if(!s)continue;try{const st=await unseal(s.kp.priv,x.b);if(st.id===s.id&&(!s.st||st.at>s.st.at)){s.st=st;if(st.status!=='check')delete s.ans;ch=s}}catch(e){}}
+    if(ch){saveSales();toast(`📬 ${brandName()} a répondu : vente ${ch.id} · ${SST[saleStatus(ch)]}`);const id=$('#gIn')?.dataset.sale;if(id&&!$('#gSheet').hidden)saleSheet(id);if(tab==='recherche'&&!RES)idle()}
+  }finally{salesBusy=false}
+}
+function salesHB(){if(!USER||!SALES.length)return '';const todo=SALES.filter(s=>['accepted','check'].includes(saleStatus(s))).length,o=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(saleStatus(s))).length;return `<button class="hb${todo?' hot':''}" data-sales="1"><span class="k">Mes ventes</span><b class="${todo?'o':''}">${o}</b><span class="hs">${todo?todo+' action'+(todo>1?'s':'')+' à faire ›':'en cours ›'}</span></button>`}
+// réception : au démarrage, au retour dans l'appli et toutes les 2 minutes
+setTimeout(()=>{USER?salesPoll():rqPoll(true)},2500);
+setInterval(()=>{if(document.visibilityState==='visible')USER?salesPoll():rqPoll()},120000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')USER?salesPoll():rqPoll()});
+addEventListener('online',()=>USER&&salesPoll());
+// lien d'une notification ouvert dans le navigateur
+setTimeout(()=>{if(!location.hash.startsWith('#rq='))return;history.replaceState(null,'',location.pathname);if(USER)salesSheet();else{rqPoll(true);isf.mode='web';setTab('inv')}},600);
 
 function seasonFx(){
   const host=document.getElementById('bgfx');if(!host)return;host.querySelector('.sea')?.remove();

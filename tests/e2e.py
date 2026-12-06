@@ -1,5 +1,5 @@
 # Tests de bout en bout de PokéAlex (iPhone + Mac) : lancés avant chaque mise en ligne.
-import os, time
+import json, os, time
 from playwright.sync_api import sync_playwright
 import sys
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
@@ -172,6 +172,82 @@ with sync_playwright() as pw:
         ok(u + ' quitter le mode créateur', pg.evaluate("document.documentElement.hasAttribute('data-user')"))
         ok(u + ' AUCUNE ERREUR JS', not errs, errs)
         ctx.close()
+
+    # ===== Rachat à distance : client → créateur → colis → vérification → paiement (ntfy simulé) =====
+    posted = []
+    def ntfy(route):
+        rq = route.request
+        if rq.method == 'POST':
+            m = json.loads(rq.post_data); m.update(id='m%d' % len(posted), time=int(time.time()), event='message'); posted.append(m)
+            return route.fulfill(status=200, body='{}', headers={'access-control-allow-origin': '*'})
+        tops = rq.url.split('ntfy.sh/')[1].split('/json')[0].split(',')
+        body = '\n'.join(json.dumps(m) for m in posted if m['topic'] in tops)
+        return route.fulfill(status=200, body=body, headers={'access-control-allow-origin': '*'})
+    def mk(admin):
+        c = b.new_context(viewport={'width': 430, 'height': 932})
+        if admin: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+        c.route('https://ntfy.sh/**', ntfy)
+        c.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=404, body=''))
+        p = c.new_page(); e = []; p.on('pageerror', lambda x: e.append(str(x)))
+        return c, p, e
+    def boot(p):
+        p.goto(URL + '?chk=' + str(time.time()), timeout=60000)
+        try: p.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
+        except Exception: pass
+        p.wait_for_timeout(3500)  # première relève de la boîte
+    ca, pa, ea = mk(True); cc, pc, ec = mk(False)
+    pa.goto(URL, timeout=60000)
+    K = pa.evaluate("""async()=>{const k=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);const raw=new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey));let s='';raw.forEach(x=>s+=String.fromCharCode(x));
+      const K={topic:'pokealex-rachat-0123456789abcdef',pub:btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''),priv:await crypto.subtle.exportKey('jwk',k.privateKey)};
+      localStorage.setItem('rqk',JSON.stringify(K));localStorage.setItem('rqcfg',JSON.stringify({addr:'Alex Test\\n1 rue des Cartes\\n75001 Paris',shipMax:6,days:7,u:1}));return K}""")
+    pc.goto(URL, timeout=60000)
+    pc.evaluate("k=>localStorage.setItem('pro',JSON.stringify({v:1,cfg:{ref:'med',pct:60,rnd:.1},grid:{v:2,buy:{NM:60,EX:50,GD:40,LP:30,PL:20,PO:10},tiers:[]},brand:{name:'PokéAlex',contact:''},rq:{topic:k.topic,pub:k.pub}}))", K)
+    boot(pc)
+    for ch in '199/165': pc.keyboard.press(ch)
+    pc.keyboard.press('Enter')
+    try: pc.wait_for_function("(()=>{const c=document.querySelector('#res .card .dec');return c&&!/Chargement/.test(c.textContent)})()", timeout=20000)
+    except Exception: pass
+    pc.locator('#res .addInv[data-inv]').first.click(); pc.wait_for_timeout(300)
+    pc.evaluate("document.querySelector('#nav button[data-t=inv]').click()"); pc.wait_for_timeout(400)
+    pc.locator('#iList .colC').first.click(); pc.wait_for_timeout(300)
+    pc.locator('[data-cesell]').click(); pc.wait_for_timeout(400)
+    pc.locator('#userSend').click(); pc.wait_for_timeout(300)
+    pc.fill('#sfName', 'Léo'); pc.fill('#sfCt', '06 12 34 56 78'); pc.locator('#sfGo').click(); pc.wait_for_timeout(2500)
+    req = [m for m in posted if m['topic'] == K['topic']]
+    ok('rachat : envoi direct (sans fichier)', len(req) >= 1 and '#rq=' in req[0]['click'] and 'Léo' not in json.dumps(req), [m['message'] for m in req])
+    ok('rachat : client voit « Envoyée »', 'Envoyée' in pc.locator('#gIn').inner_text())
+    boot(pa)
+    rqs = pa.evaluate("JSON.parse(localStorage.getItem('rqs')||'{}')")
+    rid = next(iter(rqs), None)
+    ok('rachat : demande déchiffrée chez le créateur', rid and rqs[rid]['name'] == 'Léo' and rqs[rid]['status'] == 'new', rqs)
+    pa.evaluate("document.querySelector('[data-hgo=web]').click()"); pa.wait_for_timeout(500)
+    pa.locator('.rqC').first.click(); pa.wait_for_timeout(300)
+    pa.locator('[data-rqacc]').click(); pa.wait_for_timeout(2000)
+    boot(pc)
+    st = pc.evaluate("JSON.parse(localStorage.getItem('sales'))[0].st")
+    ok('rachat : client reçoit l\'acceptation + adresse', st and st['status'] == 'accepted' and 'rue des Cartes' in st['addr'], st)
+    pc.evaluate("document.querySelector('[data-sales]').click()"); pc.wait_for_timeout(300)
+    pc.locator('.rqC').first.click(); pc.wait_for_timeout(300)
+    pc.select_option('#shMode', 'mr'); pc.fill('#shNum', '12345678'); pc.fill('#shCost', '4,50'); pc.fill('#shCp', '75001')
+    pc.fill('#shNom', 'Martin'); pc.fill('#shPre', 'Léo'); pc.fill('#shAdr', '3 rue du Test 69000 Lyon'); pc.fill('#shPv', 'leo@example.com'); pc.evaluate("document.querySelector('#shCert').checked=true")
+    pc.locator('[data-sship]').click(); pc.wait_for_timeout(2000)
+    boot(pa)
+    r = pa.evaluate("id=>JSON.parse(localStorage.getItem('rqs'))[id]", rid)
+    ok('rachat : colis annoncé chez le créateur', r['status'] == 'shipped' and r['ship']['cost'] == 4.5 and r['seller']['nom'] == 'Martin', r.get('status'))
+    pa.evaluate("document.querySelector('[data-hgo=web]').click()"); pa.wait_for_timeout(500)
+    pa.locator('.rqC').first.click(); pa.wait_for_timeout(300)
+    pa.locator('[data-rqrecv]').click(); pa.wait_for_timeout(300)
+    pa.locator('[data-rqvok]').click(); pa.wait_for_timeout(1500)
+    r = pa.evaluate("id=>JSON.parse(localStorage.getItem('rqs'))[id]", rid)
+    ok('rachat : vérifié → offre + frais remboursés', r['status'] == 'received' and abs(r['fin']['total'] - (r['acc'] + 4.5)) < .01, r.get('fin'))
+    pa.locator('[data-rqpaid]').click(); pa.wait_for_timeout(1500)
+    pa.locator('[data-rqbon]').click(); pa.wait_for_timeout(400)
+    ok('rachat : bon de rachat pré-rempli (sans signature)', pa.locator('#bNom').input_value() == 'Martin' and pa.locator('#bCert').is_checked())
+    boot(pc)
+    st = pc.evaluate("JSON.parse(localStorage.getItem('sales'))[0].st")
+    ok('rachat : client voit « Payée »', st and st['status'] == 'paid', st and st.get('status'))
+    ok('rachat : AUCUNE ERREUR JS', not ea and not ec, ea + ec)
+    ca.close(); cc.close()
     b.close()
 print('\n'.join(res))
 ko = [r for r in res if r.startswith('KO')]

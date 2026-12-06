@@ -8,7 +8,7 @@ const MIN_PCT = 0.15, MIN_EUR = 0.3;
 const b64e = (s) => Buffer.from(s, "utf8").toString("base64");
 const b64d = (s) => Buffer.from(s, "base64").toString("utf8");
 
-function api(repo, token) {
+export function api(repo, token) {
   const h = { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "User-Agent": "pokealex-bot" };
   return {
     get: async (f) => {
@@ -192,5 +192,7 @@ export function proOf(p) {
     cfg: { ref: ["med", "trend", "avg30", "avg7", "low"].includes(p.cfg?.ref) ? p.cfg.ref : "med", pct: num(p.cfg?.pct, 0, 100) ?? 60, rnd: num(p.cfg?.rnd, 0, 10) ?? 0.1 },
     grid: { v: 2, buy, tiers },
     brand: { name: str(p.brand?.name, 60), contact: str(p.brand?.contact, 120) },
+    // rachat à distance : sujet ntfy + clé PUBLIQUE de chiffrement (la clé privée reste dans le dépôt privé)
+    ...(/^pokealex-rachat-[0-9a-f]{16}$/.test(p.rq?.topic || "") && /^[A-Za-z0-9_-]{86,88}$/.test(p.rq?.pub || "") ? { rq: { topic: p.rq.topic, pub: p.rq.pub } } : {}),
   };
 }
