@@ -1076,6 +1076,30 @@ body.vitOn{overflow:hidden}.vIn{max-width:1100px;margin:0 auto;padding:calc(env(
   #vInv>.bar,#vStock>.bar,#vTrend>.bar,#vWish>.bar,#vBilan>.bar{flex:none}
   #vInv .srow:has(#iAdd){display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#vInv #iAdd{grid-column:1/-1}#vInv .srow:has(#iAdd) button{white-space:nowrap;flex-direction:row}
 }
+
+/* Lancement v6 : cartes éparpillées en fond, logo POKÉ[A]LEX, trois arcs */
+#splash{background:#0b1022!important;display:block!important;color:#eef1ff}
+#splash::before,#splash .sp-stars,#splash .sp-orb,#splash .sp-name{display:none!important}
+.spw{position:absolute;inset:-14%;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;transform:rotate(-8deg) scale(1.05);animation:spDrift 22s linear infinite alternate}
+@media (min-width:700px){.spw{grid-template-columns:repeat(7,1fr)}.splogo{font-size:66px}.spcd{width:56px;height:78px;border-radius:9px}.spcd b{font-size:48px}#splash .sp-msg{font-size:21px}}
+.spw img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.6);opacity:0;transition:opacity .4s}.spw img.on{opacity:1}
+.spw img:nth-child(odd){transform:translateY(38%) rotate(3deg)}.spw img:nth-child(3n){transform:rotate(-5deg)}
+@keyframes spDrift{to{transform:rotate(-8deg) scale(1.05) translateY(-6%)}}
+.spv{position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 48%,rgba(11,16,34,.72),rgba(11,16,34,.92) 70%),linear-gradient(180deg,rgba(43,69,200,.2),rgba(122,52,190,.22))}
+.spm{position:absolute;left:0;right:0;top:41%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 20px}
+.splogo{display:flex;align-items:center;font:900 46px/1 Inter,system-ui,sans-serif;letter-spacing:-1px;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.5)}
+.splogo .g{color:#f2c45a}
+.spcd{position:relative;width:40px;height:56px;margin:0 3px 0 4px;border-radius:7px;background:#fff;transform:rotate(-14deg);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45);animation:spFlip 2.4s ease-in-out infinite}
+.spcd b{font:900 34px/1 Inter,system-ui,sans-serif;color:#0b1022}.spcd i{position:absolute;inset:3px;border-radius:5px;border:2px solid #9db4ff}
+@keyframes spFlip{0%,70%,100%{transform:rotate(-14deg)}85%{transform:rotate(-14deg) rotateY(180deg)}}
+#splash .sp-msg{display:block;margin-top:18px;padding:0;border:0;background:none;font:600 18px Inter,system-ui,sans-serif;color:#eef1ff;min-height:24px;opacity:1}
+#splash .sp-v{position:static;transform:none;margin-top:6px;padding:0;border:0;background:none;font:500 12.5px Inter,system-ui,sans-serif;color:#9aa4c7}
+.sparc{position:absolute;left:50%;top:64%;width:84px;height:84px;transform:translate(-50%,-50%)}
+.sparc svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:3.2;stroke-linecap:round}
+.sparc .a1{stroke:#fff;animation:spR 1.4s linear infinite}.sparc .a2{stroke:#9db4ff;animation:spR 2.1s linear infinite reverse}.sparc .a3{stroke:#f2c45a;animation:spR 2.9s linear infinite}
+@keyframes spR{to{transform:rotate(360deg)}}
+#splash .sp-tag{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 40px);text-align:center;font:600 11px Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:rgba(170,180,216,.6)}
+@media (prefers-reduced-motion:reduce){.spw,.spcd,.sparc svg{animation:none!important}}
 /* Scan pro : viseur caméra + état estimé */
 #cam{position:fixed;inset:0;z-index:60;background:#000;color:#fff;font-family:Inter,system-ui}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
@@ -1114,18 +1138,16 @@ body.camOn{overflow:hidden}
 </head>
 <body>
 <div id="splash" aria-live="polite">
-  <div class="sp-stars" aria-hidden="true"></div>
-  <div class="sp-orb" aria-hidden="true">
-    <div class="sp-ring r1"></div><div class="sp-ring r2"></div>
-    <div class="sp-rot"><i style="--a:0deg;--c1:#ffb36b;--c2:#e8452a"></i><i style="--a:45deg;--c1:#8fd0ff;--c2:#2f7be0"></i><i style="--a:90deg;--c1:#fff29a;--c2:#f2c21b"></i><i style="--a:135deg;--c1:#9be58b;--c2:#3a9e3a"></i><i style="--a:180deg;--c1:#e4b5ff;--c2:#9b4fd8"></i><i style="--a:225deg;--c1:#e0b48a;--c2:#a0602e"></i><i style="--a:270deg;--c1:#d7dde8;--c2:#7d8799"></i><i style="--a:315deg;--c1:#6f6a8a;--c2:#2a2640"></i></div>
-    <div class="sp-core"></div><div class="sp-arc"></div><div class="sp-pb"><span></span></div>
+  <div class="spw" id="spWall" aria-hidden="true"></div><div class="spv" aria-hidden="true"></div>
+  <div class="spm">
+    <div class="splogo" role="img" aria-label="PokéAlex">POKÉ<span class="spcd"><i></i><b>A</b></span><span class="g">LEX</span></div>
+    <div class="sp-msg" id="spMsg">Démarrage…</div>
+    <div class="sp-v" id="spV"></div>
   </div>
-  <div class="sp-name">PokéAlex</div>
-  <div class="sp-tag">Velkaïr x Petronas™</div>
-  <ol class="sp-steps" id="spSteps"><li data-s="40">Application à jour</li><li data-s="85">Base de cartes</li><li data-s="100">Prix du jour</li></ol>
-  <div class="sp-bar"><span id="spFill"></span></div>
-  <div class="sp-msg" id="spMsg">Démarrage…</div>
-  <div class="sp-v" id="spV"></div>
+  <div class="sparc" aria-hidden="true"><svg class="a1" viewBox="0 0 100 100"><path d="M18 62 A34 34 0 0 1 60 17"/></svg><svg class="a2" viewBox="0 0 100 100"><path d="M70 22 A34 34 0 0 1 72 78"/></svg><svg class="a3" viewBox="0 0 100 100"><path d="M62 84 A34 34 0 0 1 20 70"/></svg></div>
+  <div class="sp-tag">Velkaïr × Petronas™</div>
+  <ol class="sp-steps" id="spSteps" hidden><li data-s="40">Application à jour</li><li data-s="85">Base de cartes</li><li data-s="100">Prix du jour</li></ol>
+  <div class="sp-bar" hidden><span id="spFill"></span></div>
 </div>
 <div id="bgfx" aria-hidden="true"><i class="neb"></i><i class="tw"></i></div>
 <div id="toast" hidden></div>
@@ -4809,6 +4831,10 @@ setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.c
     // les étapes s'affichent l'une après l'autre (au moins 0,6 s chacune) pour qu'on voie l'animation de lancement
     const at=Date.now();spT.t=at;
     setTimeout(()=>{$('#spFill').style.width=p+'%';document.querySelectorAll('#spSteps li').forEach(li=>{const v=+li.dataset.s;li.classList.toggle('ok',p>=v);li.classList.toggle('now',p<v&&p>=v-45)})},at-Date.now())};
+  try{const seen=(ls.get('seen',[])||[]).map(x=>x.io&&photos(x.io)[0]),st=(ls.get('inv',[])||[]).filter(i=>i.img).map(i=>i.img+'/low.webp');
+    let u=[...new Set([...seen,...st].filter(Boolean))].slice(0,28);
+    if(u.length<12)u=u.concat(['199','151','025','006','150','205','124','065','009','143','094','038','052','054','113','007'].map(n=>`https://assets.tcgdex.net/fr/sv/sv03.5/${n}/low.webp`));
+    const w=$('#spWall');if(w){const n=innerWidth>=700?42:24;w.innerHTML=Array.from({length:n},(_,i)=>`<img alt="" src="${esc(u[i%u.length])}" onload="this.classList.add('on')" onerror="this.remove()">`).join('')}}catch(e){}
   const t0=Date.now();
   $('#spV').textContent=APP_V.startsWith('__')?'version locale':'version '+APP_V;
   fill(15);msg('Recherche de mise à jour…');
