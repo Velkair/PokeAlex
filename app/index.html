@@ -1188,6 +1188,12 @@ body.camOn #toTop,body:has(.sheet:not([hidden])) #toTop{display:none}
 .rqC.st-new,.rqC.st-shipped,.rqC.st-accepted.u,.rqC.st-check{border-color:rgba(255,200,61,.6)}.rqC.st-new .rqT em,.rqC.st-shipped .rqT em{color:#ffc83d;font-weight:700}
 .rqC.st-paid,.rqC.st-refused,.rqC.st-cancelled,.rqC.st-returned{opacity:.6}
 .hb.hot{border-color:rgba(255,200,61,.65)!important;box-shadow:0 0 0 1px rgba(255,200,61,.25)}
+
+.mrHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 2px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(150,193,30,.18),rgba(150,193,30,.05));border:1px solid rgba(150,193,30,.45);font-size:13px}.mrHead b:first-child{font-size:14.5px}
+.mrCard{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--line2);margin:8px 0}.mrCard>div:last-child{display:flex;flex-direction:column;gap:2px;font-size:13px}.mrCard span{color:var(--mut)}
+.mrPin{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(150,193,30,.18);flex:none;font-size:18px}
+.mrRows{display:grid;gap:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:6px 0 10px}.mrR{display:grid;grid-template-columns:118px 1fr auto;gap:8px;align-items:center;padding:8px 12px;background:var(--s1);font-size:13px}.mrR+.mrR{border-top:1px solid var(--line)}.mrR span{color:var(--mut);font-size:12px}.mrR b{overflow-wrap:anywhere}
+a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -1556,7 +1562,7 @@ let saleRule=Object.assign({on:true,mm:20},ls.get('saleRule',{})),OFF=null,wish=
 const ADMIN_H='6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9';const USER=ls.get('admH','')!==ADMIN_H; // appli publique tant que le code créateur n'a pas été tapé sur cet appareil
 let CLIENT=USER||(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})();
 const KIOSK=()=>CLIENT&&!USER; // écran boutique (vue client du créateur)
-let RQK=ls.get('rqk',null),RQS=ls.get('rqs',{}),RQOUT=ls.get('rqOut',{}),RQCFG=ls.get('rqcfg',{addr:'',shipMax:6,days:7,u:0}),SALES=ls.get('sales',[]); // rachat à distance
+let RQK=ls.get('rqk',null),RQS=ls.get('rqs',{}),RQOUT=ls.get('rqOut',{}),RQCFG=ls.get('rqcfg',{mr:{},shipMax:6,days:7,u:0}),SALES=ls.get('sales',[]); // rachat à distance
 let lot=ls.get('lot',[]);
 let reg=ls.get('reg',[]);
 
@@ -4683,7 +4689,7 @@ function bonForm(pre){BONREM=pre||null;
   <button class="addInv" id="bOk">✓ Valider et créer le bon</button>
   <button class="close" id="bBack">Retour au panier</button>`);
   initSig();
-  if(pre){const set=(i,v)=>{if(v&&$('#'+i))$('#'+i).value=v};set('bNom',pre.nom);set('bPre',pre.pre);set('bAdr',pre.adr);set('bTel',pre.tel);set('bLieu','À distance (colis)');if(pre.pay)set('bPay',pre.pay);
+  if(pre){const set=(i,v)=>{if(v&&$('#'+i))$('#'+i).value=v};set('bNom',pre.nom);set('bPre',pre.pre);set('bAdr',pre.adr);set('bTel',pre.tel);set('bLieu','À distance (Mondial Relay)');if(pre.pay)set('bPay',pre.pay);
     if(pre.cert&&$('#bCert')){$('#bCert').checked=true;$('#bCert').parentElement.insertAdjacentHTML('afterend',`<div class="small">✓ Certifié à distance par le vendeur le ${new Date(pre.cert).toLocaleString('fr-FR')} (vente ${esc(pre.ref)}) : la signature n'est pas nécessaire.</div>`)}}
 }
 function initSig(){
@@ -5175,9 +5181,12 @@ function rqJoin(msgs){ // regroupe les morceaux → [{mid,blob,time,topic}]
 }
 const RQST={new:'Nouvelle',accepted:'Acceptée · colis attendu',refused:'Refusée',shipped:'Colis en route',check:'Vérifiée · réponse du client attendue',received:'Vérifiée · à payer',paid:'Payée',return:'Le client refuse · colis à renvoyer',returned:'Colis renvoyé',cancelled:'Annulée par le client'};
 const RQDONE=['refused','paid','returned','cancelled'];
-const CARRIERS={mr:'Mondial Relay',col:'Colissimo',ls:'Lettre suivie (La Poste)',main:'Remise en main propre',autre:'Autre transporteur'};
-const trackUrl=s=>!s?.num?'':s.mode==='mr'?`https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=${encodeURIComponent(s.num)}&codePostal=${encodeURIComponent(s.cp||'')}`:['col','ls'].includes(s.mode)?`https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(s.num)}`:'';
-const PAYS={paypal:'PayPal (e-mail)',wero:'Wero / Lydia (téléphone)',vir:'Virement (IBAN)',esp:'Espèces (en main propre)'};
+const CARRIERS={mr:'Mondial Relay'}; // envois uniquement en Mondial Relay, de Point Relais à Point Relais
+const MR_SEND='https://www.mondialrelay.fr/envoi-de-colis/',MR_FIND='https://www.mondialrelay.fr/trouver-le-point-relais-le-plus-proche-de-chez-moi/';
+const mrOk=m=>!!(m&&/^\d{4,8}$/.test(m.num||'')&&m.nom&&/^\d{5}$/.test(m.cp||'')&&m.ville&&m.dest&&/^(\+33|0)[67]\d{8}$/.test((m.tel||'').replace(/[ .]/g,'')));
+const mrNum=v=>String(v||'').replace(/\D/g,'');
+const trackUrl=s=>!s?.num?'':s.mode==='mr'?`https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=${encodeURIComponent(s.num)}&codePostal=${encodeURIComponent(s.cp||RQCFG.mr?.cp||'')}`:['col','ls'].includes(s.mode)?`https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(s.num)}`:'';
+const PAYS={paypal:'PayPal (e-mail)',wero:'Wero / Lydia (téléphone)',vir:'Virement (IBAN)'};
 const itemTotal=a=>Math.round(a.reduce((s,x)=>s+(x.offer||0)*x.q,0)*100)/100;
 const ddmm=t=>new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
 const dmyh=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -5216,14 +5225,14 @@ async function rqPoll(force){
 function rqRefresh(){if(tab==='inv')invView();else if(tab==='recherche'&&!RES)idle();const id=$('#gIn')?.dataset.rqid;if(id&&!$('#gSheet').hidden)rqSheet(id)}
 async function rqSend(r){ // état complet → client (notification + boîte durable)
   const st={k:'st',id:r.id,status:r.status,at:Date.now(),note:r.note||'',offers:r.items.map(x=>x.gone?null:[x.off2??x.offer,x.et2||x.et]),total:r.acc??r.total,
-    addr:['accepted','shipped','check','received','paid'].includes(r.status)?RQCFG.addr:'',by:r.by||0,shipMax:RQCFG.shipMax,fin:r.fin||null};
+    mr:['accepted','shipped','check','received','paid'].includes(r.status)?RQCFG.mr:null,by:r.by||0,shipMax:RQCFG.shipMax,fin:r.fin||null};
   const b=await seal(r.cpub,st);RQOUT[await mbKey(r.ctopic)]={b,u:st.at};saveRqs();
   try{await ntfySend(r.ctopic,brandName(),{accepted:'✓ Offre acceptée : envoie ton colis',refused:'Offre refusée',check:'Cartes vérifiées : confirme le montant',received:'Cartes vérifiées ✓ paiement en cours',paid:'Paiement envoyé ✓',returned:'Ton colis t\'a été renvoyé'}[r.status]||'Mise à jour de ta vente',b,['card_index'])}catch(e){toast('Réponse enregistrée : elle arrivera chez le client dans 30 min max (réseau)')}
 }
 function rqList(){
   const all=Object.values(RQS).sort((a,b)=>(RQDONE.includes(a.status)-RQDONE.includes(b.status))||b.u-a.u),open=all.filter(r=>!RQDONE.includes(r.status));
   $('#iTot').innerHTML=`<div class="hero"><span class="hk">Rachats clients en cours</span><span class="hv">${open.length}</span><span class="hp">${eur(open.reduce((a,r)=>a+(r.acc??r.total),0))} d'offres en cours · ${all.filter(r=>r.status==='paid').length} payés</span></div>`;
-  $('#iList').innerHTML=(RQK?'':`<div class="msg">Active la synchronisation (Réglages) : la clé de réception des demandes est créée et partagée entre ton iPhone et ton Mac.</div>`)+(!RQCFG.addr?`<button class="syncWarn" data-rqcfg="1">⚠ Renseigne ton adresse de réception des colis (envoyée au client quand tu acceptes)</button>`:'')+
+  $('#iList').innerHTML=(RQK?'':`<div class="msg">Active la synchronisation (Réglages) : la clé de réception des demandes est créée et partagée entre ton iPhone et ton Mac.</div>`)+(!mrOk(RQCFG.mr)?`<button class="syncWarn" data-rqcfg="1">⚠ Choisis ton Point Relais Mondial Relay de réception (envoyé au client quand tu acceptes)</button>`:'')+
   (all.length?`<div class="rqL">${all.map(r=>`<button class="rqC st-${r.status}" data-rqid="${esc(r.id)}"><span class="rqT"><b>${esc(r.name)}</b><em>${esc(RQST[r.status])}</em></span><span class="sub">Réf. ${esc(r.id)} · ${dmyh(r.t)} · ${r.items.reduce((s,x)=>s+x.q,0)} cartes</span><b class="g">${eur(r.fin?.total??r.acc??r.total)}</b></button>`).join('')}</div>`
   :`<div class="msg">Aucune demande pour l'instant.<br>Quand un client touche « Vendre à ${esc(brandName())} » dans l'appli, sa sélection arrive ici et sur ton téléphone (app ntfy).</div>`)+`<button class="sec" data-rqcfg="1" style="width:100%;margin-top:12px">⚙︎ Réglages du rachat à distance</button>`;
 }
@@ -5235,11 +5244,11 @@ function rqSheet(id){
   if(S==='new')body=`<div class="edsec">Cartes proposées · tu peux ajuster chaque prix ou retirer une carte</div>${rqItemsHTML(r.items,{edit:true})}
     <div class="rqTot"><span>Offre totale</span><b class="g" id="rqTotV">${eur(itemTotal(r.items.filter(x=>!x.gone)))}</b></div>
     <label class="edl">Mot pour le client (facultatif)<input id="rqNote" value="${esc(r.note||'')}" placeholder="ex. Merci ! Pense aux toploaders 🙂" autocomplete="off"></label>
-    ${RQCFG.addr?`<div class="small">Adresse envoyée au client : <b>${esc(RQCFG.addr.split('\n')[0])}…</b> · frais d'envoi remboursés jusqu'à ${eur(RQCFG.shipMax)} · à envoyer sous ${RQCFG.days} jours.</div>`:`<div class="small koc">Renseigne d'abord ton adresse de réception : <button class="lnk2" data-rqcfg="1">réglages</button></div>`}
-    <button class="addInv" data-rqacc="${esc(id)}"${RQCFG.addr?'':' disabled'}>✓ Accepter et envoyer l'adresse au client</button><button class="sec" data-rqref="${esc(id)}" style="width:100%">✕ Refuser</button>`;
+    ${mrOk(RQCFG.mr)?`<div class="small">Envoi en <b>Mondial Relay</b> vers ton Point Relais n° ${esc(RQCFG.mr.num)} · ${esc(RQCFG.mr.nom)} (${esc(RQCFG.mr.ville)}) · frais remboursés jusqu'à ${eur(RQCFG.shipMax)} · dépôt sous ${RQCFG.days} jours.</div>`:`<div class="small koc">Choisis d'abord ton Point Relais de réception : <button class="lnk2" data-rqcfg="1">réglages</button></div>`}
+    <button class="addInv" data-rqacc="${esc(id)}"${mrOk(RQCFG.mr)?'':' disabled'}>✓ Accepter et envoyer les infos Mondial Relay</button><button class="sec" data-rqref="${esc(id)}" style="width:100%">✕ Refuser</button>`;
   else if(S==='accepted')body=`${rqItemsHTML(r.items.filter(x=>!x.gone))}<div class="rqTot"><span>Offre acceptée</span><b class="g">${eur(r.acc)}</b></div><div class="small">Le client doit envoyer son colis avant le <b>${ddmm(r.by)}</b> (frais à sa charge, remboursés jusqu'à ${eur(RQCFG.shipMax)} au paiement).</div><button class="sec" data-rqresend="${esc(id)}" style="width:100%">🔁 Renvoyer l'offre au client</button>`;
   else if(S==='shipped'){const s=r.ship||{},u=trackUrl(s);
-    body=`<div class="rqBox"><b>📦 ${esc(CARRIERS[s.mode]||s.mode||'')}</b>${s.num?` · n° <b>${esc(s.num)}</b>`:''}<br>Frais payés par le client : <b>${eur(s.cost||0)}</b> (remboursés : ${eur(Math.min(s.cost||0,RQCFG.shipMax))})${u?`<br><a class="btn2" href="${esc(u)}" target="_blank" rel="noopener">Suivre le colis</a>`:''}</div>
+    body=`<div class="rqBox"><b>📦 Mondial Relay</b>${s.num?` · n° <b class="sel">${esc(s.num)}</b>`:''} → ton Point Relais ${esc(RQCFG.mr?.nom||'')}<br>Frais payés par le client : <b>${eur(s.cost||0)}</b> (remboursés : ${eur(Math.min(s.cost||0,RQCFG.shipMax))})${u?`<br><a class="btn2" href="${esc(u)}" target="_blank" rel="noopener">Suivre le colis</a>`:''}</div>
     ${ver?`<div class="edsec">Vérification · état réel de chaque carte</div><div class="rqItems">${r.items.map((x,i)=>x.gone0?'':`<div class="rqI vf"><span><b>${esc(x.n)}</b><em>${esc(x.no||'')} · annoncée ${esc(x.et)} · ${eur(x.offer)}</em></span><div class="ets sm">${ETS.map(e=>`<button data-rqv="${i}|${e}" class="${(x.et2||x.et)===e&&!x.gone?'on':''}">${e}</button>`).join('')}<button data-rqv="${i}|X" class="${x.gone?'on bad':''}">Absente</button></div></div>`).join('')}</div>
       ${(()=>{const f=rqFinal(r);return `<div class="rqTot"><span>Cartes</span><b>${eur(f.cards)}</b><span>Frais d'envoi remboursés</span><b>${eur(f.ship)}</b><span>À payer au client</span><b class="g">${eur(f.total)}</b></div>${f.cards<r.acc-.005?'<div class="small koc">Le montant baisse : le client devra l\'accepter (sinon tu lui renvoies le colis).</div>':''}`})()}
       <button class="addInv" data-rqvok="${esc(id)}">✓ Valider la vérification</button>`
@@ -5259,7 +5268,16 @@ function rqFinal(r){const cards=Math.round(r.items.reduce((s,x)=>s+(x.gone||x.go
 function rqFinHTML(r){const f=r.fin||rqFinal(r);return `${rqItemsHTML(r.items.filter(x=>!x.gone0).map(x=>({...x,offer:x.gone?0:(x.off2??x.offer)})))}<div class="rqTot"><span>Cartes</span><b>${eur(f.cards)}</b><span>Frais d'envoi remboursés</span><b>${eur(f.ship)}</b><span>Total</span><b class="g">${eur(f.total)}</b></div>`}
 function rqCfgSheet(){
   gSheet(`<h2>Rachat à distance</h2><div class="small">Les clients de l'appli t'envoient leur sélection en un geste. Tout ce qui est personnel (nom, contact, adresse, paiement) est chiffré : toi seul peux le lire.</div>
-  <label class="edl">Adresse de réception des colis (envoyée au client quand tu acceptes)<textarea id="rqAddr" rows="4" placeholder="Nom Prénom&#10;Adresse&#10;Code postal Ville&#10;(ou ton Point Relais Mondial Relay)">${esc(RQCFG.addr||'')}</textarea></label>
+  <div class="edsec">Ton Point Relais Mondial Relay de réception</div>
+  <div class="small">Tous les colis arrivent là, de Point Relais à Point Relais. Trouve-le sur <a href="${MR_FIND}" target="_blank" rel="noopener">mondialrelay.fr</a> : son numéro est sur sa fiche. Ces infos ne sont envoyées qu'aux clients dont tu acceptes l'offre, chiffrées.</div>
+  <div class="edg2"><label>N° du Point Relais<input id="mrNum" inputmode="numeric" value="${esc(RQCFG.mr?.num||'')}" placeholder="ex. 012345"></label><label>Nom du Point Relais<input id="mrNom" value="${esc(RQCFG.mr?.nom||'')}" placeholder="ex. Tabac de la Gare"></label></div>
+  <label class="edl">Adresse du Point Relais<input id="mrAdr" value="${esc(RQCFG.mr?.adr||'')}"></label>
+  <div class="edg2"><label>Code postal<input id="mrCp" inputmode="numeric" value="${esc(RQCFG.mr?.cp||'')}"></label><label>Ville<input id="mrVille" value="${esc(RQCFG.mr?.ville||'')}"></label></div>
+  <div class="edsec">Destinataire (demandé par Mondial Relay)</div>
+  <div class="edg2"><label>Prénom et nom<input id="mrDest" value="${esc(RQCFG.mr?.dest||'')}" autocomplete="name"></label><label>Téléphone portable (SMS d'arrivée)<input id="mrTel" inputmode="tel" value="${esc(RQCFG.mr?.tel||'')}" autocomplete="tel"></label></div>
+  <label class="edl">E-mail (facultatif)<input id="mrMail" inputmode="email" value="${esc(RQCFG.mr?.mail||'')}" autocomplete="email"></label>
+  <label class="edl">Ton adresse postale (si Mondial Relay la demande au client ; sinon il met celle du Point Relais)<input id="mrPost" value="${esc(RQCFG.mr?.post||'')}" placeholder="facultatif"></label>
+  <div class="small koc" id="mrErr"></div>
   <div class="edg2"><label>Frais d'envoi remboursés jusqu'à (€)<input id="rqMax" inputmode="decimal" value="${String(RQCFG.shipMax).replace('.',',')}"></label><label>Délai pour envoyer (jours)<input id="rqDays" inputmode="numeric" value="${RQCFG.days}"></label></div>
   <div class="edsec">Notifications sur ton téléphone</div>
   ${RQK?`<div class="small">Dans l'app <b>ntfy</b> : <b>+</b> → colle ce sujet → <b>Subscribe</b>. Chaque nouvelle demande ou colis envoyé te sonne aussitôt.</div><div class="srow" style="gap:8px;margin-top:6px"><code class="sel" style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(RQK.topic)}</code><button class="sec" data-copy="${esc(RQK.topic)}" style="margin:0;width:auto;padding:0 14px">Copier</button></div>`:'<div class="small koc">Active la synchronisation pour créer ta clé de réception.</div>'}
@@ -5269,7 +5287,9 @@ document.addEventListener('click',async e=>{
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Copié')}catch(x){toast(cp.dataset.copy)}return}
   if(USER)return;
   if(e.target.closest('[data-rqcfg]')){rqCfgSheet();return}
-  if(e.target.closest('#rqCfgOk')){RQCFG={addr:$('#rqAddr').value.trim(),shipMax:Math.max(0,parseFloat($('#rqMax').value.replace(',','.'))||0),days:Math.max(1,parseInt($('#rqDays').value)||7),u:Date.now()};ls.set('rqcfg',RQCFG);syncSoon();gClose();toast('✓ Réglages du rachat enregistrés');rqRefresh();return}
+  if(e.target.closest('#rqCfgOk')){const v=i=>($('#'+i)?.value||'').trim(),mr={num:mrNum(v('mrNum')),nom:v('mrNom'),adr:v('mrAdr'),cp:mrNum(v('mrCp')),ville:v('mrVille'),dest:v('mrDest'),tel:v('mrTel').replace(/[ .]/g,''),mail:v('mrMail'),post:v('mrPost')};
+    if(!mrOk(mr)){$('#mrErr').textContent='Vérifie : n° du Point Relais (chiffres), nom, code postal (5 chiffres), ville, ton nom et un portable (06 / 07).';return}
+    RQCFG={mr,shipMax:Math.max(0,parseFloat($('#rqMax').value.replace(',','.'))||0),days:Math.max(1,parseInt($('#rqDays').value)||7),u:Date.now()};ls.set('rqcfg',RQCFG);syncSoon();gClose();toast('✓ Réglages du rachat enregistrés');rqRefresh();return}
   const o=e.target.closest('[data-rqid]');if(o&&!o.closest('#gIn')){rqSheet(o.dataset.rqid);return}
   const id=$('#gIn')?.dataset.rqid,r=id&&RQS[id];if(!r)return;
   const x=e.target.closest('[data-rqx]');if(x){const it=r.items[+x.dataset.rqx];it.gone=!it.gone;r.u=Date.now();saveRqs();rqSheet(id);return}
@@ -5297,7 +5317,7 @@ function sendForm(){
   gSheet(`<h2>📤 Envoyer à ${esc(brandName())}</h2><div class="small" style="margin:-6px 0 10px">${n} carte${n>1?'s':''} · offre <b>${eur(of)}</b>. ${esc(brandName())} reçoit ta sélection tout de suite et te répond ici, dans l'appli.</div>
   <div class="edg2"><label>Ton prénom<input id="sfName" value="${esc(me.name||'')}" autocomplete="given-name"></label><label>Pour te recontacter<input id="sfCt" value="${esc(me.contact||'')}" placeholder="téléphone, @instagram ou e-mail" autocomplete="off"></label></div>
   <label class="edl">Un message (facultatif)<input id="sfMsg" autocomplete="off" placeholder="ex. cartes sorties de booster, jamais jouées"></label>
-  <div class="rqHow"><b>Comment ça marche</b><ol><li>${esc(brandName())} valide ton offre (ou l'ajuste).</li><li>Tu envoies tes cartes (Mondial Relay, Colissimo…) : les frais sont avancés par toi.</li><li>À la réception, les cartes sont vérifiées.</li><li>Tu es payé : <b>offre + frais d'envoi remboursés</b>.</li></ol></div>
+  <div class="rqHow"><b>Comment ça marche</b><ol><li>${esc(brandName())} valide ton offre (ou l'ajuste).</li><li>Tu envoies tes cartes en <b>Mondial Relay</b> (Point Relais) : tu avances les frais.</li><li>À la réception, les cartes sont vérifiées.</li><li>Tu es payé : <b>offre + frais d'envoi remboursés</b>.</li></ol></div>
   <div class="small">🔒 Ton prénom et ton contact sont chiffrés : seul ${esc(brandName())} peut les lire.</div><div class="small koc" id="sfErr"></div>
   <button class="addInv" id="sfGo">📤 Envoyer ma sélection</button><button class="lnk2" id="sfImg" style="margin-top:8px">Envoyer plutôt une image (par message)</button><button class="close" data-gclose="1">Annuler</button>`);
 }
@@ -5325,16 +5345,16 @@ document.addEventListener('click',async e=>{
   const id=$('#gIn')?.dataset.sale,s=id&&SALES.find(x=>x.id===id);if(!s)return;
   if(e.target.closest('[data-scancel]')){const b=e.target.closest('[data-scancel]');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer l\'annulation';return}s.cancel=Date.now();saveSales();await saleSend(s,{k:'cancel',id},'↩ Demande annulée',`réf. ${id}`);saleSheet(id);return}
   if(e.target.closest('[data-sship]')){
-    const g=i=>($('#'+i)?.value||'').trim(),mode=g('shMode'),pm=g('shPm');
-    const need=mode!=='main',err=m=>{$('#shErr').textContent=m};
-    if(need&&g('shNum').length<6)return err('Indique le numéro de suivi (sur ton reçu ou ton bordereau).');
+    const g=i=>($('#'+i)?.value||'').trim(),mode='mr',pm=g('shPm'),num=mrNum(g('shNum')),cost=parseFloat(g('shCost').replace(',','.')),err=m=>{$('#shErr').textContent=m};
+    if(!/^\d{8,12}$/.test(num))return err('Le n° d\'expédition Mondial Relay fait 8 à 12 chiffres : il est sur ton reçu de dépôt et dans ton e-mail Mondial Relay.');
+    if(!(cost>=0&&cost<100))return err('Indique le prix payé pour l\'envoi (il te sera remboursé).');
     if(!g('shNom')||!g('shPre')||g('shAdr').length<8)return err('Indique ton nom, prénom et adresse (pour le registre et un éventuel retour).');
-    if(pm!=='esp'&&g('shPv').length<5)return err('Indique où recevoir ton paiement.');
+    if(g('shPv').length<5)return err('Indique où recevoir ton paiement.');
     if(!$('#shCert').checked)return err('Coche la case de certification.');
     const b=e.target.closest('[data-sship]');b.disabled=true;
-    s.ship={mode,num:g('shNum'),cp:g('shCp'),cost:need?Math.max(0,parseFloat(g('shCost').replace(',','.'))||0):0,t:Date.now()};s.pay={m:pm};saveSales();
+    s.ship={mode,num,cp:s.st?.mr?.cp||'',cost:Math.round(cost*100)/100,t:Date.now()};s.pay={m:pm};saveSales();
     ls.set('me',{...ls.get('me',{}),nom:g('shNom'),pre:g('shPre'),adr:g('shAdr'),pm,pv:g('shPv')});
-    await saleSend(s,{k:'ship',id,...s.ship,pm,pv:g('shPv'),seller:{nom:g('shNom'),pre:g('shPre'),adr:g('shAdr'),cert:Date.now()}},'📦 Colis envoyé',`${CARRIERS[mode]} · réf. ${id}`);
+    await saleSend(s,{k:'ship',id,...s.ship,pm,pv:g('shPv'),seller:{nom:g('shNom'),pre:g('shPre'),adr:g('shAdr'),cert:Date.now()}},'📦 Colis déposé en Mondial Relay',`n° ${num} · réf. ${id}`);
     toast('📦 C\'est noté : '+brandName()+' est prévenu');saleSheet(id);return}
   const an=e.target.closest('[data-sans]');if(an){s.ans=an.dataset.sans==='1'?'ok':'no';saveSales();await saleSend(s,{k:'answer',id,ok:s.ans==='ok'},'💬 Réponse du client',`réf. ${id}`);saleSheet(id);return}
   if(e.target.closest('[data-sdelete]')){SALES=SALES.filter(x=>x.id!==id);saveSales();salesSheet();return}
@@ -5351,22 +5371,27 @@ function saleSheet(id,just){
   const stp=['refused','cancelled'].includes(k)?'':stepper([['sent','Envoyée'],['accepted','Acceptée'],['shipped','Colis'],['received','Vérifiée'],['paid','Payée']],{queued:0,sent:0,accepted:1,shipped:2,check:3,return:3,received:3,returned:4,paid:5}[k]??0);
   let body='';
   if(k==='queued'||k==='sent')body=`${just==='sent'?`<div class="rqBox ok">✓ Envoyée ! ${esc(brandName())} a reçu ta sélection et va te répondre ici. Tu peux fermer l'appli : la réponse t'attendra dans <b>Mes ventes</b>.</div>`:''}${k==='queued'?'<div class="rqBox koc">Pas de réseau : ta demande partira automatiquement dès que tu seras connecté.</div>':''}${rqItemsHTML(items)}<div class="rqTot"><span>Offre</span><b class="g">${eur(s.total)}</b></div><button class="sec" data-scancel="1" style="width:100%">Annuler ma demande</button>`;
-  else if(k==='accepted'){const days=Math.ceil((st.by-Date.now())/864e5);
+  else if(k==='accepted'){const m=st.mr||{},left=Math.ceil((st.by-Date.now())/864e5),cp=(l,v)=>v?`<div class="mrR"><span>${l}</span><b class="sel">${esc(v)}</b><button class="lnk2" data-copy="${esc(v)}">Copier</button></div>`:'';
     body=`<div class="rqBox ok">✓ ${esc(brandName())} accepte : <b>${eur(st.total)}</b>${st.total<s.total-.005?` (au lieu de ${eur(s.total)})`:''}.${st.note?`<br>« ${esc(st.note)} »`:''}</div>${rqItemsHTML(items)}
-    <div class="edsec">1 · Prépare ton colis</div><div class="small">Chaque carte dans une pochette + un toploader, le tout dans une enveloppe à bulles. Glisse un papier avec ta réf. <b>${esc(id)}</b>.</div>
-    <div class="edsec">2 · Envoie-le à cette adresse${days>0?` (avant le ${ddmm(st.by)})`:''}</div><div class="rqBox"><b class="sel" style="white-space:pre-line">${esc(st.addr)}</b><br><button class="lnk2" data-copy="${esc(st.addr)}">Copier l'adresse</button></div>
-    <div class="srow" style="gap:8px;flex-wrap:wrap"><a class="btn2" href="https://www.mondialrelay.fr/envoi-de-colis/" target="_blank" rel="noopener">Mondial Relay</a><a class="btn2" href="https://www.laposte.fr/colissimo-en-ligne" target="_blank" rel="noopener">Colissimo</a></div>
-    <div class="small">Tu avances les frais d'envoi : ils te sont <b>remboursés jusqu'à ${eur(st.shipMax||0)}</b> avec le paiement, une fois les cartes reçues et vérifiées. C'est ce qui protège les deux côtés des arnaques.</div>
-    <div class="edsec">3 · Dis-nous que c'est parti</div>
-    <div class="edg2"><label>Transporteur<select id="shMode">${Object.entries(CARRIERS).map(([k2,l])=>`<option value="${k2}">${l}</option>`).join('')}</select></label><label>N° de suivi<input id="shNum" autocomplete="off"></label></div>
-    <div class="edg2"><label>Frais d'envoi payés (€)<input id="shCost" inputmode="decimal" placeholder="ex. 4,50"></label><label>Code postal (suivi Mondial Relay)<input id="shCp" inputmode="numeric" autocomplete="postal-code"></label></div>
+    <div class="mrHead"><b>Envoi en Mondial Relay</b><span>${left>0?`à déposer avant le <b>${ddmm(st.by)}</b>`:'<b class="koc">délai dépassé : dépose-le vite</b>'}</span></div>
+    <div class="edsec">1 · Prépare ton colis</div><div class="small">Chaque carte dans une pochette + un toploader (ou un étui rigide), le tout dans une <b>enveloppe à bulles</b> bien fermée. Glisse un papier avec ta réf. <b>${esc(id)}</b>. Pèse-le : quelques cartes font moins de 500 g.</div>
+    <div class="edsec">2 · Crée ton envoi sur Mondial Relay</div>
+    <div class="small">Sur le site ou l'appli Mondial Relay : <b>Envoyer un colis</b> → livraison <b>en Point Relais</b> → choisis le Point Relais n° <b>${esc(m.num||'')}</b> ci-dessous. Recopie le destinataire :</div>
+    <div class="mrCard"><div class="mrPin">📍</div><div><b>${esc(m.nom||'')}</b><span>${esc(m.adr||'')}<br>${esc(m.cp||'')} ${esc(m.ville||'')}</span></div></div>
+    <div class="mrRows">${cp('N° du Point Relais',m.num)}${cp('Destinataire',m.dest)}${cp('Portable',m.tel)}${cp('E-mail',m.mail)}${cp('Adresse',m.post||[m.adr,m.cp+' '+m.ville].filter(Boolean).join(', '))}${cp('Contenu','Cartes à collectionner')}</div>
+    <a class="addInv mrGo" href="${MR_SEND}" target="_blank" rel="noopener">Ouvrir Mondial Relay ↗</a>
+    <div class="small">Tu paies l'envoi sur Mondial Relay (petit colis). Il t'est <b>remboursé jusqu'à ${eur(st.shipMax||0)}</b> avec le paiement de tes cartes, après vérification : c'est ce qui protège les deux côtés des arnaques.${st.total>=50?` Ta vente vaut ${eur(st.total)} : si Mondial Relay te propose une <b>option d'assurance</b>, prends-la.`:''}</div>
+    <div class="edsec">3 · Dépose-le dans le Point Relais de ton choix</div>
+    <div class="small">N'importe quel Point Relais ou Locker près de chez toi (<a href="${MR_FIND}" target="_blank" rel="noopener">trouver le plus proche</a>). Pas d'imprimante ? Choisis le QR code : le Point Relais imprime l'étiquette. <b>Garde ton reçu de dépôt</b> jusqu'au paiement.</div>
+    <div class="edsec">4 · Indique ton numéro de suivi</div>
+    <div class="edg2"><label>N° d'expédition (8 à 12 chiffres)<input id="shNum" inputmode="numeric" autocomplete="off" placeholder="ex. 12345678"></label><label>Prix payé pour l'envoi (€)<input id="shCost" inputmode="decimal" placeholder="ex. 4,40"></label></div>
     <div class="edg2"><label>Nom<input id="shNom" value="${esc(me.nom||'')}" autocomplete="family-name"></label><label>Prénom<input id="shPre" value="${esc(me.pre||s.name||'')}" autocomplete="given-name"></label></div>
     <label class="edl">Ton adresse (registre des achats, et retour si besoin)<input id="shAdr" value="${esc(me.adr||'')}" autocomplete="street-address"></label>
     <div class="edg2"><label>Je veux être payé par<select id="shPm">${Object.entries(PAYS).map(([k2,l])=>`<option value="${k2}"${me.pm===k2?' selected':''}>${l}</option>`).join('')}</select></label><label>E-mail PayPal / téléphone / IBAN<input id="shPv" value="${esc(me.pv||'')}" autocomplete="off"></label></div>
     <label class="chk"><input type="checkbox" id="shCert"> Je certifie être propriétaire de ces cartes, avoir plus de 18 ans (ou l'accord de mes parents) et les céder librement.</label>
     <div class="small">🔒 Ces informations sont chiffrées : seul ${esc(brandName())} peut les lire.</div><div class="small koc" id="shErr"></div>
-    <button class="addInv" data-sship="1">📦 J'ai envoyé mon colis</button><button class="sec" data-scancel="1" style="width:100%">Annuler la vente</button>`}
-  else if(k==='shipped'){const u=trackUrl(s.ship);body=`<div class="rqBox">📦 ${esc(CARRIERS[s.ship?.mode]||'')}${s.ship?.num?' · n° <b>'+esc(s.ship.num)+'</b>':''}${u?`<br><a class="btn2" href="${esc(u)}" target="_blank" rel="noopener">Suivre mon colis</a>`:''}</div><div class="small">Dès réception, tes cartes sont vérifiées et tu es payé : <b>${eur(st.total)}</b> + frais d'envoi (jusqu'à ${eur(st.shipMax||0)}).</div>${rqItemsHTML(items)}`}
+    <button class="addInv" data-sship="1">📦 C'est déposé : prévenir ${esc(brandName())}</button><button class="sec" data-scancel="1" style="width:100%">Annuler la vente</button>`}
+  else if(k==='shipped'){const u=trackUrl(s.ship);body=`<div class="rqBox">📦 Mondial Relay · n° <b class="sel">${esc(s.ship?.num||'')}</b><br>Vers ${esc(st.mr?.nom||'le Point Relais de '+brandName())}${st.mr?.ville?' ('+esc(st.mr.ville)+')':''}${u?`<br><a class="btn2" href="${esc(u)}" target="_blank" rel="noopener">Suivre mon colis</a>`:''}<br><span class="small">Garde ton reçu de dépôt jusqu'au paiement.</span></div><div class="small">Dès réception, tes cartes sont vérifiées et tu es payé : <b>${eur(st.total)}</b> + frais d'envoi (jusqu'à ${eur(st.shipMax||0)}).</div>${rqItemsHTML(items)}`}
   else if(['check','received','paid','return','returned'].includes(k)){const f=st.fin||{};body=`${k==='check'?`<div class="rqBox koc">Certaines cartes ne correspondent pas à l'annonce (état ou carte absente). Nouveau montant : <b>${eur(f.total)}</b>.</div>`:k==='paid'?`<div class="rqBox ok">✓ Paiement de <b>${eur(f.total)}</b> envoyé. Merci pour ta vente !</div>`:k==='received'?`<div class="rqBox ok">✓ Cartes vérifiées. Paiement de <b>${eur(f.total)}</b> en cours.</div>`:`<div class="rqBox">Tes cartes te sont renvoyées.</div>`}
     ${rqItemsHTML(s.items.map((x,i)=>{const o=st.offers?.[i];return o?{...x,offer:o[0],et2:o[1]}:{...x,gone:1,offer:0}}))}<div class="rqTot"><span>Cartes</span><b>${eur(f.cards||0)}</b><span>Frais d'envoi remboursés</span><b>${eur(f.ship||0)}</b><span>Total</span><b class="g">${eur(f.total||0)}</b></div>
     ${k==='check'?`<button class="addInv" data-sans="1">✓ J'accepte ${eur(f.total)}</button><button class="sec" data-sans="0" style="width:100%">✕ Je refuse : renvoyez-moi mes cartes</button>`:''}`}
