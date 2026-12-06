@@ -16,6 +16,11 @@ function api(repo, token) {
       if (r.status === 404) return { data: null, sha: null };
       if (!r.ok) throw new Error(`lecture ${f} : ${r.status}`);
       const j = await r.json();
+      // fichier de plus de 1 Mo : GitHub ne renvoie pas le contenu dans ce format, on le relit en brut
+      if (!j.content && j.size > 0) {
+        const raw = await fetch(`https://api.github.com/repos/${repo}/contents/${f}`, { headers: { ...h, Accept: "application/vnd.github.raw" } });
+        return { data: JSON.parse(await raw.text()), sha: j.sha };
+      }
       return { data: JSON.parse(b64d(j.content)), sha: j.sha };
     },
     put: async (f, data, sha, message) => {
@@ -85,6 +90,12 @@ export async function stockWatch({ repo, token, log = console.log , fix = {} }) 
   vh[day] = Math.round(stock.inv.filter((i) => i.st !== "vendu").reduce((a, i) => a + (p[i.k]?.p ?? i.price ?? 0) * (i.q || 1), 0) * 100) / 100;
   for (const k of Object.keys(vh).sort().slice(0, -90)) delete vh[k];
   const week = weekly({ stock, vh, now, sentWk: old?.wk });
+  // Historique des prix (180 jours) des cartes du stock et de la liste de recherche, par fiche Cardmarket
+  try {
+    const { data: H0, sha: hsha } = await gh.get("history.json");
+    const H = upHistory(H0, day, [...items.map((i) => [i.pid, /reverse/i.test(i.lab || "")]), ...wish.map((x) => [x.pid, /reverse/i.test(x.lab || "")])], G);
+    await gh.put("history.json", H, hsha, `Historique des prix : ${Object.keys(H.h).length} fiches`);
+  } catch (e) { log("historique : " + e.message); }
   await gh.put("prices.json", { updated: now, p, w, vh, wk: week ? week.wk : old?.wk || null }, sha, `Prix du jour : ${Object.keys(p).length} cartes, ${moves.length} alerte(s), ${hits.length} recherche(s)`);
   if (hits.length && stock.cfg?.ntfy) {
     const lines = hits.slice(0, 12).map((h) => `🎯 ${h.fr || h.n} ${h.pr || ""} (${(h.lang || "").toUpperCase()}) : cote ${eur(h.v)} ≤ ton prix ${eur(h.target)}${h.low ? " · dès " + eur(h.low) : ""}`);
@@ -144,4 +155,26 @@ export function weekly({ stock, vh, now, sentWk, force = false }) {
   const sleep = inv.filter((i) => i.st !== "vendu" && i.st !== "garde" && now - (i.lw || i.t || now) >= 60 * DAY);
   if (sleep.length) lines.push(`😴 ${sleep.reduce((a, i) => a + (i.q || 1), 0)} carte(s) dorment depuis plus de 60 jours : pense à baisser leur prix`);
   return { wk, title: "📊 Ta semaine PokéAlex", lines };
+}
+
+// Historique dense : une valeur par jour depuis d0 (au plus 180 jours), null si pas de prix ce jour-là
+export function upHistory(H, day, keys, G, keep = 180) {
+  H = H && H.d0 ? H : { d0: day, h: {} };
+  const dd = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+  let idx = dd(H.d0, day);
+  if (idx < 0) return H;
+  if (idx >= keep) { const cut = idx - keep + 1; for (const k of Object.keys(H.h)) H.h[k] = H.h[k].slice(cut); H.d0 = new Date(Date.parse(H.d0) + cut * 864e5).toISOString().slice(0, 10); idx -= cut; }
+  const seen = new Set();
+  for (const [pid, rev] of keys) {
+    const g = G.get(+pid); if (!g) continue;
+    const k = pid + (rev ? "r" : ""); if (seen.has(k)) continue; seen.add(k);
+    const v = rev ? med(g, "-holo") || med(g, "") : med(g, "");
+    if (v == null) continue;
+    const a = H.h[k] || (H.h[k] = []);
+    while (a.length < idx) a.push(null);
+    a[idx] = v;
+  }
+  // fiches plus suivies depuis 30 jours : retirées
+  for (const k of Object.keys(H.h)) if (!seen.has(k) && H.h[k].length < idx - 30) delete H.h[k];
+  return H;
 }

@@ -54,7 +54,7 @@ if (!ONLY || ONLY === "watch") {
   });
   await safe("extra", () => loop(() => extraStep(store, 120000), "extra", 10 * 60e3));
 }
-// 1b) Historique des prix (une valeur par jour et par carte, 120 jours) pour les courbes de l'app
+// 1b) Historique des prix (une valeur par jour et par carte, 180 jours) pour les courbes de l'app
 if (!ONLY || ONLY === "watch") {
   await safe("hist", async () => {
     const res = await store.get("w-result"), snap = await store.get("w-snap");
@@ -66,7 +66,7 @@ if (!ONLY || ONLY === "watch") {
     const n = h.days.length;
     for (const [id, v] of Object.entries(snap)) { const a = h.p[id] || (h.p[id] = []); while (a.length < n - 1) a.push(0); a.push(v); }
     for (const a of Object.values(h.p)) while (a.length < n) a.push(0);
-    if (n > 120) { const cut = n - 120; h.days = h.days.slice(cut); for (const k of Object.keys(h.p)) { h.p[k] = h.p[k].slice(cut); if (!h.p[k].some((x) => x)) delete h.p[k]; } }
+    if (n > 180) { const cut = n - 180; h.days = h.days.slice(cut); for (const k of Object.keys(h.p)) { h.p[k] = h.p[k].slice(cut); if (!h.p[k].some((x) => x)) delete h.p[k]; } }
     await store.set("w-hist", h);
     log("hist", day, h.days.length, "jours", Object.keys(h.p).length, "cartes");
   });
