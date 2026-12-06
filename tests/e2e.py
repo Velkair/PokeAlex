@@ -201,7 +201,7 @@ with sync_playwright() as pw:
       const K={topic:'pokealex-rachat-0123456789abcdef',pub:btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''),priv:await crypto.subtle.exportKey('jwk',k.privateKey)};
       localStorage.setItem('rqk',JSON.stringify(K));localStorage.setItem('rqcfg',JSON.stringify({mr:{num:'012345',nom:'Tabac des Cartes',adr:'1 rue des Cartes',cp:'75001',ville:'Paris',dest:'Alex Test',tel:'0612345678'},shipMax:6,days:7,u:1}));return K}""")
     pc.goto(URL, timeout=60000)
-    pc.evaluate("k=>localStorage.setItem('pro',JSON.stringify({v:1,cfg:{ref:'med',pct:60,rnd:.1},grid:{v:2,buy:{NM:60,EX:50,GD:40,LP:30,PL:20,PO:10},tiers:[]},brand:{name:'PokéAlex',contact:''},rq:{topic:k.topic,pub:k.pub}}))", K)
+    pc.evaluate("k=>localStorage.setItem('pro',JSON.stringify({v:1,cfg:{ref:'med',pct:60,rnd:.1},grid:{v:2,buy:{NM:60,EX:50,GD:40,LP:30,PL:20,PO:10},tiers:[]},brand:{name:'PokéAlex',contact:''}}))", K)  # réception pas encore activée : la demande doit attendre, sans fichier
     boot(pc)
     for ch in '199/165': pc.keyboard.press(ch)
     pc.keyboard.press('Enter')
@@ -213,6 +213,8 @@ with sync_playwright() as pw:
     pc.locator('[data-cesell]').click(); pc.wait_for_timeout(400)
     pc.locator('#userSend').click(); pc.wait_for_timeout(300)
     pc.fill('#sfName', 'Léo'); pc.fill('#sfCt', '06 12 34 56 78'); pc.locator('#sfGo').click(); pc.wait_for_timeout(2500)
+    ok('rachat : sans réception activée → demande mise en attente (pas de fichier)', pc.evaluate("JSON.parse(localStorage.getItem('sales'))[0].out.length") == 1 and 'partira automatiquement' in pc.locator('#gIn').inner_text() and not posted)
+    pc.evaluate("k=>{const p=JSON.parse(localStorage.getItem('pro'));p.rq={topic:k.topic,pub:k.pub};localStorage.setItem('pro',JSON.stringify(p));document.dispatchEvent(new Event('visibilitychange'))}", K); pc.wait_for_timeout(2500)
     req = [m for m in posted if m['topic'] == K['topic']]
     ok('rachat : envoi direct (sans fichier)', len(req) >= 1 and '#rq=' in req[0]['click'] and 'Léo' not in json.dumps(req), [m['message'] for m in req])
     ok('rachat : client voit « Envoyée »', 'Envoyée' in pc.locator('#gIn').inner_text())

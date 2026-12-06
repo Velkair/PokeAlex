@@ -33,9 +33,8 @@ jobs:
       - name: Met à jour la branche mailbox (seulement si ça a changé)
         run: |
           cd mailbox
-          old=$(curl -sf https://raw.githubusercontent.com/${{ github.repository }}/mailbox/rq.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.stringify(JSON.parse(s).out))}catch{console.log('')}})" || true)
-          new=$(node -e "console.log(JSON.stringify(require('./rq.json').out))")
-          if [ "$old" = "$new" ]; then echo "Rien de nouveau"; exit 0; fi
-          git init -q -b mailbox && git add rq.json
-          git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Réponses du rachat à distance"
+          if [ ! -f .changed ]; then echo "Rien de nouveau"; exit 0; fi
+          rm .changed
+          git init -q -b mailbox && git add -A
+          git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Rachat à distance : boîte aux lettres"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mailbox

@@ -3,7 +3,7 @@
 //    (ntfy ne garde les messages que 12 h : rien ne se perd si l'appli n'est pas ouverte)
 // 2. publie les réponses du créateur (chiffrées, une par vente) dans mailbox/rq.json → branche « mailbox » du dépôt public
 import { writeFileSync, mkdirSync } from "node:fs";
-import { api } from "./lib/stockwatch.mjs";
+import { api, proOf } from "./lib/stockwatch.mjs";
 const { STOCK_TOKEN, STOCK_REPO = "Velkair/pokealex-stock", OUT = "mailbox" } = process.env;
 if (!STOCK_TOKEN) { console.log("Pas de STOCK_TOKEN : rien à faire"); process.exit(0); }
 const A = api(STOCK_REPO, STOCK_TOKEN);
@@ -25,5 +25,14 @@ if (topic) {
 } else console.log("Rachat à distance pas encore activé (pas de clé dans stock.json)");
 const lim = Date.now() - 200 * 86400, out = {};
 for (const [k, v] of Object.entries(stock?.rqOut || {})) if (/^[0-9a-f]{24}$/.test(k) && typeof v?.b === "string" && v.u > lim) out[k] = { b: v.b, u: v.u };
+// 3. réglages publics du rachat (prix, contact, sujet + clé publique) : l'appli publique les a en 20 min au lieu d'attendre la nuit
+const pro = proOf(stock?.cfg?.pro);
+const raw = async (f) => { try { const r = await fetch(`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || "Velkair/PokeAlex"}/mailbox/${f}?t=${Date.now()}`); return r.ok ? await r.json() : null; } catch { return null; } };
+const [oldRq, oldPro] = await Promise.all([raw("rq.json"), raw("pro.json")]);
+const strip = (p) => p && JSON.stringify({ ...p, at: undefined });
+const changed = JSON.stringify(oldRq?.out || null) !== JSON.stringify(out) || strip(oldPro) !== strip(pro);
 writeFileSync(`${OUT}/rq.json`, JSON.stringify({ at: new Date().toISOString(), out }));
-console.log(`Réponses publiées : ${Object.keys(out).length}`);
+if (pro) writeFileSync(`${OUT}/pro.json`, JSON.stringify(pro));
+else if (oldPro) writeFileSync(`${OUT}/pro.json`, JSON.stringify(oldPro));
+if (changed) writeFileSync(`${OUT}/.changed`, "1");
+console.log(`Réponses publiées : ${Object.keys(out).length} · réglages publics : ${pro ? (pro.rq ? "avec réception" : "sans réception") : "aucun"} · ${changed ? "changement" : "rien de nouveau"}`);

@@ -5038,7 +5038,10 @@ function adminQuit(){try{localStorage.removeItem('admH')}catch(e){}ls.set('admH'
 // réglages de rachat publiés par le créateur (prix, grille, contact) : lus par l'appli publique
 async function proLoad(){
   if(!USER)return;
-  try{const P=await getJSON('data/pro.json?d='+dayKey(),1,10000);if(!P)return;const old=JSON.stringify(ls.get('pro',null));if(JSON.stringify(P)!==old){ls.set('pro',P);proApply(P);if(RES)drawRes();else if(tab==='recherche'&&!input)idle()}}catch(e){}
+  // deux sources : la publication de la nuit, et la boîte aux lettres (mise à jour toutes les 20 min) → on garde la plus récente
+  const get=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
+  const [a,b]=await Promise.all([get('data/pro.json?t='+Math.floor(Date.now()/6e5)),get('https://raw.githubusercontent.com/Velkair/PokeAlex/mailbox/pro.json?t='+Math.floor(Date.now()/6e5))]);
+  try{const P=[a,b].filter(x=>x&&x.cfg).sort((x,y)=>String(y.at||'').localeCompare(String(x.at||'')))[0];if(!P)return;const old=JSON.stringify(ls.get('pro',null));if(JSON.stringify(P)!==old){ls.set('pro',P);proApply(P);if(RES)drawRes();else if(tab==='recherche'&&!input)idle()}}catch(e){}
 }
 function proApply(P){if(!P)return;if(P.cfg)Object.assign(cfg,P.cfg);if(P.grid?.buy)grid={...JSON.parse(JSON.stringify(GRID0)),buy:{...GRID0.buy,...P.grid.buy},tiers:Array.isArray(P.grid.tiers)?P.grid.tiers:GRID0.tiers};if(P.brand)brand={...brand,...Object.fromEntries(Object.entries(P.brand).filter(([k,v])=>v))}}
 /* Ma collection (vue publique du stock) */
@@ -5312,14 +5315,13 @@ const saveSales=()=>ls.set('sales',SALES);
 const proRq=()=>{const p=ls.get('pro',null)?.rq;return p?.topic&&p?.pub?p:null};
 function sendForm(){
   if(!lot.length)return;
-  if(!proRq()){userSend();return} // pas encore configuré par le créateur : on garde l'envoi par image
   const me=ls.get('me',{}),n=lot.reduce((a,x)=>a+x.q,0),of=itemTotal(lot);
   gSheet(`<h2>📤 Envoyer à ${esc(brandName())}</h2><div class="small" style="margin:-6px 0 10px">${n} carte${n>1?'s':''} · offre <b>${eur(of)}</b>. ${esc(brandName())} reçoit ta sélection tout de suite et te répond ici, dans l'appli.</div>
   <div class="edg2"><label>Ton prénom<input id="sfName" value="${esc(me.name||'')}" autocomplete="given-name"></label><label>Pour te recontacter<input id="sfCt" value="${esc(me.contact||'')}" placeholder="téléphone, @instagram ou e-mail" autocomplete="off"></label></div>
   <label class="edl">Un message (facultatif)<input id="sfMsg" autocomplete="off" placeholder="ex. cartes sorties de booster, jamais jouées"></label>
   <div class="rqHow"><b>Comment ça marche</b><ol><li>${esc(brandName())} valide ton offre (ou l'ajuste).</li><li>Tu envoies tes cartes en <b>Mondial Relay</b> (Point Relais) : tu avances les frais.</li><li>À la réception, les cartes sont vérifiées.</li><li>Tu es payé : <b>offre + frais d'envoi remboursés</b>.</li></ol></div>
   <div class="small">🔒 Ton prénom et ton contact sont chiffrés : seul ${esc(brandName())} peut les lire.</div><div class="small koc" id="sfErr"></div>
-  <button class="addInv" id="sfGo">📤 Envoyer ma sélection</button><button class="lnk2" id="sfImg" style="margin-top:8px">Envoyer plutôt une image (par message)</button><button class="close" data-gclose="1">Annuler</button>`);
+  <button class="addInv" id="sfGo">📤 Envoyer ma sélection</button><button class="close" data-gclose="1">Annuler</button>`);
 }
 async function saleSend(s,msg,title,text){s.out=s.out||[];s.out.push({msg,title,text});saveSales();return saleFlush(s)}
 async function saleFlush(s){ // file d'attente : si le réseau coupe, on réessaie plus tard
@@ -5360,7 +5362,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-sdelete]')){SALES=SALES.filter(x=>x.id!==id);saveSales();salesSheet();return}
 });
 function saleStatus(s){const st=s.st?.status;if(s.cancel&&!st)return 'cancelled';if(!st)return s.out?.length?'queued':'sent';if(st==='accepted'&&s.ship)return 'shipped';if(st==='check'&&s.ans)return s.ans==='ok'?'received':'return';return st}
-const SST={queued:'Envoi en attente de réseau',sent:'Envoyée · en attente de réponse',accepted:'Acceptée · à toi d\'envoyer le colis',refused:'Refusée',shipped:'Colis envoyé · en attente de vérification',check:'Vérifiée · ta réponse est attendue',received:'Vérifiée ✓ · paiement en cours',paid:'Payée ✓',return:'Refusée par toi · colis renvoyé bientôt',returned:'Colis renvoyé',cancelled:'Annulée'};
+const SST={queued:'Envoi en attente',sent:'Envoyée · en attente de réponse',accepted:'Acceptée · à toi d\'envoyer le colis',refused:'Refusée',shipped:'Colis envoyé · en attente de vérification',check:'Vérifiée · ta réponse est attendue',received:'Vérifiée ✓ · paiement en cours',paid:'Payée ✓',return:'Refusée par toi · colis renvoyé bientôt',returned:'Colis renvoyé',cancelled:'Annulée'};
 function salesSheet(){
   gSheet(`<h2>💶 Mes ventes</h2>${SALES.length?`<div class="rqL">${SALES.map(s=>{const k=saleStatus(s);return `<button class="rqC st-${k}" data-sale="${esc(s.id)}"><span class="rqT"><b>Réf. ${esc(s.id)}</b><em>${esc(SST[k])}</em></span><span class="sub">${dmyh(s.t)} · ${s.items.reduce((a,x)=>a+x.q,0)} cartes</span><b class="g">${eur(s.st?.fin?.total??s.st?.total??s.total)}</b></button>`}).join('')}</div>`:`<div class="msg">Tu n'as encore rien vendu.<br>Ouvre une carte et touche <b>💶 Vendre à ${esc(brandName())}</b>.</div>`}<button class="close" data-gclose="1">Fermer</button>`);
   delete $('#gIn').dataset.sale;salesPoll();
@@ -5370,7 +5372,7 @@ function saleSheet(id,just){
   const items=s.items.map((x,i)=>{const o=st.offers?st.offers[i]:[x.offer,x.et];return o?{...x,offer:o[0]}:{...x,gone:1}});
   const stp=['refused','cancelled'].includes(k)?'':stepper([['sent','Envoyée'],['accepted','Acceptée'],['shipped','Colis'],['received','Vérifiée'],['paid','Payée']],{queued:0,sent:0,accepted:1,shipped:2,check:3,return:3,received:3,returned:4,paid:5}[k]??0);
   let body='';
-  if(k==='queued'||k==='sent')body=`${just==='sent'?`<div class="rqBox ok">✓ Envoyée ! ${esc(brandName())} a reçu ta sélection et va te répondre ici. Tu peux fermer l'appli : la réponse t'attendra dans <b>Mes ventes</b>.</div>`:''}${k==='queued'?'<div class="rqBox koc">Pas de réseau : ta demande partira automatiquement dès que tu seras connecté.</div>':''}${rqItemsHTML(items)}<div class="rqTot"><span>Offre</span><b class="g">${eur(s.total)}</b></div><button class="sec" data-scancel="1" style="width:100%">Annuler ma demande</button>`;
+  if(k==='queued'||k==='sent')body=`${just==='sent'?`<div class="rqBox ok">✓ Envoyée ! ${esc(brandName())} a reçu ta sélection et va te répondre ici. Tu peux fermer l'appli : la réponse t'attendra dans <b>Mes ventes</b>.</div>`:''}${k==='queued'?`<div class="rqBox koc">${proRq()?'Pas de réseau : ta demande partira automatiquement dès que tu seras connecté.':'✓ Demande enregistrée. Elle partira automatiquement vers '+esc(brandName())+' dans quelques minutes (réception en cours d\'activation) : tu n\'as rien à faire.'}</div>`:''}${rqItemsHTML(items)}<div class="rqTot"><span>Offre</span><b class="g">${eur(s.total)}</b></div><button class="sec" data-scancel="1" style="width:100%">Annuler ma demande</button>`;
   else if(k==='accepted'){const m=st.mr||{},left=Math.ceil((st.by-Date.now())/864e5),cp=(l,v)=>v?`<div class="mrR"><span>${l}</span><b class="sel">${esc(v)}</b><button class="lnk2" data-copy="${esc(v)}">Copier</button></div>`:'';
     body=`<div class="rqBox ok">✓ ${esc(brandName())} accepte : <b>${eur(st.total)}</b>${st.total<s.total-.005?` (au lieu de ${eur(s.total)})`:''}.${st.note?`<br>« ${esc(st.note)} »`:''}</div>${rqItemsHTML(items)}
     <div class="mrHead"><b>Envoi en Mondial Relay</b><span>${left>0?`à déposer avant le <b>${ddmm(st.by)}</b>`:'<b class="koc">délai dépassé : dépose-le vite</b>'}</span></div>
@@ -5401,8 +5403,8 @@ function saleSheet(id,just){
 }
 let salesBusy=false;
 async function salesPoll(){
-  if(!USER||salesBusy)return;const open=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(s.st?.status)&&!s.cancel);
-  for(const s of SALES)if(s.out?.length)await saleFlush(s);
+  if(!USER||salesBusy)return;if(!proRq()&&SALES.some(s=>s.out?.length))await proLoad();const open=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(s.st?.status)&&!s.cancel);
+  for(const s of SALES)if(s.out?.length&&await saleFlush(s)){toast(`📤 Demande ${s.id} envoyée à ${brandName()}`);if($('#gIn')?.dataset.sale===s.id&&!$('#gSheet').hidden)saleSheet(s.id)}
   if(!open.length)return;salesBusy=true;
   try{
     const blobs=rqJoin(await ntfyPoll(open.map(s=>s.ctopic)).catch(()=>[])).map(g=>({t:g.topic,b:g.blob}));
