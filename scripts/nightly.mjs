@@ -215,6 +215,7 @@ if ((!ONLY || ONLY === "stockwatch") && process.env.STOCK_TOKEN) {
 }
 
 // Publication des fichiers lus par l'app
+if (stockRes?.pro) out("pro.json", stockRes.pro); // prix de rachat + contact pour l'appli publique
 const idx = await store.get("w-index");
 const frs = await store.get("w-frsup");
 if (idx) out("index.json", { ...idx, cards: frs ? idx.cards.concat(frs.cards) : idx.cards, sets: frs ? { ...idx.sets, ...frs.sets } : idx.sets, extra: (await store.get("w-extra")) || {}, sup: frs?.updated });

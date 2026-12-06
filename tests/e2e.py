@@ -5,6 +5,7 @@ import sys
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
 px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 res = []
+ADMIN_H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'  # empreinte publique du code créateur (le code lui-même n'est jamais dans le dépôt)
 def ok(name, cond, info=''):
     res.append(('OK ' if cond else 'KO ') + name + (' — ' + str(info)[:160] if info else ''))
 
@@ -12,6 +13,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
+        ctx.add_init_script("localStorage.setItem('admH',JSON.stringify('"+ADMIN_H+"'))")  # appareil du créateur
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
         pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
@@ -109,6 +111,66 @@ with sync_playwright() as pw:
         pg.click('[data-sec="vente"]'); pg.wait_for_timeout(300)
         ok(nm + ' prix de vente auto', 'Marge minimum' in pg.locator('#saleBox').inner_text())
         ok(nm + ' AUCUNE ERREUR JS', not errs, errs)
+        ctx.close()
+
+    # ===== Appli publique (personne sans le code créateur) =====
+    for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
+        ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        def booted():
+            try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
+            except Exception: pass
+        pg.goto(URL + '?chk=' + str(time.time()), timeout=60000); booted()
+        u = nm + ' public'
+        ok(u + ' mode public par défaut', pg.evaluate("document.documentElement.hasAttribute('data-user')"))
+        vis = pg.evaluate("[...document.querySelectorAll('#nav>button')].filter(b=>b.offsetParent).map(b=>b.dataset.t)")
+        ok(u + ' onglets (pas de Bilan)', vis == ['recherche', 'inv', 'marche', 'reglages'], vis)
+        pg.keyboard.press('Escape')
+        for ch in '199/165': pg.keyboard.press(ch)
+        pg.keyboard.press('Enter')
+        try: pg.wait_for_function("(()=>{const c=document.querySelector('#res .card .dec');return c&&!/Chargement/.test(c.textContent)})()", timeout=20000)
+        except Exception: pass
+        card = pg.locator('#res .card').first
+        ok(u + ' fiche : cote + offre de rachat', 'offre' in card.inner_text().lower(), card.inner_text()[:120])
+        ok(u + ' pas de négociation', pg.locator('#res [data-nego]').filter(visible=True).count() == 0)
+        btn = pg.locator('#res .addInv[data-inv]').first
+        ok(u + ' bouton collection', btn.is_visible() and 'collection' in btn.inner_text(), btn.inner_text())
+        btn.click(); pg.wait_for_timeout(300)
+        ok(u + ' carte dans la collection', pg.evaluate("(JSON.parse(localStorage.getItem('col')||'[]')).length") == 1 and pg.evaluate("localStorage.getItem('inv')") is None)
+        pg.evaluate("document.querySelector('#nav button[data-t=inv]').click()"); pg.wait_for_timeout(500)
+        ok(u + ' page Ma collection', pg.locator('#iList .colC').count() == 1 and 'Valeur de ma collection' in pg.locator('#iTot').inner_text())
+        pg.locator('#iList .colC').first.click(); pg.wait_for_timeout(300)
+        pg.locator('[data-cet=EX]').click(); pg.wait_for_timeout(200)
+        ok(u + ' modifier état', pg.evaluate("JSON.parse(localStorage.getItem('col'))[0].et") == 'EX')
+        pg.locator('[data-cesell]').click(); pg.wait_for_timeout(400)
+        ok(u + ' vendre à PokéAlex', pg.locator('#userSend').is_visible() and pg.locator('#lotBon').count() == 0 and pg.locator('.lotAdm').count() == 0)
+        pg.evaluate("document.querySelectorAll('[data-gclose]').forEach(b=>b.offsetParent&&b.click())"); pg.wait_for_timeout(300)
+        pg.evaluate("document.querySelector('#nav button[data-t=marche]').click()"); pg.wait_for_timeout(500)
+        mk = ' '.join(pg.locator('.mseg').filter(visible=True).all_inner_texts())
+        ok(u + ' Marché sans « Petits prix »', 'Petits prix' not in mk and 'Tendances' in mk, mk)
+        pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(400)
+        ok(u + ' réglages publics', pg.locator('#userSet').is_visible() and not pg.locator('#setWrap').is_visible())
+        pg.locator('#userSet details.adm summary').click(); pg.fill('#admIn', 'mauvais'); pg.click('#admOk'); pg.wait_for_timeout(400)
+        ok(u + ' mauvais code refusé', 'incorrect' in pg.locator('#admMsg').inner_text() and pg.evaluate("document.documentElement.hasAttribute('data-user')"))
+        pg.evaluate("document.querySelector('#nav button[data-t=recherche]').click()"); pg.wait_for_timeout(300)
+        pg.evaluate("(()=>{const r=document.querySelector('#res');r.insertAdjacentHTML('beforeend','<div style=\"height:4000px\"></div>');r.scrollTop=1500;r.dispatchEvent(new Event('scroll'))})()"); pg.wait_for_timeout(400)
+        top = pg.locator('#toTop')
+        ok(u + ' flèche « remonter » visible', top.is_visible() and pg.evaluate("getComputedStyle(document.querySelector('#toTop')).opacity") == '1')
+        top.click(); pg.wait_for_timeout(900)
+        ok(u + ' remonte tout en haut', pg.evaluate("document.querySelector('#res').scrollTop") < 5)
+        code = os.environ.get('ADMIN_CODE')  # jamais écrit dans le dépôt public
+        if code:
+            pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(300)
+            pg.locator('#userSet details.adm summary').click(); pg.fill('#admIn', code); pg.click('#admOk')
+        else:  # sans le code : on simule un appareil déjà déverrouillé
+            pg.evaluate("h=>{localStorage.setItem('admH',JSON.stringify(h));location.reload()}", ADMIN_H)
+        pg.wait_for_timeout(1500); booted()
+        ok(u + ' code créateur → mode créateur', not pg.evaluate("document.documentElement.hasAttribute('data-user')") and pg.locator('#nav [data-t=bilan]').is_visible())
+        ok(u + ' collection gardée à part', pg.evaluate("localStorage.getItem('col')") is not None)
+        pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(400)
+        pg.locator('#admQuit').click(); pg.wait_for_timeout(1500); booted()
+        ok(u + ' quitter le mode créateur', pg.evaluate("document.documentElement.hasAttribute('data-user')"))
+        ok(u + ' AUCUNE ERREUR JS', not errs, errs)
         ctx.close()
     b.close()
 print('\n'.join(res))

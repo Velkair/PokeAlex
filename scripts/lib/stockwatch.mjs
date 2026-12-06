@@ -127,7 +127,7 @@ export async function stockWatch({ repo, token, log = console.log , fix = {} }) 
     });
     log("bilan de la semaine", r.status);
   }
-  return { weekly: !!week, cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic), wish: wish.length, hits: hits.length };
+  return { pro: proOf(stock.cfg?.pro), weekly: !!week, cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic), wish: wish.length, hits: hits.length };
 }
 
 // Bilan de la semaine : envoyé le lundi (une seule fois par semaine)
@@ -177,4 +177,20 @@ export function upHistory(H, day, keys, G, keep = 180) {
   // fiches plus suivies depuis 30 jours : retirées
   for (const k of Object.keys(H.h)) if (!seen.has(k) && H.h[k].length < idx - 30) delete H.h[k];
   return H;
+}
+
+// Réglages de rachat publiés pour l'appli publique : seulement ce qui doit être public (jamais le stock, les prix payés, le SIRET ou l'adresse)
+export function proOf(p) {
+  if (!p || typeof p !== "object") return null;
+  const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
+  const ETS = ["NM", "EX", "GD", "LP", "PL", "PO"], buy = {};
+  for (const e of ETS) { const v = num(p.grid?.buy?.[e], 0, 100); if (v !== undefined) buy[e] = v; }
+  const tiers = Array.isArray(p.grid?.tiers) ? p.grid.tiers.slice(0, 6).map(t => ({ max: num(t?.max, 0, 1e5), pct: num(t?.pct, 0, 100) })).filter(t => t.max !== undefined && t.pct !== undefined) : [];
+  const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  return {
+    v: 1, at: new Date().toISOString(),
+    cfg: { ref: ["med", "trend", "avg30", "avg7", "low"].includes(p.cfg?.ref) ? p.cfg.ref : "med", pct: num(p.cfg?.pct, 0, 100) ?? 60, rnd: num(p.cfg?.rnd, 0, 10) ?? 0.1 },
+    grid: { v: 2, buy, tiers },
+    brand: { name: str(p.brand?.name, 60), contact: str(p.brand?.contact, 120) },
+  };
 }
