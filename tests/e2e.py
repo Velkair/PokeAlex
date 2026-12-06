@@ -113,9 +113,34 @@ with sync_playwright() as pw:
         ok(nm + ' AUCUNE ERREUR JS', not errs, errs)
         ctx.close()
 
+    # ===== Appli publique simple (par défaut) : chercher une carte → cote + prix de reprise =====
+    for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
+        ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
+        try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
+        except Exception: pass
+        u = nm + ' simple'
+        vis = pg.evaluate("[...document.querySelectorAll('#nav>button')].filter(b=>b.offsetParent).map(b=>b.dataset.t)")
+        ok(u + ' onglets Recherche + Réglages', vis == ['recherche', 'reglages'], vis)
+        pg.keyboard.press('Escape')
+        for ch in '199/165': pg.keyboard.press(ch)
+        pg.keyboard.press('Enter')
+        try: pg.wait_for_function("(()=>{const c=document.querySelector('#res .card .dec');return c&&!/Chargement/.test(c.textContent)})()", timeout=20000)
+        except Exception: pass
+        t = pg.locator('#res .card').first.inner_text()
+        ok(u + ' fiche : cote + prix de reprise', 'offre' in t.lower() and '€' in t, t[:100])
+        ok(u + ' rien d\'autre (collection, wishlist, vente)', pg.evaluate("[...document.querySelectorAll('#res .addInv[data-inv],#res [data-lot],#res [data-wish],#res .ctabs')].filter(b=>b.offsetParent).length") == 0)
+        pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(400)
+        st = pg.locator('#userSet').inner_text()
+        ok(u + ' réglages simples + accès créateur', 'Accès créateur' in st and 'Ma collection' not in st and 'Mes ventes' not in st, st[:80])
+        ok(u + ' AUCUNE ERREUR JS', not errs, errs)
+        ctx.close()
+
     # ===== Appli publique (personne sans le code créateur) =====
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
+        ctx.add_init_script("localStorage.setItem('pubFull','true')")  # appli complète (en veille par défaut)
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         def booted():
             try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
@@ -186,6 +211,8 @@ with sync_playwright() as pw:
     def mk(admin):
         c = b.new_context(viewport={'width': 430, 'height': 932})
         if admin: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+        else: c.add_init_script("localStorage.setItem('pubFull','true')")
+        if admin: c.add_init_script("localStorage.setItem('pubFull','true')")
         c.route('https://ntfy.sh/**', ntfy)
         c.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=404, body=''))
         p = c.new_page(); e = []; p.on('pageerror', lambda x: e.append(str(x)))

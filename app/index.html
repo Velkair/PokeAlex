@@ -1194,6 +1194,10 @@ body.camOn #toTop,body:has(.sheet:not([hidden])) #toTop{display:none}
 .mrPin{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(150,193,30,.18);flex:none;font-size:18px}
 .mrRows{display:grid;gap:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:6px 0 10px}.mrR{display:grid;grid-template-columns:118px 1fr auto;gap:8px;align-items:center;padding:8px 12px;background:var(--s1);font-size:13px}.mrR+.mrR{border-top:1px solid var(--line)}.mrR span{color:var(--mut);font-size:12px}.mrR b{overflow-wrap:anywhere}
 a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
+
+/* Appli publique simple : chercher une carte → cote + prix de reprise */
+[data-lite] #nav>button[data-t=inv],[data-lite] #nav>button[data-t=marche],[data-lite] .addInv[data-inv],[data-lite] [data-ranger],[data-lite] .addLot,[data-lite] [data-lot],[data-lite] .basketBtn,[data-lite] [data-wish]{display:none!important}
+[data-lite] #nav{grid-template-columns:repeat(2,1fr)}
 </style>
 </head>
 <body>
@@ -1562,6 +1566,10 @@ let saleRule=Object.assign({on:true,mm:20},ls.get('saleRule',{})),OFF=null,wish=
 const ADMIN_H='6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9';const USER=ls.get('admH','')!==ADMIN_H; // appli publique tant que le code créateur n'a pas été tapé sur cet appareil
 let CLIENT=USER||(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})();
 const KIOSK=()=>CLIENT&&!USER; // écran boutique (vue client du créateur)
+// Appli publique « complète » (collection, wishlist, vendre à distance en Mondial Relay) : en veille pour l'instant.
+// Pour la rallumer pour tout le monde : PUB_FULL0=true. Le code reste en place et testé.
+const PUB_FULL0=false,PUB_FULL=PUB_FULL0||ls.get('pubFull',false),LITE=USER&&!PUB_FULL; // LITE : chercher une carte → cote + prix de reprise
+const SIMPLE=()=>KIOSK()||LITE;
 let RQK=ls.get('rqk',null),RQS=ls.get('rqs',{}),RQOUT=ls.get('rqOut',{}),RQCFG=ls.get('rqcfg',{mr:{},shipMax:6,days:7,u:0}),SALES=ls.get('sales',[]); // rachat à distance
 let lot=ls.get('lot',[]);
 let reg=ls.get('reg',[]);
@@ -1951,24 +1959,24 @@ function cardHTML(st){
     st.vs.others?.length?`Autres versions sans prix séparé : ${esc(st.vs.others.join(' ; '))}.`:''
   ].filter(Boolean).map(t=>`<div class="note">${t}</div>`).join('');
   const pcUrl=v?.base&&st.pcx?.url;
-  return `<div class="card${KIOSK()?'':' tabbed'}" id="card-${esc(c.id)}" data-id="${esc(c.id)}" data-tb="${st.ctab||'p'}" style="--amb:${typeColor(c.types)}">
+  return `<div class="card${SIMPLE()?'':' tabbed'}" id="card-${esc(c.id)}" data-id="${esc(c.id)}" data-tb="${st.ctab||'p'}" style="--amb:${typeColor(c.types)}">
     <div class="ch"><span class="phw">${imgTag({id:c.id,no:c.localId,sid,image:c.image},'ph1')}<i class="holo" aria-hidden="true"></i></span><div class="b">
       <div class="nm">${esc(c.name)}</div>${frName(c.name)}
       <div class="st">${esc(setLabel(sid,c.set?.name))} · ${printed(c.localId,sid)}</div>
       <div class="tags">${tags}${isProxyImg(c.id,c.image)?'<span class="tg">📷 photo : même illustration, autre édition</span>':''}</div>
     </div></div>
-    ${KIOSK()?'':`<div class="ctabs" role="tablist"><button data-ctab="p" role="tab">Prix</button><button data-ctab="h" role="tab">Historique</button><button data-ctab="l" role="tab">Langues</button><button data-ctab="i" role="tab">Infos</button></div>`}
+    ${SIMPLE()?'':`<div class="ctabs" role="tablist"><button data-ctab="p" role="tab">Prix</button><button data-ctab="h" role="tab">Historique</button><button data-ctab="l" role="tab">Langues</button><button data-ctab="i" role="tab">Infos</button></div>`}
     <div class="ctp" data-cp="p">${panel}${vers}
     ${st.stale&&c.offline?`<div class="note" style="color:var(--warn)">📴 Hors connexion : prix Cardmarket gardés sur ton téléphone (calcul du ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}).</div>`:st.stale?`<div class="note" style="color:var(--warn)">⚠ Hors connexion : prix enregistré le ${new Date(st.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.</div>`:''}
     </div>
-    <div class="ctp" data-cp="h">${KIOSK()||LANG==='ja'?'':`<div class="histBox" data-hist="${esc(c.id)}" data-sid="${esc(sid)}">${sparkHTML(v)}</div>`}${CLIENT?'':`<div class="phBox" data-ph="${esc(v?.pid?String(v.pid)+(/reverse/i.test(v?.lab||'')?'r':''):'')}"></div>`}${LANG==='ja'?sparkHTML(v):''}</div>
-    <div class="ctp" data-cp="l">${KIOSK()?'':`<div class="lvBox" data-lv="${esc(c.id)}"></div>`}</div>
-    <div class="ctp" data-cp="i"><details class="det"${DESK||!CLIENT?' open':''}><summary>Détail des prix et des sources</summary>${KIOSK()||LANG==='ja'?sparkHTML(v):''}${src}${notes}</details>
+    <div class="ctp" data-cp="h">${SIMPLE()||LANG==='ja'?'':`<div class="histBox" data-hist="${esc(c.id)}" data-sid="${esc(sid)}">${sparkHTML(v)}</div>`}${CLIENT?'':`<div class="phBox" data-ph="${esc(v?.pid?String(v.pid)+(/reverse/i.test(v?.lab||'')?'r':''):'')}"></div>`}${LANG==='ja'?sparkHTML(v):''}</div>
+    <div class="ctp" data-cp="l">${SIMPLE()?'':`<div class="lvBox" data-lv="${esc(c.id)}"></div>`}</div>
+    <div class="ctp" data-cp="i"><details class="det"${DESK||!CLIENT?' open':''}><summary>Détail des prix et des sources</summary>${SIMPLE()||LANG==='ja'?sparkHTML(v):''}${src}${notes}</details>
     <div class="btns"><a href="${esc(cmLink(v?.pid,c.cmName||c.name))}" target="_blank" rel="noopener">Vendeurs ${L().code} Cardmarket</a>${pcUrl?`<a class="alt" href="${esc(pcUrl)}" target="_blank" rel="noopener">Pokécardex</a>`:''}</div></div>
     <div class="ctp" data-cp="p">
     <button class="addLot" data-lot="1">${USER?'💶 Vendre à '+esc(brandName()):CLIENT?'🧺 Ajouter au panier de rachat':'🧺 Ajouter au lot'}</button>
     <button class="addInv" data-inv="1">${USER?(ownedN(c.id,LANG)?`📚 Dans ma collection (${ownedN(c.id,LANG)}) · en ajouter une`:'📚 Ajouter à ma collection'):'📦 Ajouter à mon stock'}</button>
-    ${USER?'<button class="gradeBtn" data-wish="1">⭐ Ajouter à ma wishlist</button>':''}
+    ${USER&&!LITE?'<button class="gradeBtn" data-wish="1">⭐ Ajouter à ma wishlist</button>':''}
     ${CLIENT||!d?'':`<button class="gradeBtn pro" data-nego="1">🤝 Négocier avec le vendeur</button>`}
     <button class="gradeBtn pro" data-grade="1">💎 Prix des cartes gradées (ventes réussies)</button>
     <button class="gradeBtn pro" data-wish="1">🎯 Liste de recherche (alerte quand le prix baisse)</button>
@@ -2256,7 +2264,7 @@ function idle(){
   $('#res').innerHTML=cartBar()+`<div class="hello"><span class="eyb"><i></i>COMPTOIR · ${L().flag} CARTES ${L().adjs.toUpperCase()}</span>
     <div class="big serif">Une carte, un numéro,<br><span class="c1">ton</span> <span class="c2">prix.</span></div>
     <div class="gtip2">${jv?'Le numéro est en bas de la carte · anciennes cartes : « No. 026 »':'Le numéro est en bas à gauche de la carte, ex. '+esc(ex0)}</div>
-    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button>${USER?`<button class="catBtn" data-colscan="1">📷 Scanner mes cartes</button><button class="catBtn" data-binder="1">📒 Page de classeur</button><button class="catBtn" data-hgo="lot">💶 Vendre à ${esc(brandName())}</button>`:''}<button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button><button class="catBtn pro" data-binder="1">📒 Page de classeur</button><button class="catBtn pro" data-serie="1">📷 Rachat en série</button></div>
+    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button>${USER&&!LITE?`<button class="catBtn" data-colscan="1">📷 Scanner mes cartes</button><button class="catBtn" data-binder="1">📒 Page de classeur</button><button class="catBtn" data-hgo="lot">💶 Vendre à ${esc(brandName())}</button>`:''}<button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button><button class="catBtn pro" data-binder="1">📒 Page de classeur</button><button class="catBtn pro" data-serie="1">📷 Rachat en série</button></div>
     ${DESK?'<div class="sub">Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.</div>':''}
     ${DESK&&KIOSK()?welcomeHTML():''}
     <div id="hbBox"></div>
@@ -2470,7 +2478,7 @@ function seriesStats(lang){
 }
 function hbFill(){const b=$('#hbBox');if(b)try{b.innerHTML=homeBlocks()}catch(e){console.error(e)}}
 function homeBlocks(){
-  if(KIOSK())return '';
+  if(SIMPLE())return '';
   const st=stockItems(),val=st.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
   const B={
     val:()=>`<button class="hb hbw" data-hgo="inv"><span class="k">${USER?'Valeur de ma collection':'Valeur du stock'}</span><b class="hv">${eur(val)}</b><span class="hs">${st.reduce((a,i)=>a+i.q,0)} cartes</span>${valSpark()}</button>`,
@@ -2578,6 +2586,7 @@ const VIEWS={recherche:'#vSearch',inv:'#vInv',stock:'#vStock',tendances:'#vTrend
 const MKT=['stock','tendances','wish'];
 function setTab(t){
   if(KIOSK()&&t!=='recherche')t='recherche';
+  if(LITE&&!['recherche','reglages'].includes(t))t='recherche';
   if(USER&&(t==='bilan'||t==='stock'))t=t==='stock'?'tendances':'recherche';
   if(t==='marche')t=ls.get('mkt',USER?'tendances':'stock');
   if(MKT.includes(t)){ls.set('mkt',t);msegUI()}
@@ -2669,7 +2678,7 @@ function invView(){
   if(isf.mode==='wish'||isf.mode==='stats')isf.mode='stock';if(isf.mode!=='sold')isf.fsel=false;
   const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
   if(USER&&!['stock','cl','series'].includes(isf.mode))isf.mode='stock';
-  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['cl','Classeurs'],['series','Séries']]:[['stock','En stock'],['web',`Rachats clients${rqNew()?' ('+rqNew()+')':''}`],['cl','Classeurs'],['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
+  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['cl','Classeurs'],['series','Séries']]:[['stock','En stock'],...(PUB_FULL?[['web',`Rachats clients${rqNew()?' ('+rqNew()+')':''}`]]:[]),['cl','Classeurs'],['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
   const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';
   $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
@@ -4433,7 +4442,7 @@ document.addEventListener('change',e=>{if(e.target.id==='hVlo'){const v=parseFlo
 
 /* ---------- Mode client ---------- */
 function applyClient(){
-  document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER);
+  document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER);document.documentElement.toggleAttribute('data-lite',LITE);
   document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.classList.toggle('on',CLIENT);b.innerHTML=CLIENT?'🔒<span> Vue client</span>':'👤<span> Mode client</span>'});
   const cb=$('#clientBar');
   cb.hidden=!KIOSK();
@@ -5112,9 +5121,10 @@ function userSettings(){
   const el=$('#userSet');if(!el)return;
   el.innerHTML=`<div class="box"><b>Apparence</b><div class="seg3">${[['auto','Auto'],['light','☀︎ Clair'],['dark','☾ Sombre']].map(([k,l])=>`<button data-theme-set="${k}" class="${(ls.get('theme','dark')||'dark')===k?'on':''}">${l}</button>`).join('')}</div>
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="seaOnU"${ls.get('season',true)?' checked':''}> Effets de saison</label></div>
-  <div class="box"><b>Ma collection</b><div class="small">${inv.reduce((a,i)=>a+i.q,0)} cartes enregistrées sur cet appareil.</div><button class="sec" data-bak="1" style="width:100%;margin-top:8px">💾 Sauvegarder ou transférer</button>
-  <button class="sec" id="offPrep" style="width:100%;margin-top:8px">📴 Préparer le mode hors ligne</button></div>
-  <div class="box"><b>Vendre mes cartes</b><div class="small">${esc(brandName())} rachète tes cartes au prix affiché sur chaque fiche (selon leur état). Ajoute-les avec « 💶 Vendre à… » puis envoie ta sélection : tu suis ensuite ta vente ici, comme sur Vinted.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div><button class="sec" data-sales="1" style="width:100%;margin-top:8px">💶 Mes ventes${SALES.length?' ('+SALES.length+')':''}</button></div>
+  ${LITE?'':`<div class="box"><b>Ma collection</b><div class="small">${inv.reduce((a,i)=>a+i.q,0)} cartes enregistrées sur cet appareil.</div><button class="sec" data-bak="1" style="width:100%;margin-top:8px">💾 Sauvegarder ou transférer</button>
+  <button class="sec" id="offPrep" style="width:100%;margin-top:8px">📴 Préparer le mode hors ligne</button></div>`}
+  ${LITE?`<div class="box"><b>Revendre tes cartes</b><div class="small">Le prix de reprise affiché sur chaque fiche est l'offre de ${esc(brandName())} pour une carte en bon état (Near Mint), selon la cote Cardmarket du jour.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div></div>`:''}
+  ${LITE?'':`<div class="box"><b>Vendre mes cartes</b><div class="small">${esc(brandName())} rachète tes cartes au prix affiché sur chaque fiche (selon leur état). Ajoute-les avec « 💶 Vendre à… » puis envoie ta sélection : tu suis ensuite ta vente ici, comme sur Vinted.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div><button class="sec" data-sales="1" style="width:100%;margin-top:8px">💶 Mes ventes${SALES.length?' ('+SALES.length+')':''}</button></div>`}
   <div class="box"><b>À propos</b><div class="small">PokéAlex est gratuit, sans compte et sans publicité. Prix : Cardmarket, mis à jour chaque jour. ${(APP_V.startsWith('__')?'Version locale':'Version '+esc(APP_V))}</div></div>
   <details class="box adm"><summary>Accès créateur</summary><div class="small">Réservé au créateur de l'appli.</div><div class="srow" style="gap:8px;margin-top:8px"><input id="admIn" type="password" autocomplete="off" placeholder="Code" style="flex:1"><button class="sec" id="admOk" style="margin:0;width:auto;padding:0 16px">Valider</button></div><div class="small koc" id="admMsg"></div></details>`;
 }
@@ -5308,7 +5318,7 @@ document.addEventListener('click',async e=>{
   const d=e.target.closest('[data-rqdel]');if(d){if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Confirmer la suppression';return}delete RQS[id];saveRqs();gClose();rqRefresh();return}
 });
 document.addEventListener('input',e=>{if(USER)return;const f=e.target.closest('.rqOf');if(!f)return;const r=RQS[$('#gIn')?.dataset.rqid];if(!r)return;const v=parseFloat(f.value.replace(',','.'));if(v>=0){r.items[+f.dataset.rqi].offer=Math.round(v*100)/100;r.u=Date.now();saveRqs();const t=$('#rqTotV');if(t)t.textContent=eur(itemTotal(r.items.filter(x=>!x.gone)))}});
-function rqHB(){if(USER||!Object.keys(RQS).length)return '';const o=rqOpen(),n=rqNew();return `<button class="hb${n?' hot':''}" data-hgo="web"><span class="k">Rachats clients</span><b class="${n?'o':''}">${o.length}</b><span class="hs">${n?n+' à traiter ›':'en cours ›'}</span></button>`}
+function rqHB(){if(!PUB_FULL||USER||!Object.keys(RQS).length)return '';const o=rqOpen(),n=rqNew();return `<button class="hb${n?' hot':''}" data-hgo="web"><span class="k">Rachats clients</span><b class="${n?'o':''}">${o.length}</b><span class="hs">${n?n+' à traiter ›':'en cours ›'}</span></button>`}
 
 /* ---------- Côté client ---------- */
 const saveSales=()=>ls.set('sales',SALES);
@@ -5414,11 +5424,11 @@ async function salesPoll(){
     if(ch){saveSales();toast(`📬 ${brandName()} a répondu : vente ${ch.id} · ${SST[saleStatus(ch)]}`);const id=$('#gIn')?.dataset.sale;if(id&&!$('#gSheet').hidden)saleSheet(id);if(tab==='recherche'&&!RES)idle()}
   }finally{salesBusy=false}
 }
-function salesHB(){if(!USER||!SALES.length)return '';const todo=SALES.filter(s=>['accepted','check'].includes(saleStatus(s))).length,o=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(saleStatus(s))).length;return `<button class="hb${todo?' hot':''}" data-sales="1"><span class="k">Mes ventes</span><b class="${todo?'o':''}">${o}</b><span class="hs">${todo?todo+' action'+(todo>1?'s':'')+' à faire ›':'en cours ›'}</span></button>`}
+function salesHB(){if(LITE||!USER||!SALES.length)return '';const todo=SALES.filter(s=>['accepted','check'].includes(saleStatus(s))).length,o=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(saleStatus(s))).length;return `<button class="hb${todo?' hot':''}" data-sales="1"><span class="k">Mes ventes</span><b class="${todo?'o':''}">${o}</b><span class="hs">${todo?todo+' action'+(todo>1?'s':'')+' à faire ›':'en cours ›'}</span></button>`}
 // réception : au démarrage, au retour dans l'appli et toutes les 2 minutes
-setTimeout(()=>{USER?salesPoll():rqPoll(true)},2500);
-setInterval(()=>{if(document.visibilityState==='visible')USER?salesPoll():rqPoll()},120000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')USER?salesPoll():rqPoll()});
+setTimeout(()=>{if(LITE)return;USER?salesPoll():rqPoll(true)},2500);
+setInterval(()=>{if(!LITE&&document.visibilityState==='visible')USER?salesPoll():rqPoll()},120000);
+document.addEventListener('visibilitychange',()=>{if(!LITE&&document.visibilityState==='visible')USER?salesPoll():rqPoll()});
 addEventListener('online',()=>USER&&salesPoll());
 // lien d'une notification ouvert dans le navigateur
 setTimeout(()=>{if(!location.hash.startsWith('#rq='))return;history.replaceState(null,'',location.pathname);if(USER)salesSheet();else{rqPoll(true);isf.mode='web';setTab('inv')}},600);
