@@ -1198,6 +1198,9 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 /* Appli publique simple : chercher une carte → cote + prix de reprise */
 [data-lite] #nav>button[data-t=inv],[data-lite] #nav>button[data-t=marche],[data-lite] .addInv[data-inv],[data-lite] [data-ranger],[data-lite] .addLot,[data-lite] [data-lot],[data-lite] .basketBtn,[data-lite] [data-wish]{display:none!important}
 [data-lite] #nav{grid-template-columns:repeat(2,1fr)}
+
+/* Vue client du créateur : le bouton 👁 reste là pour revenir d'un geste */
+[data-viewcli] [data-client-toggle]{display:inline-flex!important}
 </style>
 </head>
 <body>
@@ -4443,8 +4446,8 @@ document.addEventListener('change',e=>{if(e.target.id==='hVlo'){const v=parseFlo
 
 /* ---------- Mode client ---------- */
 function applyClient(){
-  document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER||VIEWCLI);document.documentElement.toggleAttribute('data-lite',LITE);
-  document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.innerHTML='👁<span> Vue client</span>';b.title='Montrer l\'appli telle que la voit un client (retour avec ton code créateur)'});
+  document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER||VIEWCLI);document.documentElement.toggleAttribute('data-lite',LITE);document.documentElement.toggleAttribute('data-viewcli',VIEWCLI);
+  document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.classList.toggle('on',VIEWCLI);b.innerHTML=VIEWCLI?'👁<span> Revenir</span>':'👁<span> Vue client</span>';b.title=VIEWCLI?'Revenir à ton espace créateur':'Montrer l\'appli telle que la voit un client'});
   const cb=$('#clientBar');
   cb.hidden=!KIOSK();
   cb.innerHTML=`${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><b>${esc(brandName())}</b><span>Rachat de cartes Pokémon · prix Cardmarket du jour</span></div>`;
@@ -4457,7 +4460,7 @@ function applyClient(){
 function gSheet(html){const was=$('#gSheet').hidden;$('#gIn').innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
 const gClose=()=>{$('#gSheet').hidden=true;$('#gIn').innerHTML=''};
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI)return;try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : l\'appli telle que la voit un client');setTimeout(()=>location.reload(),500);return}
+  if(e.target.closest('[data-client-toggle]')){e.preventDefault();try{VIEWCLI?sessionStorage.removeItem('client'):sessionStorage.setItem('client','1')}catch(x){}toast(VIEWCLI?'🔓 Retour à ton espace créateur':'👁 Vue client : l\'appli telle que la voit un client');setTimeout(()=>location.reload(),400);return}
   if(e.target.closest('[data-gclose]')){gClose();return}
 });
 function clientPanel(d,c){
@@ -4881,7 +4884,7 @@ function brandUI(){
   <label class="edl">Mention TVA (factures)<input id="brTva" value="${esc(brand.tva??'TVA non applicable, art. 293 B du CGI')}"></label>
   <div class="srow" style="align-items:center">${brand.logo?`<img src="${esc(brand.logo)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff">`:''}<label class="sec" style="display:inline-flex;align-items:center;cursor:pointer;margin:0;height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px">${brand.logo?'Changer le logo':'Ajouter mon logo'}<input type="file" id="brLogo" accept="image/*" hidden></label>${brand.logo?'<button class="sec" id="brLogoDel" style="margin:0">Retirer</button>':''}</div>
   <div class="edsec">Vue client</div>
-  <div class="small">Le bouton « 👁 Vue client » montre l'appli exactement comme la voit un client (cote + ton prix de reprise). Pour revenir : Réglages › ton code créateur.</div>`;
+  <div class="small">Le bouton « 👁 Vue client » montre l'appli exactement comme la voit un client (cote + ton prix de reprise). Pour revenir : touche « 👁 Revenir » en haut, sans code.</div>`;
   gridUI();
 }
 document.addEventListener('change',async e=>{
@@ -5107,7 +5110,7 @@ function userSettings(){
   ${LITE?`<div class="box"><b>Revendre tes cartes</b><div class="small">Le prix de reprise affiché sur chaque fiche est l'offre de ${esc(brandName())} pour une carte en bon état (Near Mint), selon la cote Cardmarket du jour.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div></div>`:''}
   ${LITE?'':`<div class="box"><b>Vendre mes cartes</b><div class="small">${esc(brandName())} rachète tes cartes au prix affiché sur chaque fiche (selon leur état). Ajoute-les avec « 💶 Vendre à… » puis envoie ta sélection : tu suis ensuite ta vente ici, comme sur Vinted.${brand.contact?`<br>Contact : <b>${esc(brand.contact)}</b>`:''}</div><button class="sec" data-sales="1" style="width:100%;margin-top:8px">💶 Mes ventes${SALES.length?' ('+SALES.length+')':''}</button></div>`}
   <div class="box"><b>À propos</b><div class="small">PokéAlex est gratuit, sans compte et sans publicité. Prix : Cardmarket, mis à jour chaque jour. ${(APP_V.startsWith('__')?'Version locale':'Version '+esc(APP_V))}</div></div>
-  <details class="box adm"${VIEWCLI?' open':''}><summary>${VIEWCLI?'Revenir à mon espace créateur':'Accès créateur'}</summary><div class="small">${VIEWCLI?'Tape ton code créateur.':'Réservé au créateur de l\'appli.'}</div><div class="srow" style="gap:8px;margin-top:8px"><input id="admIn" type="password" autocomplete="off" placeholder="Code" style="flex:1"><button class="sec" id="admOk" style="margin:0;width:auto;padding:0 16px">Valider</button></div><div class="small koc" id="admMsg"></div></details>`;
+  <details class="box adm"><summary>Accès créateur</summary><div class="small">Réservé au créateur de l'appli.</div><div class="srow" style="gap:8px;margin-top:8px"><input id="admIn" type="password" autocomplete="off" placeholder="Code" style="flex:1"><button class="sec" id="admOk" style="margin:0;width:auto;padding:0 16px">Valider</button></div><div class="small koc" id="admMsg"></div></details>`;
 }
 document.addEventListener('click',async e=>{
   if(e.target.closest('#admOk')){const ok=await adminTry($('#admIn').value);if(!ok){$('#admMsg').textContent='Code incorrect.';$('#admIn').value=''}return}

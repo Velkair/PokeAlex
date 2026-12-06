@@ -92,11 +92,7 @@ with sync_playwright() as pw:
         txt = pg.locator('#res .card .dec').first.inner_text()
         ok(nm + ' vue client (pas de max)', 'TON MAX' not in txt and 'NOTRE OFFRE' in txt.upper(), txt.replace('\n', ' ')[:120])
         ok(nm + ' vue client onglets cachés', not pg.locator('#nav [data-t=inv]').is_visible() and pg.locator('#res [data-lot]').filter(visible=True).count() == 0)
-        pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(400)
-        ok(nm + ' vue client : retour par le code créateur', 'Revenir à mon espace créateur' in pg.locator('#userSet').inner_text())
-        code = os.environ.get('ADMIN_CODE')
-        if code: pg.fill('#admIn', code); pg.click('#admOk')
-        else: pg.evaluate("sessionStorage.removeItem('client');location.reload()")
+        pg.locator('[data-client-toggle]').filter(visible=True).first.click()  # retour d'un geste, sans code
         reboot()
         ok(nm + ' sortie vue client', pg.locator('#nav [data-t=inv]').is_visible() and inv0 == pg.evaluate("localStorage.getItem('inv')"))
         # Bon de rachat (en face du vendeur) depuis le lot
