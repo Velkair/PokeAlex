@@ -1205,6 +1205,27 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 [data-viewcli] [data-client-toggle]{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 [data-viewcli] [data-client-toggle]::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35);transform:scaleX(0);transform-origin:left;pointer-events:none}
 [data-viewcli] [data-client-toggle].hold::after{transform:scaleX(1);transition:transform 1s linear}
+
+/* Note de gradation */
+.scanEt.gr{padding:14px}
+.gr-top{display:flex;gap:14px;align-items:center}
+.gr-ring{--p:0;flex:none;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;align-content:center;background:conic-gradient(#ffd23f calc(var(--p)*1%),rgba(255,255,255,.1) 0);position:relative}
+.gr-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg,#0b1022)}
+.gr-ring b,.gr-ring span{position:relative;line-height:1}.gr-ring b{font:800 30px var(--num)}.gr-ring span{font-size:11px;color:var(--mut)}
+.gr-h{display:flex;flex-direction:column;gap:3px;min-width:0}.gr-psa{font-size:17px}
+.gr-conf{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut)}.gr-conf i{width:70px;height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.gr-conf i b{display:block;height:100%;background:#9db4ff}
+.gr-subs{display:grid;gap:7px;margin:12px 0}
+.gr-s{display:grid;grid-template-columns:72px 1fr 30px;align-items:center;gap:8px;font-size:13px}.gr-s i{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.gr-s i b{display:block;height:100%;border-radius:9px}
+.gr-s em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.gr-s small{grid-column:2/4;margin-top:-4px;font-size:11px;color:var(--mut)}
+.gr-s b.hi,.gr-zg .hi{background:#2bd47a}.gr-s b.mid,.gr-zg .mid{background:#f2c45a}.gr-s b.lo,.gr-zg .lo{background:#ff5d5d}
+.gr-vis{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin:4px 0 8px}.gr-vis>figure{margin:0;width:92px;text-align:center}.gr-vis>figure img{width:100%;border-radius:6px}
+.gr-vis figcaption{font-size:11px;color:var(--mut)}
+.gr-zoom{flex:1;min-width:170px}.gr-zt{font-size:11px;color:var(--mut);margin-bottom:4px}.gr-zg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.gr-zg figure{margin:0;position:relative}.gr-zg img{width:100%;border-radius:6px;display:block}.gr-zg figcaption{position:absolute;right:3px;bottom:3px;min-width:18px;height:18px;border-radius:9px;font:800 11px/18px var(--num);color:#0b1022;text-align:center}
+
+#camOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#camQuad{fill:rgba(255,210,63,.08);stroke:#ffd23f;stroke-width:3;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+#camQuad.ok{stroke:#2bd47a;fill:rgba(43,212,122,.12)}
 </style>
 </head>
 <body>
@@ -1232,7 +1253,7 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
     <div class="top">
       <button class="sq lang" id="langBtn" aria-label="Langue des cartes"></button>
       <div id="disp" role="button" aria-label="Numéro tapé"></div>
-      <button class="sq pro" id="scanBtn" aria-label="Scanner la carte (photo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="7" width="8" height="10" rx="1.2"/></svg></button><input type="file" id="scanIn" accept="image/*" capture="environment" hidden><input type="file" id="binIn" accept="image/*" capture="environment" hidden>
+      <button class="sq" id="scanBtn" aria-label="Scanner la carte (photo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="7" width="8" height="10" rx="1.2"/></svg></button><input type="file" id="scanIn" accept="image/*" capture="environment" hidden><input type="file" id="binIn" accept="image/*" capture="environment" hidden>
       <button class="sq" id="nameBtn" aria-label="Chercher par nom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
     <div class="keysHelp"><b style="color:var(--ink)">Raccourcis clavier</b><br>
@@ -1937,7 +1958,7 @@ function cardHTML(st){
   const dupeNames=st.dupe?DB.dupes[c.id].map(id=>{const x=byId.get(id);return x?`${x.n} (${setOf(x.sid).n} ${x.no})`:id}).slice(0,3).join(', '):'';
   const tags=[c.rarity&&!/^(Sans Rareté|None)$/.test(c.rarity)?`<span class="tg">${esc(c.rarity)}</span>`:'',st.extra?`<span class="tg re">${esc(st.extra)}</span>`:'',c.ensrc?'<span class="tg" title="TCGdex n\'a pas la photo française de cette carte : photo de la version anglaise, même fiche et même prix Cardmarket">🇬🇧 Photo VA</span>':''].join('');
   const vers=st.vs.length>1?`<div class="vers">${st.vs.map((x,i)=>{const dx=decide(x,st);return `<button data-v="${i}" class="${i===st.sel?'on':''}">${esc(x.shared?x.shared.join(' / '):x.lab)}${i===st.seenIdx?' ◉':''}<b>${dx?eur(dx.price):'—'}</b></button>`}).join('')}</div>`:'';
-  const panel=(CLIENT?'':ownedHTML(c)+scanEtHTML(c.id,d?.price??null))+(CLIENT?clientPanel(d,c):d?`<div class="dec c-${d.conf==='faible'?'faible':d.conf==='moyenne'?'moyenne':'ok'}">
+  const panel=(CLIENT?'':ownedHTML(c))+scanEtHTML(c.id,d?.price??null)+(CLIENT?clientPanel(d,c):d?`<div class="dec c-${d.conf==='faible'?'faible':d.conf==='moyenne'?'moyenne':'ok'}">
       <div class="nums"><div><div class="k">TON MAX NM · ${buyPctV('NM',d.price)} %${LANG!=='fr'?` · <span class="lg">${L().flag} ${L().code}</span>`:''}</div>
       <div class="bid" data-to="${bid(d.price)}">${eur(bid(d.price))}</div></div>
       <div class="r"><div class="k">PRIX MARCHÉ</div><span class="px">${eur(d.price)}</span></div></div>
@@ -2210,7 +2231,7 @@ function otherLangHint(qp){
 }
 async function showCard(id,lang,hint){
   if(lang&&lang!==LANG)setLang(lang,true);
-  setTab('recherche');scanPend([id]);
+  setTab('recherche');scanPend([id]);if(SCANET?.ids?.includes(id))padMode(false); // après un scan : la fiche et la note en plein écran, sans le clavier
   const seq=++searchSeq;
   $('#res').innerHTML='<div class="spin"></div>';
   try{await loadDB();const o=byId.get(id);input=o?(printed(o.no,o.sid).replace(/<[^>]+>/g,'').replace(/\s.*$/,'')||o.no):'';fresh=true;show();await renderHits([o||{id}],o?.no||'',`<div class="hint">${hint||'Fiche ouverte depuis la liste'}</div>`,seq)}
@@ -3677,6 +3698,143 @@ function quadOf(d,w,h,win){
   const ar=(dd(q[0],q[1])+dd(q[3],q[2]))/(dd(q[0],q[3])+dd(q[1],q[2]));
   return {q,ar,score:Math.min(L.score,R.score,T.score,B.score)};
 }
+/* --- détection précise : bord choisi par contraste avec le fond, puis calage au sous-pixel --- */
+// Couleurs du fond : pourtour de l'image (la carte est au centre)
+function bgModel(d,w,h){
+  const S=[],band=Math.max(2,Math.round(Math.min(w,h)*.03));
+  for(let k=0;k<192;k++){const t=(k>>2)/48+.01,side=k&3,o=(k*5)%band;let x,y;
+    if(side===0){x=Math.round(t*(w-1));y=o}else if(side===1){x=w-1-o;y=Math.round(t*(h-1))}else if(side===2){x=Math.round(t*(w-1));y=h-1-o}else{x=o;y=Math.round(t*(h-1))}
+    const i=(y*w+x)*4;S.push(d[i],d[i+1],d[i+2])}
+  // la carte peut toucher le pourtour (carte plus grande que le cadre) : on ne garde que les couleurs majoritaires
+  const n=S.length/3,cnt=new Array(n).fill(0),lk=(a,b)=>{const t=S[a]+S[a+1]+S[a+2]+1,u=S[b]+S[b+1]+S[b+2]+1,l=t/u;return l>.7&&l<1.43&&Math.abs(S[a]/t-S[b]/u)+Math.abs(S[a+1]/t-S[b+1]/u)+Math.abs(S[a+2]/t-S[b+2]/u)<.05};
+  for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(lk(a*3,b*3))cnt[a]++;
+  const mx=Math.max(...cnt),K=[];for(let a=0;a<n;a++)if(cnt[a]>=mx*.3)K.push(S[a*3],S[a*3+1],S[a*3+2]);
+  return K;
+}
+function bgNear(S,d,i,thr){const r=d[i],g=d[i+1],b=d[i+2];for(let k=0;k<S.length;k+=3)if(Math.abs(S[k]-r)+Math.abs(S[k+1]-g)+Math.abs(S[k+2]-b)<thr)return 1;return 0}
+// Pour un côté : droites candidates (vote), puis la bonne = nette, continue, avec le fond juste à l'extérieur
+function sideLine(g,d,w,h,vert,pLo,pHi,outer,S,qLo,qHi,lim,tmax=.12){
+  const Q=vert?h:w,P=vert?w:h,at=vert?(p,q)=>g[q*w+p]:(p,q)=>g[p*w+q];
+  qLo=qLo??Q*.18;qHi=qHi??Q*.82;const qs=[];for(let q=Math.round(qLo);q<qHi;q+=Math.max(1,Math.round((qHi-qLo)/100)))qs.push(q);if(qs.length<8)return null;
+  pLo=Math.max(2,Math.round(pLo));pHi=Math.min(P-3,Math.round(pHi));if(pHi<=pLo)return null;
+  const qc=(qLo+qHi)/2,rows=qs.map(q=>{let m=0;for(let p=pLo;p<=pHi;p++){const v=at(p,q);if(v>m)m=v}const th=Math.max(30,m*.3),row=new Uint8Array(P);for(let p=pLo;p<=pHi;p++)if(at(p,q)>=th)row[p]=1;return row});
+  const best=new Map();let top=0;
+  const tn=Math.round(tmax/.01);for(let ti=-tn;ti<=tn;ti++){const t=ti*.01;
+    for(let p0=pLo;p0<=pHi;p0++){let s=0;for(let i=0;i<qs.length;i++){const p=Math.round(p0+t*(qs[i]-qc));if(p<1||p>=P-1)continue;const r=rows[i];if(r[p]||r[p-1]||r[p+1])s++}
+      const k=p0;if(!best.has(k)||best.get(k)[1]<s)best.set(k,[t,s]);if(s>top)top=s}}
+  if(!top)return null;
+  // pics locaux (une droite par groupe de positions voisines)
+  const C=[...best.entries()].filter(([p,[t,s]])=>s>=top*.3&&[1,2].every(k=>(best.get(p-k)?.[1]??0)<=s&&(best.get(p+k)?.[1]??0)<=s)).map(([p,[t,s]])=>({p0:p,t,s}));
+  const thr=Math.max(30,Math.min(70,w*.0)+48),off=3,ix=(p,q)=>{const x=vert?p:q,y=vert?q:p;return ((Math.max(0,Math.min(h-1,y))*w)+Math.max(0,Math.min(w-1,x)))*4};
+  let pick=null,ps=-1;
+  for(const c of C){let o=0,n=0,inn=0;
+    for(let i=0;i<qs.length;i+=3){const p=Math.round(c.p0+c.t*(qs[i]-qc));o+=bgNear(S,d,ix(p+outer*off,qs[i]),thr);inn+=bgNear(S,d,ix(p-outer*off,qs[i]),thr);n++}
+    const out=o/n,ins=inn/n,v=(c.s/top)*(.25+out)*(1.15-ins);c.out=out;c.ins=ins;if(v>ps){ps=v;pick=c}}
+  if(!pick)return null;
+  // bordure de la même couleur que le fond (argentée sur table grise…) : la ligne choisie est alors le cadre intérieur.
+  // S'il existe une droite nette juste à l'extérieur, séparée par une bande unie (la bordure), c'est elle le vrai bord.
+  lim=lim??P*.06;
+  for(const c of C.filter(c=>outer*(c.p0-pick.p0)>2&&Math.abs(c.p0-pick.p0)<=lim&&c.s>=top*.4&&c.out>=.5).sort((a,b)=>outer*(b.p0-a.p0))){
+    let sd=0,n=0;const mean=[0,0,0],vals=[];
+    for(let i=0;i<qs.length;i+=2){const pm=Math.round((c.p0+pick.p0)/2+((c.t+pick.t)/2)*(qs[i]-qc)),j=ix(pm,qs[i]);vals.push([d[j],d[j+1],d[j+2]])}
+    for(const v of vals)for(let k=0;k<3;k++)mean[k]+=v[k]/vals.length;for(const v of vals){for(let k=0;k<3;k++)sd+=(v[k]-mean[k])**2;n+=3}
+    if(Math.sqrt(sd/n)<22){pick=c;break}}
+  return {p0:pick.p0,t:pick.t,qc,score:pick.s/qs.length,out:pick.out};
+}
+// Zone de la carte : plus grand bloc de pixels qui ne ressemblent pas au fond
+function cardBox(d,w,h,S){
+  const st=4,gw=Math.floor(w/st),gh=Math.floor(h/st),m=new Uint8Array(gw*gh);
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)m[y*gw+x]=bgNear(S,d,((y*st+2)*w+x*st+2)*4,54)?0:1;
+  // ouverture : on enlève les points isolés (grain du fond)
+  const m2=new Uint8Array(gw*gh);for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++){const i=y*gw+x;if(!m[i])continue;let n=0;for(const j of [i-1,i+1,i-gw,i+gw,i-gw-1,i-gw+1,i+gw-1,i+gw+1])n+=m[j];m2[i]=n>=4?1:0}
+  const lab=new Int32Array(gw*gh);let best=null,id=0;
+  for(let s0=0;s0<gw*gh;s0++){if(!m2[s0]||lab[s0])continue;id++;const st2=[s0];lab[s0]=id;let n=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
+    while(st2.length){const i=st2.pop(),x=i%gw,y=(i/gw)|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(const j of [i-1,i+1,i-gw,i+gw])if(j>=0&&j<gw*gh&&m2[j]&&!lab[j]&&Math.abs((j%gw)-x)<=1){lab[j]=id;st2.push(j)}}
+    if(!best||n>best.n)best={n,x0,x1,y0,y1}}
+  if(!best||best.n<gw*gh*.03)return null;
+  const b={x0:best.x0*st,x1:(best.x1+1)*st,y0:best.y0*st,y1:(best.y1+1)*st};b.fill=best.n*st*st/((b.x1-b.x0)*(b.y1-b.y0));
+  return b.fill>.45?b:null;
+}
+function quadOf2(d,w,h,win,tmax=.12){
+  const {gx,gy}=gradOf(d,w,h),S=bgModel(d,w,h),bx=cardBox(d,w,h,S);
+  let L,R,T,B;
+  if(bx&&(bx.x1-bx.x0)<w*.92&&(bx.y1-bx.y0)<h*.92){ // la carte ne remplit pas l'image : on cherche ses bords autour du bloc
+    const bw=bx.x1-bx.x0,bh=bx.y1-bx.y0,mx=Math.max(6,bw*.07),my=Math.max(6,bh*.07);
+    const lx=bw*.085,ly=bh*.065;
+    L=sideLine(gx,d,w,h,true,bx.x0-mx-lx,bx.x0+mx*1.4+bw*tmax*.4,-1,S,bx.y0+bh*.15,bx.y1-bh*.15,lx,tmax);R=sideLine(gx,d,w,h,true,bx.x1-mx*1.4-bw*tmax*.4,bx.x1+mx+lx,1,S,bx.y0+bh*.15,bx.y1-bh*.15,lx,tmax);
+    T=sideLine(gy,d,w,h,false,bx.y0-my-ly,bx.y0+my*1.4+bh*tmax*.4,-1,S,bx.x0+bw*.15,bx.x1-bw*.15,ly,tmax);B=sideLine(gy,d,w,h,false,bx.y1-my*1.4-bh*tmax*.4,bx.y1+my+ly,1,S,bx.x0+bw*.15,bx.x1-bw*.15,ly,tmax);
+  }
+  if(!L||!R||!T||!B){
+    L=sideLine(gx,d,w,h,true,win.l[0]*w,win.l[1]*w,-1,S,null,null,null,tmax);R=sideLine(gx,d,w,h,true,win.r[0]*w,win.r[1]*w,1,S,null,null,null,tmax);
+    T=sideLine(gy,d,w,h,false,win.t[0]*h,win.t[1]*h,-1,S,null,null,null,tmax);B=sideLine(gy,d,w,h,false,win.b[0]*h,win.b[1]*h,1,S,null,null,null,tmax)}
+  if(!L||!R||!T||!B)return null;
+  const X=(V,Hh)=>{const x=(V.p0+V.t*(Hh.p0-Hh.t*Hh.qc-V.qc))/(1-V.t*Hh.t);return [x,Hh.p0+Hh.t*(x-Hh.qc)]};
+  const q=[X(L,T),X(R,T),X(R,B),X(L,B)],dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const ar=(dd(q[0],q[1])+dd(q[3],q[2]))/(dd(q[0],q[3])+dd(q[1],q[2]));
+  return {q,ar,score:Math.min(L.score,R.score,T.score,B.score),bg:Math.min(L.out,R.out,T.out,B.out),S};
+}
+// Calage fin : profils perpendiculaires au bord sur la photo pleine résolution, pic de contraste au sous-pixel, droite robuste
+// Fond (y compris son ombre) : même teinte que le pourtour de l'image, luminosité proche ou plus sombre
+function bgLike(S,r,g,b){const t=r+g+b+1;for(let k=0;k<S.length;k+=3){const u=S[k]+S[k+1]+S[k+2]+1,l=t/u;if(l<.35||l>1.25)continue;if(Math.abs(r/t-S[k]/u)+Math.abs(g/t-S[k+1]/u)+Math.abs(b/t-S[k+2]/u)<.035)return 1}return 0}
+// Lignes candidates d'un côté : pics de contraste sur des profils perpendiculaires, regroupés en droites (position + inclinaison)
+function sideCands(px,q,s,S,Rin,Rout,NP=48){
+  const cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4,side=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]),st=.5,far=Math.max(3,side*.012);
+  const A=q[s],B=q[(s+1)%4],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;let nx=-uy,ny=ux;
+  {const mx2=(A[0]+B[0])/2,my2=(A[1]+B[1])/2;if((mx2+nx*5-cx)**2+(my2+ny*5-cy)**2<(mx2-cx)**2+(my2-cy)**2){nx=-nx;ny=-ny}}
+  const peaks=[],base=[];let gmax=0;
+  for(let k=0;k<NP;k++){const u=.1+.8*k/(NP-1),bx=A[0]+dx*u,by=A[1]+dy*u,prof=[];base.push([bx,by]);
+    for(let r=-Rin;r<=Rout;r+=st){const x=bx+nx*r,y=by+ny*r;prof.push([px(x,y,0),px(x,y,1),px(x,y,2)])}
+    const n=prof.length,D=new Float32Array(n),D6=new Float32Array(n);
+    for(let i=6;i<n-6;i++){let v=0,w=0;for(let c=0;c<3;c++){v+=Math.abs(prof[i+2][c]-prof[i-2][c]);w+=Math.abs(prof[i+6][c]-prof[i-6][c])}D[i]=v;D6[i]=w}
+    for(let i=7;i<n-7;i++){if(D[i]>gmax)gmax=D[i];if(D[i]>=D[i-1]&&D[i]>D[i+1]&&D[i]>=20){const a=D[i-1],b=D[i],c=D[i+1],sub=Math.max(-.5,Math.min(.5,(a-c)/(2*(a-2*b+c)||1)));
+      peaks.push({k,r:-Rin+(i+sub)*st,D:b,sh:b/(D6[i]+1)})}}}
+  const pk=peaks.filter(p=>p.D>=Math.max(28,gmax*.07)),tk=k=>(.1+.8*k/(NP-1)-.5)*L,cand=[];
+  for(let sl=-.06;sl<=.0601;sl+=.004){const H=new Map();for(const p of pk){const b=Math.round((p.r-sl*tk(p.k))/1.2);let e=H.get(b);if(!e){e=new Set();H.set(b,e)}e.add(p.k)}
+    for(const [b,e] of H){const n=new Set([...e,...(H.get(b-1)||[]),...(H.get(b+1)||[])]).size;if(n>=NP*.35)cand.push({r:b*1.2,sl,n})}}
+  cand.sort((a,b)=>b.n-a.n);const lns=[];for(const c of cand)if(!lns.some(l=>Math.abs(l.r-c.r)<2.5))lns.push(c);
+  const out=[];
+  const l0=lns.reduce((m,x)=>!m||Math.abs(x.r)<Math.abs(m.r)?x:m,null),LS=lns.slice(0,10);if(l0&&!LS.includes(l0))LS.push(l0);
+  for(const l of LS){const m=pk.filter(p=>Math.abs(p.r-l.sl*tk(p.k)-l.r)<=1.6);if(m.length<NP*.3)continue;
+    const pts=m.map(p=>[base[p.k][0]+nx*p.r,base[p.k][1]+ny*p.r]);
+    let P=pts,ln=null;for(let it=0;it<4;it++){const mxp=P.reduce((a,p)=>a+p[0],0)/P.length,myp=P.reduce((a,p)=>a+p[1],0)/P.length;let sxx=0,syy=0,sxy=0;for(const [x,y] of P){sxx+=(x-mxp)**2;syy+=(y-myp)**2;sxy+=(x-mxp)*(y-myp)}
+      const th=.5*Math.atan2(2*sxy,sxx-syy),dxl=Math.cos(th),dyl=Math.sin(th);ln=[mxp,myp,dxl,dyl];
+      const res=pts.map(p=>Math.abs((p[0]-mxp)*-dyl+(p[1]-myp)*dxl)),srt=[...res].sort((a,b)=>a-b),mad=srt[srt.length>>1]||.3;
+      P=pts.filter((p,i)=>res[i]<=Math.max(.8,2.5*mad));if(P.length<8)break}
+    out.push({ln,r:l.r,sup:new Set(m.map(p=>p.k)).size/NP,D:m.reduce((a,p)=>a+p.D,0)/m.length})}
+  return {out,nx,ny};
+}
+const lineX=(a,b)=>{const [x1,y1,d1x,d1y]=a,[x2,y2,d2x,d2y]=b,den=d1x*d2y-d1y*d2x;if(Math.abs(den)<1e-6)return null;const t=((x2-x1)*d2y-(y2-y1)*d2x)/den;return [x1+d1x*t,y1+d1y*t]};
+// Note d'un contour : sur chaque côté, fond juste dehors, carte juste dedans, net contraste ; proportions de carte
+function quadScore(px,c,S,arW){
+  const cx=(c[0][0]+c[1][0]+c[2][0]+c[3][0])/4,cy=(c[0][1]+c[1][1]+c[2][1]+c[3][1])/4,side=Math.hypot(c[3][0]-c[0][0],c[3][1]-c[0][1]),far=Math.max(3,side*.012);
+  let tot=1;
+  for(let s=0;s<4;s++){const A=c[s],B=c[(s+1)%4],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);let nx=-dy/L,ny=dx/L;
+    {const mx2=(A[0]+B[0])/2,my2=(A[1]+B[1])/2;if((mx2+nx*5-cx)**2+(my2+ny*5-cy)**2<(mx2-cx)**2+(my2-cy)**2){nx=-nx;ny=-ny}}
+    let sc=0;const N=28;
+    for(let k=0;k<N;k++){const u=.12+.76*k/(N-1),bx=A[0]+dx*u,by=A[1]+dy*u,o=[0,1,2].map(j=>px(bx+nx*far,by+ny*far,j)),i=[0,1,2].map(j=>px(bx-nx*far,by-ny*far,j));
+      const g=Math.min(1,(Math.abs(o[0]-i[0])+Math.abs(o[1]-i[1])+Math.abs(o[2]-i[2]))/90),ob=bgLike(S,...o),ib=bgLike(S,...i);
+      sc+=g*(.35+.65*ob)*(1-.6*ib)}
+    tot*=Math.max(.01,sc/N)}
+  const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ar=(dd(c[0],c[1])+dd(c[3],c[2]))/(dd(c[0],c[3])+dd(c[1],c[2]));
+  return Math.pow(tot,.25)*Math.exp(-(((ar-.716)/arW)**2));
+}
+function refineQuad(full,sw,sh,q,S,wide){
+  const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;
+    return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};
+  const side=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]),Rin=Math.max(4,side*(wide?.1:.015)),Rout=Math.max(5,side*(wide?.12:.015));
+  const SC=[0,1,2,3].map(s=>sideCands(px,q,s,S||[],Rin,Rout).out);
+  if(SC.some(a=>!a.length))return null;
+  if(!wide){ // calage fin : la droite la plus continue et la plus contrastée près du bord déjà trouvé
+    const ls=SC.map(a=>a.sort((x,y)=>y.sup*y.D-x.sup*x.D)[0].ln),c=[lineX(ls[3],ls[0]),lineX(ls[0],ls[1]),lineX(ls[1],ls[2]),lineX(ls[2],ls[3])];
+    if(c.some(p=>!p))return null;const mv=Math.max(...c.map((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q[i][1])));return mv>side*.04?null:c}
+  // recherche large : toutes les combinaisons des meilleures droites de chaque côté, on garde le meilleur contour
+  const top=SC.map(a=>{const t=a.sort((x,y)=>y.sup*y.D-x.sup*x.D).slice(0,6),n0=a.reduce((m,x)=>Math.abs(x.r)<Math.abs(m.r)?x:m,a[0]);if(!t.includes(n0))t.push(n0);return t});let best=null,bs=-1;
+  for(const t of top[0])for(const r of top[1])for(const b of top[2])for(const l of top[3]){
+    const c=[lineX(l.ln,t.ln),lineX(t.ln,r.ln),lineX(r.ln,b.ln),lineX(b.ln,l.ln)];if(c.some(p=>!p))continue;
+    const v=quadScore(px,c,S||[],wide===2||wide===3?.12:.2);if(v>bs){bs=v;best=c}}
+  return best;
+}
 function homog(dst,src){ // H : point de la carte redressée → point de la photo
   const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
   for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
@@ -3694,19 +3852,22 @@ function warp(src,sw,sh,H,W,Hh){
 // Photo (canvas) → carte redressée 630×880 + contrôle qualité. prior = la carte est dans le cadre de visée
 function rectify(cv,prior){
   const sw=cv.width,sh=cv.height,full=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
-  const s1=360/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);
-  const d1=c1.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w1,h1).data;
-  const win=prior?{l:[.01,.2],r:[.8,.99],t:[.01,.2],b:[.8,.99]}:{l:[.01,.45],r:[.55,.99],t:[.01,.45],b:[.55,.99]};
-  const q1=quadOf(d1,w1,h1,win);
-  if(!q1||q1.score<.45||q1.ar<.6||q1.ar>.84)return {err:'card'};
-  // 2e passage plus précis : vue redressée avec 4 % de marge, on recale les bords au pixel
-  const m=.04,W2=720,H2=Math.round(W2*RH/RW),src1=q1.q.map(([x,y])=>[x/s1,y/s1]);
-  const Wb=W2,Hb=H2,k=1/(1+2*m),off=m*k,Hm=homog([[off*Wb,off*Hb],[(1-off)*Wb,off*Hb],[(1-off)*Wb,(1-off)*Hb],[off*Wb,(1-off)*Hb]],src1);
-  const mid=warp(full,sw,sh,Hm,Wb,Hb);
-  const t=off,tol=.03,q2=quadOf(mid.data,Wb,Hb,{l:[t-tol,t+tol],r:[1-t-tol,1-t+tol],t:[t-tol,t+tol],b:[1-t-tol,1-t+tol]});
-  const corners=(q2&&q2.score>=.4&&q2.ar>.66&&q2.ar<.78?q2.q:[[off*Wb,off*Hb],[(1-off)*Wb,off*Hb],[(1-off)*Wb,(1-off)*Hb],[off*Wb,(1-off)*Hb]]).map(([x,y])=>hApply(Hm,x,y));
+  const s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;const x1=c1.getContext('2d',{willReadFrequently:true});x1.filter='blur(.6px)';x1.drawImage(cv,0,0,w1,h1);
+  const d1=x1.getImageData(0,0,w1,h1).data;
+  const win=prior?{l:[.01,.32],r:[.68,.99],t:[.01,.32],b:[.68,.99]}:{l:[.01,.47],r:[.53,.99],t:[.01,.47],b:[.53,.99]};
+  const q1=quadOf2(d1,w1,h1,win,prior?.1:.3);
+  let corners=null,coarse=null,S=q1?.S||bgModel(d1,w1,h1);
+  if(q1&&q1.score>=.4&&q1.ar>=.6&&q1.ar<=.84){coarse=q1.q.map(([x,y])=>[x/s1,y/s1]);corners=refineQuad(full,sw,sh,coarse,S,prior?3:true)||coarse}
+  else if(prior){ // viseur : la carte est dans le cadre → on part du cadre et on cherche chaque bord autour
+    const m=CM/(1+2*CM);coarse=[[m*sw,m*sh],[(1-m)*sw,m*sh],[(1-m)*sw,(1-m)*sh],[m*sw,(1-m)*sh]];corners=refineQuad(full,sw,sh,coarse,S,2)}
+  if(!corners)return {err:'card'};
+  // 2e passe de calage, plus serrée
+  const c2=refineQuad(full,sw,sh,corners,S,false);if(c2)corners=c2;
+  const pxF=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};
+  const conf=quadScore(pxF,corners,S,prior?.12:.2);
+  const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ar=(dd(corners[0],corners[1])+dd(corners[3],corners[2]))/(dd(corners[0],corners[3])+dd(corners[1],corners[2]));if(ar<.6||ar>.84)return {err:'card'};
   const Hf=homog([[0,0],[RW,0],[RW,RH],[0,RH]],corners),img=warp(full,sw,sh,Hf,RW,RH);
-  return {img,ar:q1.ar,qual:quality(img)};
+  return {img,qual:quality(img),corners,coarse,ar,conf};
 }
 const lumA=(d,i)=>d[i]*.299+d[i+1]*.587+d[i+2]*.114;
 const satA=(d,i)=>{const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);return mx?(mx-mn)/mx:0};
@@ -3721,7 +3882,7 @@ function edgeDist(x,y){ // distance au bord de la carte (coins arrondis compris)
   if(cx!==x&&cy!==y)return RR-Math.hypot(x-cx,y-cy);
   return Math.min(x,RW-1-x,y,RH-1-y);
 }
-function wearOf(img){
+function wearOf(img,back){
   const d=img.data,band=[];const C=[[0,0],[0,0],[0,0],[0,0]],E=[[0,0],[0,0],[0,0],[0,0]];
   const zone=(x,y)=>{const cz=RR+16;if(x<cz&&y<cz)return['c',0];if(x>RW-1-cz&&y<cz)return['c',1];if(x>RW-1-cz&&y>RH-1-cz)return['c',2];if(x<cz&&y>RH-1-cz)return['c',3];
     const m=Math.min(x,RW-1-x,y,RH-1-y);return['e',m===y?0:m===RW-1-x?1:m===RH-1-y?2:3]}; // bords : haut, droite, bas, gauche
@@ -3730,25 +3891,80 @@ function wearOf(img){
   const Ls=[],Ss=[];for(let k=0;k<px.length;k+=14){const i=(px[k+1]*RW+px[k])*4;Ls.push(lumA(d,i));Ss.push(satA(d,i))}
   const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]},rl=med(Ls),rs=med(Ss),spread=med(Ls.map(l=>Math.abs(l-rl)));
   // bordure mesurable : unie et colorée (bleu du verso, jaune…) ; argentée / sans bordure = blanchiment invisible
-  const meas=rs>.22&&spread<22&&rl<215;
-  const hiL=rl+Math.max(70,(255-rl)*.45),loS=rs*.4+.02;
-  for(let k=0;k<px.length;k+=2){const x=px[k],y=px[k+1],i=(y*RW+x)*4,[t,z]=zone(x,y),A=t==='c'?C:E;A[z][1]++;if(lumA(d,i)>hiL&&satA(d,i)<loS)A[z][0]++}
-  return {meas,corners:C.map(([a,b])=>b?a/b:0),edges:E.map(([a,b])=>b?a/b:0),center:centerOf(img)};
+  const meas=rs>.3&&spread<14&&rl<215;
+  // référence locale (un éclairage inégal éclaircit une partie de la bordure sans que ce soit du blanchiment)
+  const ref={};for(let k=0;k<px.length;k+=6){const x=px[k],y=px[k+1],[t,z]=zone(x,y),i=(y*RW+x)*4,key=t+z;(ref[key]??=[[],[]]);ref[key][0].push(lumA(d,i));ref[key][1].push(satA(d,i))}
+  const thr={};for(const k in ref){const l=med(ref[k][0]),sa=med(ref[k][1]);thr[k]=[l+Math.max(70,(255-l)*.45),sa*.4+.02]}
+  const wpx=[];for(let k=0;k<px.length;k+=2){const x=px[k],y=px[k+1],i=(y*RW+x)*4,[t,z]=zone(x,y),A=t==='c'?C:E,[hiL,loS]=thr[t+z]||[rl+70,rs*.4+.02];A[z][1]++;if(lumA(d,i)>hiL&&satA(d,i)<loS){A[z][0]++;if(t==='c'&&wpx.length<4000)wpx.push(x,y)}}
+  return {meas,corners:C.map(([a,b])=>b?a/b:0),edges:E.map(([a,b])=>b?a/b:0),center:centerOf(img,back),wpx};
 }
-function centerOf(img){
+function centerOf(img,back){
   const d=img.data,dist=(i,c)=>Math.abs(d[i]-c[0])+Math.abs(d[i+1]-c[1])+Math.abs(d[i+2]-c[2]);
   // couleur de bordure de chaque côté = médiane sur toute la longueur (un éclat blanc ne la fausse pas)
   const refC=s=>{const v=[[],[],[]];for(let k=0;k<25;k++){const f=.22+k*.56/24;for(let j=6;j<11;j++){const [x,y]=s===0?[Math.round(f*RW),j]:s===1?[RW-1-j,Math.round(f*RH)]:s===2?[Math.round(f*RW),RH-1-j]:[j,Math.round(f*RH)],i=(y*RW+x)*4;for(let o=0;o<3;o++)v[o].push(d[i+o])}}return v.map(a=>a.sort((x,y)=>x-y)[a.length>>1])};
   const side=s=>{const ws=[],c=refC(s);for(let k=0;k<25;k++){const f=.22+k*.56/24;
       const pt=j=>s===0?[Math.round(f*RW),j]:s===1?[RW-1-j,Math.round(f*RH)]:s===2?[Math.round(f*RW),RH-1-j]:[j,Math.round(f*RH)];
       const ix=j=>{const [x,y]=pt(j);return (y*RW+x)*4};
-      let run=0,w=null;for(let j=12;j<RW*.16;j++){if(dist(ix(j),c)>50){if(++run>=4){w=j-3;break}}else run=0}
+      // on part de 8 px du bord : le blanchiment du bord ne doit pas passer pour la fin de la bordure
+      let run=0,w=null;for(let j=8;j<RW*.16;j++){if(dist(ix(j),c)>50){if(++run>=3){w=j-2;break}}else run=0}
       if(w!=null)ws.push(w)}
     if(ws.length<15)return null;ws.sort((a,b)=>a-b);const m=ws[ws.length>>1],mad=ws.map(v=>Math.abs(v-m)).sort((a,b)=>a-b)[ws.length>>1];
-    return mad<=3&&m>=RW*.015&&m<=RW*.12?m:null};
+    return mad<=3&&(back?m>=8&&m<=RW*.12:m>=12&&m<=45)?m:null};
   const t=side(0),r=side(1),b=side(2),l=side(3);
-  const lr=l!=null&&r!=null?Math.round(l/(l+r)*100):null,tb=t!=null&&b!=null?Math.round(t/(t+b)*100):null;
-  return lr==null&&tb==null?null:{lr,tb};
+  // une bordure trop fine pour être mesurée en face d'une large = carte très décentrée
+  let ex=false;const pair=(a,z)=>a!=null&&z!=null?Math.round(a/(a+z)*100):!back?null:a!=null&&a>RW*.07?(ex=true,96):z!=null&&z>RW*.07?(ex=true,4):null;
+  const lr=pair(l,r),tb=pair(t,b);
+  return lr==null&&tb==null?null:{lr,tb,w:{t,r,b,l},ex};
+}
+/* ---------- Note de gradation (façon PSA / Holodex) : centrage, coins, bords, surface → note sur 10 ---------- */
+// Centrage : barème des grandes sociétés de gradation (recto 55/45 pour un 10, verso 75/25)
+function cenGrade(c,back){if(!c)return null;const dev=Math.max(c.lr!=null?Math.abs(c.lr-50):0,c.tb!=null?Math.abs(c.tb-50):0)+50;
+  const T=back?[[75,10],[90,9],[90,8],[90,7],[95,6],[95,5]]:[[55,10],[60,9],[65,8],[70,7],[80,6],[85,5],[90,4]];for(const [m,g] of T)if(dev<=m)return g;return back?4:3}
+const cornGrade=v=>v<.012?10:v<.03?9:v<.06?8:v<.1?7:v<.16?6:v<.25?5:4;
+const edgeGrade=v=>v<.005?10:v<.012?9:v<.025?8:v<.04?7:v<.06?6:v<.09?5:4;
+const half=v=>Math.floor(v*2)/2;
+function gradeReport(S){
+  const A=S.wear,ans=S.ans||{},sides=['f','b'].filter(k=>A[k]),notes=[];let conf=1;
+  // centrage (recto : seulement si la carte a une bordure unie)
+  const cf=A.f?.center?.ex?null:A.f?.center,cb=A.b?.center,gF=cenGrade(cf&&cf.lr!=null?cf:null,false),gB=cenGrade(cb&&cb.lr!=null&&cb.tb!=null?cb:null,true);
+  const cen=gF!=null&&gB!=null?Math.min(gF,gB):gF??gB;if(cen==null){notes.push('Centrage non mesurable (carte sans bordure unie, et pas de verso)');conf-=.2}
+  // coins et bords (blanchiment) sur les faces mesurables
+  // blanchiment : mesuré sur le verso (bordure bleue unie, là où il se voit) ; le recto seulement s'il n'y a pas de verso
+  const C=[],E=[];for(const k of (A.b?['b']:['f'])){const x=A[k];if(!x.meas)continue;x.corners.forEach((v,i)=>C.push({k,i,v,g:cornGrade(v)}));x.edges.forEach((v,i)=>E.push({k,i,v,g:edgeGrade(v)}))}
+  if(!C.length){notes.push('Coins et bords non mesurables : photographie le verso (bordure bleue) pour les évaluer');conf-=.3}
+  const sub=a=>{if(!a.length)return null;const m=Math.min(...a.map(x=>x.g)),av=a.reduce((s,x)=>s+x.g,0)/a.length;return half(Math.min(av,m+1.5))};
+  const cor=sub(C),edg=sub(E);
+  // surface : ce que la photo ne voit pas toujours → réponses du vendeur
+  let sur=ans.dech===1?2:ans.pli===2?4:ans.pli===1?6:ans.ray===2?6:ans.ray===1?8:9.5;
+  if(!sides.includes('b'))conf-=.15;if((S.conf??1)<.86){conf-=.15;notes.push('Contour de la carte incertain : refais la photo sur un fond sombre et uni pour une note plus fiable')}
+  const parts=[[cen,.3],[cor,.25],[edg,.25],[sur,.2]].filter(([v])=>v!=null),ws=parts.reduce((s,[,w])=>s+w,0);
+  if(!parts.length)return null;
+  const avg=parts.reduce((s,[v,w])=>s+v*w,0)/ws,low=Math.min(...parts.map(([v])=>v));
+  let g=half(Math.min(avg,low+1));if(ans.dech===1)g=Math.min(g,2);if(ans.pli===2)g=Math.min(g,4);if(ans.pli===1)g=Math.min(g,6);
+  g=Math.max(1,Math.min(10,g));
+  const et=g>=8.5?'NM':g>=7?'EX':g>=5.5?'GD':g>=4?'LP':g>=2.5?'PL':'PO';
+  const psa=Math.floor(g);
+  // ce qui fait baisser la note
+  const worst=[...C.filter(x=>x.g<=8).map(x=>`Coin ${CNAME[x.i]} (${x.k==='f'?'recto':'verso'}) blanchi`),...E.filter(x=>x.g<=8).map(x=>`Bord ${ENAME[x.i]} (${x.k==='f'?'recto':'verso'}) blanchi`)].slice(0,4);
+  return {g,psa,et,conf:Math.max(.2,Math.min(1,conf)),cen,cor,edg,sur,cf,cb,C,E,notes:[...worst,...notes]};
+}
+// Zooms des coins (recto et verso) avec le blanchiment repéré en rouge
+function cornerZooms(img,x){
+  const out=[],z=96,d=img.data;
+  for(let i=0;i<4;i++){const X=i===1||i===2?RW-z:0,Y=i>=2?RH-z:0,c=document.createElement('canvas');c.width=z;c.height=z;const t=c.getContext('2d'),im=t.createImageData(z,z);
+    for(let yy=0;yy<z;yy++)for(let xx=0;xx<z;xx++){const j=((Y+yy)*RW+X+xx)*4,o=(yy*z+xx)*4;im.data[o]=d[j];im.data[o+1]=d[j+1];im.data[o+2]=d[j+2];im.data[o+3]=255}
+    t.putImageData(im,0,0);
+    if(x?.meas&&x.wpx){t.fillStyle='rgba(255,60,60,.85)';for(let k=0;k<x.wpx.length;k+=2){const px=x.wpx[k]-X,py=x.wpx[k+1]-Y;if(px>=0&&py>=0&&px<z&&py<z)t.fillRect(px-1,py-1,2.5,2.5)}}
+    const o=document.createElement('canvas');o.width=80;o.height=80;o.getContext('2d').drawImage(c,0,0,80,80);out.push(o.toDataURL('image/jpeg',.8))}
+  return out;
+}
+// Vignette de centrage : bordures mesurées tracées sur la carte
+function cenThumb(img,c){
+  const cv=document.createElement('canvas');cv.width=RW;cv.height=RH;const t=cv.getContext('2d');t.putImageData(img,0,0);
+  if(c?.w){t.strokeStyle='#ffd23f';t.lineWidth=5;t.setLineDash([16,10]);const {l,r,t:tp,b}=c.w;
+    if(l!=null&&r!=null){t.beginPath();t.moveTo(l,0);t.lineTo(l,RH);t.moveTo(RW-1-r,0);t.lineTo(RW-1-r,RH);t.stroke()}
+    if(tp!=null&&b!=null){t.beginPath();t.moveTo(0,tp);t.lineTo(RW,tp);t.moveTo(0,RH-1-b);t.lineTo(RW,RH-1-b);t.stroke()}}
+  const o=document.createElement('canvas');o.width=180;o.height=251;o.getContext('2d').drawImage(cv,0,0,180,251);return o.toDataURL('image/jpeg',.8);
 }
 const CNAME=['haut gauche','haut droite','bas droite','bas gauche'],ENAME=['haut','droite','bas','gauche'];
 function gradeOf(S){
@@ -3779,28 +3995,36 @@ function markThumb(img,x){ // vignette avec les zones abîmées entourées
 }
 function scanEtHTML(id,price){
   const S=scanEtFor(id);if(!S)return '';
-  const G=gradeOf(S),et=S.man||G.et,q=(k,lab,opts)=>`<div class="se-qr"><span>${lab}</span>${opts.map((o,i)=>`<button data-seq="${k}:${i}" class="${(S.ans?.[k]||0)===i?'on':''}">${o}</button>`).join('')}</div>`;
-  return `<div class="scanEt" data-seid="${esc(id)}" data-px="${price??''}">
-    <div class="se-h"><span class="se-k">🔍 ÉTAT ESTIMÉ PAR LE SCAN</span>${et?`<b class="se-g">${et}</b><span class="se-t">${ETAT_TXT[et]}${S.man?' · choisi par toi':''}</span>`:'<b class="se-g">?</b><span class="se-t">non mesurable</span>'}
-    ${et&&price?`<span class="se-max">Ton max en ${et} <b>${eur(bidAt(price,buyPctV(et,price)))}</b></span>`:''}</div>
-    <div class="se-b"><div class="se-imgs">${S.th.f?`<img src="${S.th.f}" alt="Recto">`:''}${S.th.b?`<img src="${S.th.b}" alt="Verso">`:''}</div>
-    <ul class="se-n">${G.notes.map(n=>`<li>${esc(n)}</li>`).join('')}${G.psa?'<li class="psa">💎 Centrage et bords dignes d\'une gradation : vérifie la surface, PSA 10 possible</li>':''}</ul></div>
-    <div class="se-qs"><div class="se-qt">Ce que la photo ne voit pas toujours : incline la carte sous la lumière</div>
+  const G=gradeReport(S),et=S.man||G?.et,q=(k,lab,opts)=>`<div class="se-qr"><span>${lab}</span>${opts.map((o,i)=>`<button data-seq="${k}:${i}" class="${(S.ans?.[k]||0)===i?'on':''}">${o}</button>`).join('')}</div>`;
+  const bar=(lab,v,extra)=>`<div class="gr-s"><span>${lab}</span><i><b style="width:${v==null?0:v*10}%" class="${v==null?'':v>=9?'hi':v>=7?'mid':'lo'}"></b></i><em>${v==null?'—':String(v).replace('.',',')}</em>${extra?`<small>${extra}</small>`:''}</div>`;
+  const cr=c=>c?[c.lr!=null?`G/D ${c.lr}/${100-c.lr}`:'',c.tb!=null?`H/B ${c.tb}/${100-c.tb}`:''].filter(Boolean).join(' · '):'';
+  const offer=et&&price!=null?(CLIENT?`<span class="se-max">Offre de rachat en ${et} <b>${eur(offerOf(price,et))}</b></span>`:`<span class="se-max">Ton max en ${et} <b>${eur(bidAt(price,buyPctV(et,price)))}</b></span>`):'';
+  const zl=(a,k)=>a?a.map((u,i)=>{const c=G?.C.find(x=>x.k===k&&x.i===i);return `<figure><img src="${u}" alt=""><figcaption class="${c?(c.g>=9?'hi':c.g>=7?'mid':'lo'):''}">${c?c.g:'–'}</figcaption></figure>`}).join(''):'';
+  return `<div class="scanEt gr" data-seid="${esc(id)}" data-px="${price??''}">
+    <div class="gr-top"><div class="gr-ring" style="--p:${G?G.g*10:0}"><b>${G?String(G.g).replace('.',','):'?'}</b><span>/10</span></div>
+      <div class="gr-h"><span class="se-k">🔍 NOTE DE GRADATION ESTIMÉE</span>${G?`<b class="gr-psa">≈ PSA ${G.psa}</b>`:''}
+      <span class="se-t">État pour le rachat : <b>${et||'?'}</b> ${et?ETAT_TXT[et]:''}${S.man?' · choisi par toi':''}</span>${offer}
+      ${G?`<span class="gr-conf">Fiabilité <i><b style="width:${Math.round(G.conf*100)}%"></b></i> ${Math.round(G.conf*100)} %</span>`:''}</div></div>
+    ${G?`<div class="gr-subs">${bar('Centrage',G.cen,[G.cf?.lr!=null?'recto '+cr(G.cf):'',G.cb?.lr!=null?'verso '+cr(G.cb):''].filter(Boolean).join(' · '))}${bar('Coins',G.cor)}${bar('Bords',G.edg)}${bar('Surface',G.sur,'déclarée')}</div>`:''}
+    <div class="gr-vis">${S.cth?.f?`<figure><img src="${S.cth.f}" alt="Recto"><figcaption>Recto</figcaption></figure>`:''}${S.cth?.b?`<figure><img src="${S.cth.b}" alt="Verso"><figcaption>Verso</figcaption></figure>`:''}
+      <div class="gr-zoom"><div class="gr-zt">Coins${S.zoom?.b?' · recto puis verso':''}</div><div class="gr-zg">${zl(S.zoom?.f,'f')}${zl(S.zoom?.b,'b')}</div></div></div>
+    ${G?.notes.length?`<ul class="se-n">${G.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+    <div class="se-qs"><div class="se-qt">Surface : incline la carte sous la lumière et réponds</div>
     ${q('pli','Pli / coin corné',['Non','Léger','Marqué'])}${q('ray','Rayures / marques',['Non','Légères','Nettes'])}${q('dech','Déchirure / eau / tache',['Non','Oui'])}</div>
     <div class="se-c"><span>Corriger l'état :</span>${ETS.map(k=>`<button data-seet="${k}" class="${et===k?'on':''}">${k}</button>`).join('')}</div>
-    <div class="se-f">Estimation calculée sur tes photos (blanchiment des coins et bords, centrage). L'état choisi ici est repris quand tu ajoutes la carte au stock.</div>
+    <div class="se-f">Estimation calculée sur tes photos (centrage mesuré, blanchiment des coins et des bords). Ce n'est pas une gradation officielle.</div>
   </div>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-seq],[data-seet]');if(!b)return;const box=b.closest('.scanEt'),S=box&&scanEtFor(box.dataset.seid);if(!S)return;
   if(b.dataset.seq){const [k,v]=b.dataset.seq.split(':');S.ans={...(S.ans||{}),[k]:+v};S.man=null}else S.man=b.dataset.seet;
-  S.et=S.man||gradeOf(S).et;box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null);
+  S.et=S.man||gradeReport(S)?.et;box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null);
 });
 /* --- viseur caméra --- */
 function camUI(){
   if($('#cam'))return;
   document.body.insertAdjacentHTML('beforeend',`<div id="cam" hidden><video id="camV" playsinline muted autoplay></video><svg id="camMask"></svg>
-  <div class="cam-fr" id="camFr"><i></i><i></i><i></i><i></i><div class="cam-ghost" id="camGhost"></div></div>
+  <svg id="camOv"><polygon id="camQuad" points=""/></svg><div class="cam-fr" id="camFr"><i></i><i></i><i></i><i></i><div class="cam-ghost" id="camGhost"></div></div>
   <div class="cam-top"><button class="cam-x" data-camx aria-label="Fermer">✕</button><div class="cam-st" id="camSt"></div><div style="width:40px"></div></div>
   <div class="cam-tip" id="camTip"></div>
   <div class="cam-q" id="camQ"><span data-q="card">Carte cadrée</span><span data-q="net">Net</span><span data-q="glare">Sans reflet</span></div>
@@ -3832,12 +4056,22 @@ async function camStart(mode){
 /* ---------- Rachat en série : on scanne les cartes du vendeur à la suite, elles vont dans le panier ---------- */
 // Identification sans écran : numéro lu + contrôle par l'image (même méthode que le scan d'une carte)
 async function identifyCard(bmp,msg){
-  await loadDB();const w=await tessWorker(),all=new Map();
+  await loadDB();
+  // 1) par l'image : instantané, sans lire le numéro
+  let V=null;try{const cv=bmp instanceof HTMLCanvasElement?bmp:(()=>{const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);return c})();V=await visFind(cv)}catch(e){}
+  if(V?.sure)return {o:V.rk[0].o,s:V.s1,sure:true,rk:V.rk,how:'vis'};
+  // 2) plusieurs fiches avec la même illustration, ou image pas assez nette : le numéro imprimé départage
+  msg&&msg('Lecture du numéro…');
+  const w=await tessWorker(),all=new Map();
   const Z=[[.885,.95,0,.42],[.85,.92,0,.5],[.87,.94,.5,1],[.8,.88,0,.5],[.84,.95],[.8,.92],[.87,.99],[.82,1,0,1,true],[.76,.88]];
   let ok=[];
   for(const z of Z){const r=await w.recognize(scanCanvas(bmp,...z));for(const x of numCands(r.data.text||''))all.set(x,(all.get(x)||0)+1);
     ok=[...all.keys()].filter(x=>{const q=parse(x);return q&&find(q).length});if(ok.length)break}
   if(!ok.length)ok=fuzzyNums([...all.keys()]);
+  if(V&&V.s1>=.6){const nums=new Set(ok.flatMap(x=>find(parse(x)).map(o=>o.id))),hit=V.rk.filter(a=>a.s>=V.s1-.08&&nums.has(a.o.id));
+    if(hit.length===1)return {o:hit[0].o,s:hit[0].s,sure:true,rk:V.rk,how:'vis+num'};
+    if(V.s1>=.68&&!ok.length&&V.gap>=.08&&new Set(V.twins.map(a=>a.o.n)).size===1)return {o:V.rk[0].o,s:V.s1,sure:false,rk:V.twins.slice(0,4)};
+    return {o:V.rk[0].o,s:V.s1,sure:false,rk:(hit.length?hit:V.rk.filter(a=>a.s>=V.s1-.08)).slice(0,4)}}
   const cs=cellSigs(bmp);let rk=ok.length?await rankCands(cs,ok.flatMap(x=>find(parse(x))),24):[];
   if(rk[0]&&sure(rk[0].s,rk[1]?.s??-1))return {o:rk[0].o,s:rk[0].s,sure:true,rk};
   // numéro mal lu ou illisible : on compare aux séries probables (celle du numéro lu, sinon celles du panier)
@@ -3894,33 +4128,49 @@ function camRegion(m){ // cadre de visée → pixels de la vidéo (vidéo en « 
   let x=(fr.left-er.left-ox)/s,y=(fr.top-er.top-oy)/s,w=fr.width/s,h=fr.height/s;x-=w*m;y-=h*m;w*=1+2*m;h*=1+2*m;
   const x0=Math.max(0,x),y0=Math.max(0,y);return {x:x0,y:y0,w:Math.min(vw,x+w)-x0,h:Math.min(vh,y+h)-y0};
 }
+const CM=.22; // marge autour du cadre de visée analysée (la carte peut dépasser un peu du cadre)
 function camTick(){
-  if(!CAM||CAM.busy)return;const r=camRegion(.12);if(!r||r.w<20)return;
-  const w=220,h=Math.round(w*r.h/r.w),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage($('#camV'),r.x,r.y,r.w,r.h,0,0,w,h);
-  const d=x.getImageData(0,0,w,h).data,q=quadOf(d,w,h,{l:[.01,.2],r:[.8,.99],t:[.01,.2],b:[.8,.99]});
-  const card=!!(q&&q.score>=.5&&q.ar>.62&&q.ar<.82);
+  if(!CAM||CAM.busy)return;const r=camRegion(CM);if(!r||r.w<20)return;
+  const w=240,h=Math.round(w*r.h/r.w),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage($('#camV'),r.x,r.y,r.w,r.h,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,q=quadOf2(d,w,h,{l:[.01,.32],r:[.68,.99],t:[.01,.32],b:[.68,.99]},.1);
+  const card=!!(q&&q.score>=.45&&q.ar>.62&&q.ar<.82);
   let s=0,s2=0,n=0,gl=0;for(let yy=Math.round(h*.2);yy<h*.8;yy++)for(let xx=Math.round(w*.2);xx<w*.8;xx++){const i=(yy*w+xx)*4,l=lumA(d,i),lp=4*l-lumA(d,i-4)-lumA(d,i+4)-lumA(d,i-w*4)-lumA(d,i+w*4);s+=lp;s2+=lp*lp;n++;if(l>242&&satA(d,i)<.1)gl++}
-  const net=s2/n-(s/n)**2>(CAM.lapRef=Math.max(CAM.lapRef||0,s2/n-(s/n)**2))*.55&&s2/n>30,glare=gl/n<.02;
+  const lap=s2/n-(s/n)**2;CAM.lapH=[...(CAM.lapH||[]).slice(-9),lap];const net=lap>=Math.max(...CAM.lapH)*.55&&s2/n>30,glare=gl/n<.02;
+  // contour trouvé, dessiné en direct sur l'image (vert = prêt)
+  const qd=$('#camQuad');
+  if(qd){if(card){const v=$('#camV'),er=v.getBoundingClientRect(),sc=Math.max(er.width/v.videoWidth,er.height/v.videoHeight),ox=(er.width-v.videoWidth*sc)/2,oy=(er.height-v.videoHeight*sc)/2;
+      const P=q.q.map(([a,b])=>[er.left+ox+(r.x+a*r.w/w)*sc,er.top+oy+(r.y+b*r.h/h)*sc]);
+      // lissage : le contour ne tremble pas
+      CAM.qs=CAM.qs?CAM.qs.map((p,i)=>[p[0]*.5+P[i][0]*.5,p[1]*.5+P[i][1]*.5]):P;
+      qd.setAttribute('points',CAM.qs.map(p=>p.join(',')).join(' '));qd.style.opacity=1}
+    else{qd.style.opacity=0;CAM.qs=null}
+    qd.classList.toggle('ok',card&&net&&glare)}
+  // stabilité : la carte ne bouge plus
+  const stable=card&&CAM.last&&q.q.every((p,i)=>Math.hypot(p[0]-CAM.last[i][0],p[1]-CAM.last[i][1])<w*.012);CAM.last=card?q.q:null;
   for(const [k,v] of [['card',card],['net',net],['glare',glare]])$(`#camQ [data-q="${k}"]`).classList.toggle('ok',v);
   $('#camFr').classList.toggle('ok',card&&net&&glare);
+  // conseils en direct
+  const bg=bgModel(d,w,h),light=bg.length?bg.reduce((a,v)=>a+v,0)/bg.length:0;
+  const tip=!card?(light>175?'Fond trop clair : pose la carte sur un fond sombre et uni':'Place toute la carte dans le cadre'):!glare?'Reflet sur la carte : incline-la un peu':!net?'Tiens le téléphone immobile':!stable?'Ne bouge plus…':null;
+  if(!CAM.msg&&$('#camTip'))$('#camTip').textContent=tip||(CAM.serie?'Pose les cartes une par une : elles sont reconnues toutes seules':CAM.step===1?'Parfait : photo du verso…':'Parfait : photo…');
   if(!card)CAM.empty=true; // pour le verso : il faut d'abord voir la carte quitter le cadre (retournement)
-  CAM.ok=card&&net&&glare&&((CAM.step===0&&!CAM.serie)||CAM.empty)&&!CAM.wait?CAM.ok+1:0;if(CAM.ok>=3)camShoot();
+  CAM.ok=card&&net&&glare&&stable&&((CAM.step===0&&!CAM.serie)||CAM.empty)&&!CAM.wait?CAM.ok+1:0;if(CAM.ok>=2)camShoot();
 }
 async function camShoot(file){
   if(!CAM||CAM.busy)return;CAM.busy=true;CAM.shooting=true;
   try{
     let cv,prior=true;
     if(file){const bm=await createImageBitmap(file),s=Math.min(1,1800/Math.max(bm.width,bm.height));cv=document.createElement('canvas');cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);prior=false}
-    else{const r=camRegion(.12);if(!r){CAM.busy=false;return}cv=document.createElement('canvas');cv.width=Math.round(r.w);cv.height=Math.round(r.h);cv.getContext('2d').drawImage($('#camV'),r.x,r.y,r.w,r.h,0,0,cv.width,cv.height)}
+    else{const r=camRegion(CM);if(!r){CAM.busy=false;return}cv=document.createElement('canvas');cv.width=Math.round(r.w);cv.height=Math.round(r.h);cv.getContext('2d').drawImage($('#camV'),r.x,r.y,r.w,r.h,0,0,cv.width,cv.height)}
     $('#cam').classList.add('flash');setTimeout(()=>$('#cam')?.classList.remove('flash'),250);
     const R=rectify(cv,prior);
-    const back=CAM.step===1,bad=R.err?'Carte non trouvée : cadre-la en entier sur un fond uni, puis réessaie':R.qual.sharp<8?'Photo floue : tiens le téléphone immobile et réessaie':R.qual.glare>(back?.015:.06)?'Reflet sur la carte : incline-la un peu ou éloigne la lumière':null;
+    const back=CAM.step===1,bad=R.err?'Carte non trouvée : cadre-la en entier sur un fond uni, puis réessaie':R.conf<.62?'Bords de la carte mal vus : mets-la entièrement dans le cadre, sur un fond sombre et uni':R.qual.sharp<8?'Photo floue : tiens le téléphone immobile et réessaie':R.qual.glare>(back?.015:.06)?'Reflet sur la carte : incline-la un peu ou éloigne la lumière':null;
     if(bad&&file&&CAM.step===0&&R.err&&!CAM.serie){camStop();SCAN_PENDING=null;toast('État non estimé : carte mal cadrée sur la photo. Identification seule.');scanFile(file);return}
     if(bad){CAM.msg=bad;camStepUI();navigator.vibrate?.([40,60,40]);setTimeout(()=>{if(CAM){CAM.msg=null;camStepUI();CAM.busy=false;CAM.ok=0}},1800);return}
     navigator.vibrate?.(30);
     const c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0);
     if(CAM.serie){CAM.shooting=false;serieShot(c2);return}
-    CAM.shots[CAM.step]={img:R.img,cv:c2,th:c2.toDataURL('image/jpeg',.5)};
+    CAM.shots[CAM.step]={img:R.img,cv:c2,th:c2.toDataURL('image/jpeg',.5),conf:R.conf};
     if(back&&CAM.shots[0]&&sameSide(CAM.shots[0].img,R.img)){CAM.shots.length=1;CAM.empty=false;CAM.msg='C\'est encore le recto : retourne la carte';camStepUI();setTimeout(()=>{if(CAM){CAM.msg=null;camStepUI();CAM.busy=false;CAM.ok=0}},1800);return}
     if(CAM.step===0){CAM.step=1;CAM.ok=0;CAM.empty=false;CAM.msg=null;camStepUI();setTimeout(()=>{if(CAM)CAM.busy=false},900)}
     else camFinish();
@@ -3929,9 +4179,19 @@ async function camShoot(file){
 }
 async function camFinish(){
   const [f,b]=CAM.shots;camStop();
-  const wear={f:wearOf(f.img),b:b?wearOf(b.img):null};
-  const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},t:Date.now()};S.et=gradeOf(S).et;SCAN_PENDING=S;
-  const blob=await new Promise(r=>f.cv.toBlob(r,'image/jpeg',.92));
+  const wear={f:wearOf(f.img),b:b?wearOf(b.img,true):null};
+  const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},zoom:{f:cornerZooms(f.img,wear.f),b:b?cornerZooms(b.img,wear.b):null},cth:{f:cenThumb(f.img,wear.f.center),b:b?cenThumb(b.img,wear.b.center):null},t:Date.now(),conf:Math.min(f.conf??1,b?.conf??1)};
+  for(const k of ['f','b'])if(wear[k])delete wear[k].wpx;S.et=gradeReport(S)?.et;SCAN_PENDING=S;
+  const blob=await new Promise(r=>f.cv.toBlob(r,'image/jpeg',.92)),url=URL.createObjectURL(blob);
+  gSheet(`<h2>🔍 Reconnaissance…</h2><img src="${url}" class="scanImg" alt=""><div class="spin"></div><div class="small" id="scanMsg">Comparaison avec toutes les cartes…</div>`);
+  try{
+    const r=await identifyCard(f.cv,t=>{$('#scanMsg')&&($('#scanMsg').textContent=t)}),lbl=o=>o.n+' · '+printed(o.no,o.sid).replace(/<[^>]+>/g,'');
+    if(r.sure){gClose();showCard(r.o.id,null,`📷 Reconnue ${r.how==='vis'?'par l\'image':'par l\'image et le numéro'} (${Math.round(r.s*100)} %)`);toast('📷 '+lbl(r.o));return}
+    if(r.rk?.length){
+      gSheet(`<h2>📷 Laquelle est-ce ?</h2><div class="small">Plusieurs cartes se ressemblent : touche la bonne (classées par ressemblance avec ta photo).</div>
+        <div class="bpick"><img src="${url}" alt="" class="bbig"><div class="balts">${r.rk.slice(0,4).map(a=>`<button class="balt" data-scanid="${esc(a.o.id)}">${imgTag(imgObj(a.o))}<span><b>${esc(a.o.n)}</b><br>${esc(printed(a.o.no,a.o.sid).replace(/<[^>]+>/g,''))} · ${esc(setOf(a.o.sid).n||a.o.sid)}<br><i>${a.s==null?'?':Math.max(0,Math.round(a.s*100))+' % de ressemblance'}</i></span></button>`).join('')}</div></div>
+        <button class="addInv" id="scanAgain">📷 Reprendre une photo</button><button class="close" data-gclose="1">Fermer</button>`);return}
+  }catch(e){console.error(e)}
   scanFile(blob);
 }
 document.addEventListener('click',e=>{
@@ -3942,7 +4202,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-camfile]')){const i=$('#camIn');i.value='';i.click()}
 });
 document.addEventListener('change',e=>{if(e.target.id==='camIn'&&e.target.files[0]&&CAM){CAM.busy=false;camShoot(e.target.files[0])}});
-window.__scanDbg={rectify,wearOf,gradeOf,quality,get CAM(){return CAM},get SCANET(){return SCANET}};
+window.__scanDbg={gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
+  const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};return quadScore(px,c,S,arW)},rectify,cardBox,quadOf2,refineQuad,gradOf,sideLine,bgModel,wearOf,gradeOf,quality,identifyCard,loadDB,photos,imgObj,cellSigs,rankCands,sigOf,get byId(){return byId},get DB(){return DB},get CAM(){return CAM},get SCANET(){return SCANET}};
 
 /* ---------- Liste de recherche : cartes voulues + prix cible (alerte ntfy la nuit) ---------- */
 const saveWish=()=>{ls.set('wish',wish);if(typeof syncSoon==='function')syncSoon()};
@@ -5500,6 +5761,52 @@ let BIN=null;
 /* --- Vérification visuelle : la photo de la case est comparée à l'image officielle de chaque carte candidate --- */
 // signature = zone de l'illustration (la partie qui change vraiment d'une carte à l'autre), 24×16 en couleur
 const SIGW=24,SIGH=16,SIGC=new Map();
+/* ---------- Empreinte visuelle d'une carte (reconnaissance instantanée, comme les applis de scan) ----------
+   Zone de l'illustration réduite en 32×32 gris → transformée en cosinus (formes, insensible à la lumière) + 3×3 couleurs (teinte).
+   Le même calcul est fait chaque nuit sur toutes les images officielles (data/vis-<langue>). */
+const VIS_N=63+18;let DCTC=null;
+function visDesc(src,sx,sy,sw,sh){
+  sx+=sw*.08;sy+=sh*.1;sw*=.84;sh*=.42;
+  const c=document.createElement('canvas');c.width=32;c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.filter='blur(.5px)';x.drawImage(src,sx,sy,sw,sh,0,0,32,32);
+  const d=x.getImageData(0,0,32,32).data,g=new Float32Array(1024);for(let i=0;i<1024;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  if(!DCTC){DCTC=new Float32Array(8*32);for(let u=0;u<8;u++)for(let n=0;n<32;n++)DCTC[u*32+n]=Math.cos(Math.PI*(n+.5)*u/32)}
+  const tmp=new Float32Array(8*32);for(let u=0;u<8;u++)for(let yy=0;yy<32;yy++){let s=0;for(let n=0;n<32;n++)s+=g[yy*32+n]*DCTC[u*32+n];tmp[u*32+yy]=s}
+  const out=new Float32Array(VIS_N);let k=0;for(let v=0;v<8;v++)for(let u=0;u<8;u++){if(!u&&!v)continue;let s=0;for(let yy=0;yy<32;yy++)s+=tmp[u*32+yy]*DCTC[v*32+yy];out[k++]=s}
+  // couleurs : teinte moyenne de 3×3 zones (deux axes de couleur, sans la luminosité)
+  for(let by=0;by<3;by++)for(let bx=0;bx<3;bx++){let a=0,b=0,n=0;for(let yy=Math.round(by*32/3);yy<Math.round((by+1)*32/3);yy++)for(let xx=Math.round(bx*32/3);xx<Math.round((bx+1)*32/3);xx++){const i=(yy*32+xx)*4,r=d[i],gg=d[i+1],bb=d[i+2],l=r+gg+bb+30;a+=(r-gg)/l;b+=((r+gg)/2-bb)/l;n++}out[k++]=a/n;out[k++]=b/n}
+  const q=new Int8Array(VIS_N),nrm=(i0,i1)=>{let s=0;for(let i=i0;i<i1;i++)s+=out[i]*out[i];s=Math.sqrt(s)||1;for(let i=i0;i<i1;i++)q[i]=Math.max(-127,Math.min(127,Math.round(out[i]/s*127)))};
+  nrm(0,63);nrm(63,VIS_N);return q;
+}
+function visSim(a,ao,b,bo){let s1=0,s2=0;for(let i=0;i<63;i++)s1+=a[ao+i]*b[bo+i];for(let i=63;i<VIS_N;i++)s2+=a[ao+i]*b[bo+i];return (.8*s1+.2*s2)/16129}
+// Index visuel de toutes les cartes de la langue (calculé la nuit) : gardé sur l'appareil, rechargé seulement s'il change
+const VIS={};
+function loadVis(lang=LANG){
+  if(VIS[lang])return VIS[lang];
+  return VIS[lang]=(async()=>{
+    try{
+      const M=await getJSON('data/vis.json?t='+Math.floor(Date.now()/36e5),1,8000).catch(()=>null),m=M?.[lang];
+      const key='vis-'+lang,c=await idbGetK('kv',key);
+      if(c&&(!m||c.v===m.v))return {ids:c.ids,b:new Int8Array(c.b),v:c.v};
+      if(!m)return null;
+      const [J,B]=await Promise.all([getJSON(`data/vis-${lang}.json?v=${m.v}`,2,30000),fetch(`data/vis-${lang}.bin?v=${m.v}`).then(r=>r.ok?r.arrayBuffer():Promise.reject())]);
+      if(!J?.ids||B.byteLength!==J.ids.length*VIS_N)return c?{ids:c.ids,b:new Int8Array(c.b),v:c.v}:null;
+      idbPutK('kv',key,{v:m.v,ids:J.ids,b:B});return {ids:J.ids,b:new Int8Array(B),v:m.v};
+    }catch(e){VIS[lang]=null;return null}
+  })();
+}
+// Cherche la carte par son image dans tout l'index (avec de petits décalages : cadrage imparfait)
+async function visFind(cv){
+  const X=await loadVis();if(!X)return null;
+  const W=cv.width,H=cv.height,qs=[];for(const dy of [-.015,0,.015])for(const dx of [-.015,0,.015])qs.push(visDesc(cv,W*dx,H*dy,W,H));
+  const n=X.ids.length,best=new Float32Array(n);
+  for(let i=0;i<n;i++){let m=-1;for(const q of qs){const v=visSim(q,0,X.b,i*VIS_N);if(v>m)m=v}best[i]=m}
+  const top=[];for(let i=0;i<n;i++){const v=best[i];if(top.length<12||v>top[top.length-1][0]){top.push([v,i]);top.sort((a,b)=>b[0]-a[0]);if(top.length>12)top.pop()}}
+  const rk=top.map(([v,i])=>({o:byId.get(X.ids[i]),s:v})).filter(a=>a.o);
+  if(!rk.length)return null;
+  // même illustration dans plusieurs fiches (réimpressions, versions) : on les garde ensemble
+  const s1=rk[0].s,twins=rk.filter(a=>a.s>=s1-.03),other=rk.find(a=>a.s<s1-.03);
+  return {rk,s1,gap:s1-(other?.s??0),twins,sure:s1>=.7&&s1-(other?.s??0)>=.08&&twins.length===1};
+}
 function sigOf(src,sx,sy,sw,sh){
   sx+=sw*.08;sy+=sh*.1;sw*=.84;sh*=.42;
   const c=document.createElement('canvas');c.width=SIGW;c.height=SIGH;const x=c.getContext('2d',{willReadFrequently:true});

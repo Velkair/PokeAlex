@@ -57,13 +57,19 @@ jobs:
           V="${GITHUB_SHA::7}-$(date -u +%m%d%H%M)"
           sed -i "s/__APP_V__/$V/g" _site/index.html _site/sw.js
           echo "{\"v\":\"$V\"}" > _site/version.json
-          cp state/public/*.json _site/data/ 2>/dev/null || echo "pas encore de données"
+          cp state/public/*.json state/public/*.bin _site/data/ 2>/dev/null || echo "pas encore de données"
           node scripts/fixnames.mjs _site/data
           touch _site/.nojekyll
-      - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
+      - name: Index visuel des cartes (reconnaissance au scan, seules les nouvelles cartes sont calculées)
         run: |
           pip install -q playwright
           python -m playwright install --with-deps chromium > /dev/null
+          cd _site && (python3 -m http.server 8091 > /dev/null 2>&1 &) && cd ..
+          sleep 1
+          VIS_MINUTES=40 python3 scripts/visindex.py http://localhost:8091/ state/public _site/data || echo "Index visuel non mis à jour : on garde l'ancien"
+          cd state && git add -A public/vis* && (git diff --cached --quiet || (git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Index visuel" && git push -qf origin HEAD:data)) || echo "sauvegarde de l'index : nouvel essai au prochain passage"
+      - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
+        run: |
           cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
           sleep 1
           APP_URL=http://localhost:8090/ python3 tests/e2e.py || (echo "Nouvel essai (réseau instable ?)" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/e2e.py)

@@ -294,6 +294,38 @@ with sync_playwright() as pw:
     ok('rachat : client voit « Payée »', st and st['status'] == 'paid', st and st.get('status'))
     ok('rachat : AUCUNE ERREUR JS', not ea and not ec, ea + ec)
     ca.close(); cc.close()
+
+    # ===== Scan : photo du recto puis du verso → carte reconnue + note de gradation =====
+    SYN = open(os.path.join(os.path.dirname(__file__), 'scanlab', 'synth.js')).read()
+    GEN = """async ()=>{const S=window.__scanDbg;await S.loadDB();const o=S.byId.get('sv06-075');let img;for(const u of S.photos({...S.imgObj(o),lang:'fr'},true)){try{img=await LAB.load(u);break}catch(e){}}
+      const f=await LAB.photo(img,{seed:41,scale:.75,wear:1,glare:0,bg:0}),b=await LAB.photo(LAB.back({lr:.25,tb:-.1}).c,{seed:42,scale:.75,wear:1,glare:0,bg:0});
+      return [f.cv.toDataURL('image/jpeg',.92),b.cv.toDataURL('image/jpeg',.92)]}"""
+    import base64, tempfile
+    for vp, nm, adm in [((430, 932), 'iphone', True), ((1300, 900), 'mac', False)]:
+        c = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
+        if adm: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+        pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
+        try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
+        except Exception: pass
+        pg.add_script_tag(content=SYN)
+        f64, b64 = pg.evaluate(GEN); d = tempfile.mkdtemp()
+        open(d + '/f.jpg', 'wb').write(base64.b64decode(f64.split(',')[1])); open(d + '/b.jpg', 'wb').write(base64.b64decode(b64.split(',')[1]))
+        u = nm + (' créateur' if adm else ' public') + ' scan'
+        ok(u + ' bouton visible', pg.locator('#scanBtn').filter(visible=True).count() >= 1)
+        pg.evaluate("document.querySelector('#scanBtn').click()"); pg.wait_for_timeout(600)
+        pg.set_input_files('#camIn', d + '/f.jpg'); pg.wait_for_timeout(2500)
+        ok(u + ' recto pris → verso', 'Verso' in pg.locator('#camSt').inner_text())
+        pg.set_input_files('#camIn', d + '/b.jpg')
+        try: pg.wait_for_selector('.scanEt', timeout=45000)
+        except Exception: pass
+        rep = pg.locator('.scanEt').first
+        ok(u + ' carte reconnue', 'Zapétrel' in pg.locator('#res .card').first.inner_text() if pg.locator('#res .card').count() else False)
+        txt = rep.inner_text() if rep.count() else ''
+        ok(u + ' note de gradation', 'NOTE DE GRADATION' in txt and '/10' in txt and 'Centrage' in txt and 'Coins' in txt, txt[:120])
+        ok(u + ' usure forte → pas NM', 'État pour le rachat : NM' not in txt.replace('\n', ' '), txt[:200])
+        ok(u + ' AUCUNE ERREUR JS', not errs, errs)
+        c.close()
     b.close()
 print('\n'.join(res))
 ko = [r for r in res if r.startswith('KO')]
