@@ -280,8 +280,12 @@ button.sec{height:44px;padding:0 16px;border-radius:15px;border:1px solid var(--
 .box .steps b,.box .small b,.box details b{display:inline;margin:0}
 .legend{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:start;font-size:13px;margin-top:8px}
 /* Fenêtres */
+html,body{overflow-x:clip}
+/* iPhone : un champ date garde sa largeur « naturelle » et fait déborder la fenêtre → on le force à rester dans sa case */
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;box-sizing:border-box;display:block}
+.sheet .edg2>*,.sheet .edg3>*,.sheet .edg2 label,.sheet .eu{min-width:0}.sheet .eu input{min-width:0}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:flex-end;z-index:9}
-.sheet .in{background:var(--glass2);border:1px solid var(--line2);border-bottom:0;width:100%;max-height:92%;overflow-y:auto;border-radius:30px 30px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+.sheet .in{background:var(--glass2);border:1px solid var(--line2);border-bottom:0;width:100%;max-height:92%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box;border-radius:30px 30px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.5)}
 #hz{position:fixed;z-index:20;pointer-events:none;width:300px;aspect-ratio:63/88;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6);background:#151a24}
 #hz img{width:100%;height:100%;object-fit:contain}
 .sheet h2{margin:0 0 12px;font:800 24px var(--num);letter-spacing:-.4px}
@@ -1329,7 +1333,7 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
       <div class="chips seg" id="iMode"></div>
       <div id="iMv"></div>
       <div class="tot" id="iTot"></div>
-      <div class="srow"><input id="iQ" placeholder="Chercher : nom, numéro, série, classeur" autocomplete="off"><button class="sec fltBtn" id="iFlt" style="margin:0">Filtres</button></div>
+      <div class="srow"><input id="iQ" placeholder="Chercher : nom, numéro, série" autocomplete="off"><button class="sec fltBtn" id="iFlt" style="margin:0">Filtres</button></div>
       <div class="fltP" id="iFltP">
         <div class="chips" id="iLang"></div>
         <div class="chips" id="iSt"></div>
@@ -2795,7 +2799,7 @@ function invList(){try{fltUI()}catch(e){}
   const unr=STK().filter(i=>!i.cl).length;
   const mvs=liveMoves(),up=mvs.filter(m=>m.to>m.from).length,dn=mvs.length-up;
   const full=STK().reduce((a,i)=>a+(VP(i)||0)*i.q,0);recVal(full);
-  $('#iTot').innerHTML=`<div class="hero"><span class="hk">Valeur de ton stock</span><span class="hv" data-to="${val}">${eur(val)}</span><span class="hp">${nb} carte${nb>1?'s':''} · ${it.length} différente${it.length>1?"s":""}${mvs.length?` · <em class="u">▲ ${up}</em> <em class="d">▼ ${dn}</em>`:''}</span>${valSpark()}</div>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}${unr&&isf.cl!=='none'?`<span class="sub">${unr} carte${unr>1?'s':''} pas encore rangée${unr>1?'s':''}</span><b><button class="lnk2" data-unr="1">Voir ›</button></b>`:''}`;
+  $('#iTot').innerHTML=`<div class="hero"><span class="hk">Valeur de ton stock</span><span class="hv" data-to="${val}">${eur(val)}</span><span class="hp">${nb} carte${nb>1?'s':''} · ${it.length} différente${it.length>1?"s":""}${mvs.length?` · <em class="u">▲ ${up}</em> <em class="d">▼ ${dn}</em>`:''}</span>${valSpark()}</div>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}${false?``:''}`;
   if(!STK().length){$('#iList').innerHTML=`<div class="msg">Ton stock est vide.<br>Cherche une carte puis touche <b>📦 Ajouter à mon stock</b>.</div>`;return}
   if(!it.length){$('#iList').innerHTML='<div class="msg">Aucune carte ne correspond.</div>';return}
   if(DESK){$('#iList').innerHTML=invTable(it);return}
