@@ -148,10 +148,10 @@ async function fetchCard(id,lang){const v=await fetchCard0(id,lang),L=lang||LANG
 async function fetchCard0(id,lang){
   lang=lang||LANG;const key=lang==='fr'?id:lang+':'+id;
   if(lang==='ja'&&LIMO.has(id)){await loadJaP();return {t:Date.now(),d:limCard(id)}}
-  const m=CC.get(key);if(m&&!m.stale&&Date.now()-m.t<FRESH)return m;
+  const m=CC.get(key);if(m&&!m.stale&&m.av==='__APP_V__'&&Date.now()-m.t<FRESH)return m; // av : une carte gardée d'une version précédente est revérifiée (fiche corrigée la nuit)
   if(navigator.onLine===false&&!m){const c0=await idbGetK('cards',key);if(c0)return {...c0,stale:true};const o=await offFetch(id,lang);if(o)return o}
   const c=m||await idbGetK('cards',key);
-  if(c&&!c.stale&&Date.now()-c.t<FRESH){CC.set(key,c);return c}
+  if(c&&!c.stale&&c.av==='__APP_V__'&&Date.now()-c.t<FRESH){CC.set(key,c);return c}
   const ens=lang==='fr'&&byId.get(id)?.ens&&(DB?.lang||'fr')==='fr'?byId.get(id):null;
   try{const net=getJSON(`https://api.tcgdex.net/v2/${ens?'en':lang}/cards/`+encodeURIComponent(id),3,7000);
     // réseau lent (brocante, sous-sol…) : au bout de 4 s on affiche le prix gardé sur l'appareil, sans attendre
@@ -165,7 +165,7 @@ async function fetchCard0(id,lang){
         d=oc?{...d,variants_detailed:undefined,variants:oc.variants,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:3,nightPrice:1}:{...d,variants_detailed:undefined,pricing:{...(d.pricing||{}),cardmarket:null},pbad:1}}
       else if(!d.pricing?.cardmarket?.idProduct){const oc=offCard(id,lang);if(oc)d={...d,variants_detailed:undefined,pricing:{...(d.pricing||{}),cardmarket:oc.pricing.cardmarket},pmatch:oc.pmatch||0,nightPrice:1}}}
     {const o0=lang===LANG?byId.get(id):null;if(d&&o0&&!ens&&o0.n&&d.name!==o0.n)d={...d,name:o0.n,tname:d.name}}
-    const v={t:Date.now(),d};CC.set(key,v);idbPutK('cards',key,v);return v}
+    const v={t:Date.now(),av:'__APP_V__',d};CC.set(key,v);idbPutK('cards',key,v);return v}
   catch(e){if(c){const v={...c,stale:true};CC.set(key,v);return v}return await offFetch(id,lang)}
 }
 const cached=id=>CC.get(LANG==='fr'?id:LANG+':'+id);
@@ -464,7 +464,7 @@ function cardHTML(st){
       <div class="etRow">${['EX','GD','LP','PL','PO'].map(e=>{const x=bidAt(d.price,buyPctV(e,d.price));return `<span><b>${e}</b> ${x>0?eur(x):'—'}</span>`}).join('')}${tierPct(d.price)!=null?`<span class="tierN">petite carte (cote sous ${eur(tierMax(d.price))}) : ${tierPct(d.price)} % au lieu de ${buyBase('NM')} %</span>`:''}</div>
       <span class="pill p-${d.conf}"><i></i>${CONF[d.conf]}</span>
       <div class="why">${esc(d.why)}</div>
-      <div class="shop"><label for="sh-${esc(c.id)}">Prix demandé</label><input id="sh-${esc(c.id)}" class="shopIn" data-id="${esc(c.id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="ex. 4,50" value="${st.shop!=null?String(st.shop).replace('.',','):''}"><span class="eu">€</span></div>
+      <div class="shop"><label for="sh-${esc(c.id)}">Prix demandé</label><input id="sh-${esc(c.id)}" class="shopIn" data-id="${esc(c.id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="4,50" value="${st.shop!=null?String(st.shop).replace('.',','):''}"><span class="eu">€</span></div>
       <div class="shopV" id="sv-${esc(c.id)}">${shopVerdict(st.shop,d)}</div>
     </div>`:`<div class="dec c-aucun"><div class="k">AUCUN PRIX</div><div class="why">${c.lim&&!c.pricing?'Carte bien répertoriée, mais sa fiche Cardmarket n\'a pas pu être reliée automatiquement : touche « Vendeurs JAP Cardmarket » ci-dessous pour voir les prix.':st.vs.length?'Pas encore de vente enregistrée pour cette version.':'Aucune vente enregistrée, ni sur Cardmarket ni sur TCGplayer.'}${v?.base&&st.pcx===undefined?' Vérification Pokécardex en cours…':''}</div></div>`);
   // Détails des sources
@@ -691,6 +691,7 @@ async function renderHits(hits,label,head,seq,hint){
   if(hits.length===1){lastSet=hits[0].sid;ls.set(lk('lastSet'),lastSet)}
   RES={label,head,hint,list,extra,seq,mainId:list[0].id};
   drawRes();
+  if(!DESK)padMode(false); // téléphone : la carte trouvée et son prix en plein écran (le clavier revient en touchant le numéro ou « Clavier »)
   loadMain(list[0].id,seq);
   for(const o of list.slice(1))fetchCard(o.id).then(v=>{if(seq!==searchSeq||!v)return;const el=document.getElementById('pp-'+o.id);if(el)el.innerHTML=quickPrice(v.d)});
 }
