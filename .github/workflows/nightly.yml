@@ -77,6 +77,8 @@ jobs:
           cd state && git add -A public/vis* && (git diff --cached --quiet || (git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Index visuel" && git push -qf origin HEAD:data)) || echo "sauvegarde de l'index : nouvel essai au prochain passage"
       - name: Test du chiffrement des notifications (exemple officiel RFC 8291)
         run: node tests/webpush.mjs
+      - name: Test du contrôle des fiches Cardmarket (attaques)
+        run: node tests/cmlinks.mjs
       - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
         run: |
           cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..

@@ -199,3 +199,70 @@ export function auditLinks({ cards, linked, enName, catalog }) {
   }
   return { removed, stats: { badName, dup, removed: removed.size } };
 }
+
+// ---------- Contrôle par les attaques ----------
+// Le nom ne suffit pas : « Goupix 102/127 » (Platine) était relié par TCGdex à la fiche d'un autre Goupix de la
+// même série (Lv.20, 70 €) au lieu du sien (Lv.12, 0,26 €). Les fiches Cardmarket portent les attaques de la carte
+// dans leur nom (« Vulpix Lv.12 [Reheat | Confuse Ray] ») : on les compare à celles de la carte (TCGdex, anglais).
+//  - au moins une attaque commune → fiche gardée ;
+//  - sinon, une fiche de la même extension, même Pokémon, aux bonnes attaques, libre → elle remplace la fausse ;
+//  - plusieurs fiches possibles, ou aucune alors que les attaques n'ont rien en commun → carte détachée
+//    (pas de prix plutôt qu'un faux prix) ; écart de traduction (« Psy Flash » / « Psychic Flash ») → gardée.
+const nAtk = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function lev2(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let p = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] !== b[j - 1])); p = t; }
+  }
+  return d[b.length];
+}
+export function atkTokens(pname) {
+  const m = /\[([^\]]*)\]\s*$/.exec(String(pname || ""));
+  return m ? m[1].split("|").map(nAtk).filter(Boolean) : null;
+}
+// true = mêmes attaques, false = attaques différentes, null = on ne peut pas juger
+export function atkScore(mine, pname) { // nombre d'attaques communes (null = on ne peut pas juger)
+  const t = atkTokens(pname), a = (mine || []).map(nAtk).filter(Boolean);
+  if (!t || !t.length || !a.length) return null;
+  return a.filter((x) => t.some((y) => x === y || (x.length > 5 && lev2(x, y) <= 2))).length;
+}
+export function atkMatch(mine, pname) { const n = atkScore(mine, pname); return n === null ? null : n > 0; }
+const STOPW = new Set(["the", "of", "a", "and", "to", "up", "in", "on"]);
+const atkWordsShared = (mine, pname) => {
+  const w = new Set((atkTokens(pname) || []).flatMap((s) => s.split(" ")).filter((x) => x.length > 2 && !STOPW.has(x)));
+  return (mine || []).some((s) => nAtk(s).split(" ").some((x) => w.has(x)));
+};
+const poke = (pname) => nk2(pname).split(" ")[0];
+export function auditAttacks({ cards, linked, catalog, atk }) {
+  const prod = new Map(catalog.map((p) => [p.idProduct, p]));
+  const byExp = new Map();
+  for (const p of catalog) { if (!byExp.has(p.idExpansion)) byExp.set(p.idExpansion, []); byExp.get(p.idExpansion).push(p); }
+  const used = new Set(linked.values());
+  const bad = [], stats = { checked: 0, ok: 0, relinked: 0, detached: 0, kept: 0 };
+  for (const c of cards) {
+    const pid = linked.get(c[0]), mine = atk.get(c[0]), p = pid && prod.get(pid);
+    if (!p || !mine) continue;
+    const r = atkMatch(mine, p.name);
+    if (r === null) continue;
+    stats.checked++;
+    if (r) { stats.ok++; continue; }
+    bad.push([c, p]);
+  }
+  // fiches occupées par des cartes bien reliées : pas candidates
+  const badPid = new Set(bad.map(([, p]) => p.idProduct));
+  const taken = new Set([...used].filter((x) => !badPid.has(x)));
+  const changed = new Map();
+  for (const [c, p] of bad) {
+    const mine = atk.get(c[0]);
+    let cand = (byExp.get(p.idExpansion) || []).filter((q) => q.idProduct !== p.idProduct && poke(q.name) === poke(p.name) && atkMatch(mine, q.name));
+    const best = Math.max(0, ...cand.map((q) => atkScore(mine, q.name)));
+    cand = cand.filter((q) => atkScore(mine, q.name) === best); // les fiches qui ont le plus d'attaques en commun
+    if (cand.length > 1) cand = cand.filter((q) => !taken.has(q.idProduct));
+    if (cand.length === 1) { linked.set(c[0], cand[0].idProduct); taken.add(cand[0].idProduct); changed.set(c[0], [p.idProduct, cand[0].idProduct]); stats.relinked++; continue; }
+    if (cand.length > 1 || !atkWordsShared(mine, p.name)) { linked.delete(c[0]); changed.set(c[0], [p.idProduct, 0]); stats.detached++; continue; }
+    stats.kept++; // écart de traduction probable
+  }
+  return { changed, stats };
+}

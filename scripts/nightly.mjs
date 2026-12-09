@@ -13,8 +13,8 @@ import { limStep, buildJaSupplement } from "./lib/jplim.mjs";
 import { stockWatch } from "./lib/stockwatch.mjs";
 import { pcjList, pcjDetails, buildPcjSupplement } from "./lib/pcj.mjs";
 import { buildFrSupplement } from "./lib/frsup.mjs";
-import { pidCrawl, loadGuide, buildOffline, moversFor, loadCatalog } from "./lib/offline.mjs";
-import { fillByName, fillByRank, enFromJp, auditLinks } from "./lib/cmfill.mjs";
+import { pidCrawl, loadGuide, buildOffline, moversFor, loadCatalog, loadAttacks } from "./lib/offline.mjs";
+import { fillByName, fillByRank, enFromJp, auditLinks, auditAttacks } from "./lib/cmfill.mjs";
 import { isAlert, ALERT } from "./lib/watch.mjs";
 import { notify } from "./lib/notify.mjs";
 
@@ -120,6 +120,8 @@ if (!ONLY || ONLY === "jasup") {
 if (!ONLY || ONLY === "offline") {
   await safe("offline", async () => {
     const guide = await loadGuide(), catalog = await loadCatalog();
+    let atk = new Map();
+    try { atk = await loadAttacks(store); log("attaques", atk.size, "cartes"); } catch (e) { log("attaques indisponibles :", e.message); }
     const frOff = (await store.get("w-offline"))?.p || {};
     const P = new Map(catalog.map((p) => [p.idProduct, p.idExpansion])), westExp = new Set();
     const enIx = await store.get("w-index-en"), enById = new Map((enIx?.cards || []).map((c) => [c[0], c[2]]));
@@ -133,6 +135,9 @@ if (!ONLY || ONLY === "offline") {
       const r2 = fillByRank({ cards, linked, catalog, enName: enN });
       for (const [id, x] of r2.found) { linked.set(id, x.pid); src.set(id, 2); }
       const a2 = auditLinks({ cards, linked, enName: enN, catalog });
+      // contrôle par les attaques (cartes françaises et anglaises : mêmes numéros que TCGdex anglais)
+      const a3 = lang === "ja" ? null : auditAttacks({ cards, linked, catalog, atk });
+      if (a3) { for (const [id, [, np]] of a3.changed) src.set(id, np ? 3 : 0); log("contrôle des attaques", lang, JSON.stringify(a3.stats)); }
       const fix = {};
       for (const [id, pid] of start) if (linked.get(id) !== pid) fix[id] = linked.get(id) || 0;
       log("contrôle carte par carte", lang, JSON.stringify({ tcgdex: start.size, faussesDetachees: a1.stats, parNom: r1.stats.found, parNumero: r2.stats.found, recontrole: a2.stats.removed, corrigees: Object.values(fix).filter(Boolean).length, sansFicheFiable: Object.values(fix).filter((x) => !x).length, total: linked.size, cartes: cards.length }));

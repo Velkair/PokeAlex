@@ -80,3 +80,27 @@ export async function loadCatalog() {
   const d = await getJSON("https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_6.json", 3);
   return d?.products || [];
 }
+
+// Attaques et talents (anglais) de chaque carte TCGdex : servent au contrôle des fiches Cardmarket (lib/cmfill.mjs)
+export async function loadAttacks(store) {
+  const old = await store.get("w-atk");
+  if (old?.t && Date.now() - old.t < 7 * 864e5) return new Map(Object.entries(old.a));
+  const a = {};
+  for (let page = 1; page < 200; page++) {
+    const query = `{ cards(filters:{category:"Pokemon"}, pagination:{page:${page},itemsPerPage:500}) { id attacks { name } abilities { name } } }`;
+    let cs = null;
+    for (let t = 0; t < 3 && !cs; t++) {
+      try {
+        const r = await fetch("https://api.tcgdex.net/v2/graphql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(30000) });
+        cs = (await r.json())?.data?.cards || null;
+      } catch {}
+      if (!cs) await sleep(1500);
+    }
+    if (!cs) throw new Error("attaques TCGdex injoignables (page " + page + ")");
+    if (!cs.length) break;
+    for (const c of cs) if (c?.id) a[c.id] = [...(c.attacks || []), ...(c.abilities || [])].map((x) => x?.name).filter(Boolean);
+  }
+  if (Object.keys(a).length < 5000) throw new Error("attaques TCGdex incomplètes");
+  await store.set("w-atk", { t: Date.now(), a });
+  return new Map(Object.entries(a));
+}
