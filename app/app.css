@@ -1406,3 +1406,9 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 @keyframes spLogoIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @media (min-width:700px){.splogoImg{width:340px}}
 @media (prefers-reduced-motion:reduce){.splogoImg{animation:none}}
+
+/* Démarrage : le logo, le texte et la roue de chargement sont empilés (plus de chevauchement, quelle que soit la taille d'écran) */
+#splash .spm{top:50%}
+#splash .spm .sparc{position:relative;left:auto;top:auto;transform:none;margin-top:22px;width:56px;height:56px;flex:none}
+.splogoImg{width:min(64vw,300px,38vh)}
+@media (min-width:700px){.splogoImg{width:min(340px,40vh)}}
