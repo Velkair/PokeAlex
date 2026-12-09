@@ -2,6 +2,7 @@
 // Lit stock.json avec la clé STOCK_TOKEN (secret GitHub), prend les prix du jour dans le guide
 // public Cardmarket, écrit prices.json dans le dépôt privé et notifie (sujet ntfy privé) les cartes
 // dont le prix a bougé d'au moins 15 % (et 0,30 €) depuis la dernière alerte.
+import { notify } from "./notify.mjs";
 const CM = "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json";
 const MIN_PCT = 0.15, MIN_EUR = 0.3;
 
@@ -97,37 +98,22 @@ export async function stockWatch({ repo, token, log = console.log , fix = {} }) 
     await gh.put("history.json", H, hsha, `Historique des prix : ${Object.keys(H.h).length} fiches`);
   } catch (e) { log("historique : " + e.message); }
   await gh.put("prices.json", { updated: now, p, w, vh, wk: week ? week.wk : old?.wk || null }, sha, `Prix du jour : ${Object.keys(p).length} cartes, ${moves.length} alerte(s), ${hits.length} recherche(s)`);
-  if (hits.length && stock.cfg?.ntfy) {
-    const lines = hits.slice(0, 12).map((h) => `🎯 ${h.fr || h.n} ${h.pr || ""} (${(h.lang || "").toUpperCase()}) : cote ${eur(h.v)} ≤ ton prix ${eur(h.target)}${h.low ? " · dès " + eur(h.low) : ""}`);
-    const r = await fetch("https://ntfy.sh/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ topic: stock.cfg.ntfy, title: `Liste de recherche : ${hits.length} carte${hits.length > 1 ? "s" : ""} à ton prix`, message: lines.join("\n"), tags: ["dart"], click: "https://velkair.github.io/PokeAlex/#wish" }),
-    });
-    log("alerte recherche", r.status, hits.length);
-  }
   const topic = stock.cfg?.ntfy;
-  if (moves.length && topic) {
+  if (hits.length) {
+    const lines = hits.slice(0, 12).map((h) => `🎯 ${h.fr || h.n} ${h.pr || ""} (${(h.lang || "").toUpperCase()}) : cote ${eur(h.v)} ≤ ton prix ${eur(h.target)}${h.low ? " · dès " + eur(h.low) : ""}`);
+    await notify({ title: `🎯 Liste de recherche : ${hits.length} carte${hits.length > 1 ? "s" : ""} à ton prix`, body: lines.join("\n"), url: "#wish", tag: "recherche" }, { stock, ntfy: topic, tags: ["dart"], log });
+  }
+  let notified = false;
+  if (moves.length) {
     moves.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
     const up = moves.filter((m) => m.to > m.from).length, down = moves.length - up;
     const lines = moves.slice(0, 12).map((m) => `${m.to > m.from ? "📈" : "📉"} ${m.n} ${m.pr} (${(m.lang || "").toUpperCase()}) : ${eur(m.from)} → ${eur(m.to)} (${m.to > m.from ? "+" : ""}${Math.round((m.to / m.from - 1) * 100)} %)${m.st === "vente" ? " · en vente" + (m.vp ? " à " + eur(m.vp) : "") : ""}`);
     if (moves.length > 12) lines.push(`… et ${moves.length - 12} autres`);
-    const r = await fetch("https://ntfy.sh/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ topic, title: `Mon stock : ${up ? up + " en hausse" : ""}${up && down ? ", " : ""}${down ? down + " en baisse" : ""}`, message: lines.join("\n"), tags: ["package"], click: "https://velkair.github.io/PokeAlex/#inv" }),
-    });
-    log("alerte stock", r.status, moves.length);
+    const r = await notify({ title: `📦 Mon stock : ${up ? up + " en hausse" : ""}${up && down ? ", " : ""}${down ? down + " en baisse" : ""}`, body: lines.join("\n"), url: "#inv", tag: "stock" }, { stock, ntfy: topic, tags: ["package"], log });
+    notified = !!(r.push || r.ntfy);
   }
-  if (week && topic) {
-    const r = await fetch("https://ntfy.sh/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ topic, title: week.title, message: week.lines.join("\n"), tags: ["bar_chart"], click: "https://velkair.github.io/PokeAlex/#bilan" }),
-    });
-    log("bilan de la semaine", r.status);
-  }
-  return { pro: proOf(stock.cfg?.pro), weekly: !!week, cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified: !!(moves.length && topic), wish: wish.length, hits: hits.length };
+  if (week) await notify({ title: week.title, body: week.lines.join("\n"), url: "#bilan", tag: "semaine", urgency: "low" }, { stock, ntfy: topic, tags: ["bar_chart"], log });
+  return { pro: proOf(stock.cfg?.pro), weekly: !!week, cards: items.length, priced: Object.keys(p).length, moves: moves.length, notified, wish: wish.length, hits: hits.length };
 }
 
 // Bilan de la semaine : envoyé le lundi (une seule fois par semaine)

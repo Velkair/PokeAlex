@@ -1399,3 +1399,10 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 #vInv .itab input.ien::placeholder{font-style:italic;font-size:12px;font-weight:600}
 #vInv .itab select.ie{background-position:right 6px center!important;padding-right:18px!important;background-size:9px 6px!important}
 .ibg select{background-position:right 10px center!important;padding-right:26px!important}
+
+/* Nouveau logo (déc. 2026) : Poké Ball du logo dans la barre, logo complet au démarrage */
+.lo i{background:url(ball.png) center/cover no-repeat!important;border-radius:50%}
+.splogoImg{display:block;width:min(64vw,300px);height:auto;border-radius:32px;box-shadow:0 18px 60px rgba(40,90,255,.35),0 0 0 1px rgba(255,255,255,.08);animation:spLogoIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spLogoIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (min-width:700px){.splogoImg{width:340px}}
+@media (prefers-reduced-motion:reduce){.splogoImg{animation:none}}

@@ -16,6 +16,7 @@ import { buildFrSupplement } from "./lib/frsup.mjs";
 import { pidCrawl, loadGuide, buildOffline, moversFor, loadCatalog } from "./lib/offline.mjs";
 import { fillByName, fillByRank, enFromJp, auditLinks } from "./lib/cmfill.mjs";
 import { isAlert, ALERT } from "./lib/watch.mjs";
+import { notify } from "./lib/notify.mjs";
 
 const STATE = process.env.STATE_DIR || "state";
 const OUT = process.env.OUT_DIR || "out/data";
@@ -26,9 +27,11 @@ const store = fileStore(STATE);
 if (process.env.ONCE_PER_DAY) {
   const today = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
   const last = await store.get("w-lastrun");
-  if (last?.day === today) { console.log("Déjà calculé aujourd'hui (" + today + ") : rien à faire."); process.exit(0); }
-  await store.set("w-lastrun", { day: today, at: Date.now() });
+  // un calcul incomplet (étape en échec) est refait par l'horaire de secours suivant
+  if (last?.day === today && !last.partial) { console.log("Déjà calculé aujourd'hui (" + today + ") : rien à faire."); process.exit(0); }
+  if (last?.day === today) console.log("Calcul incomplet ce matin (" + (last.failed || []).join(", ") + ") : nouvel essai.");
 }
+const TODAY = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
 fs.mkdirSync(OUT, { recursive: true });
 const out = (name, v) => {
   const m = name.match(/^index(?:-(ja|en))?\.json$/); if (m && v) v = applyNames(m[1] || "fr", v);
@@ -244,33 +247,28 @@ for (const l of ["ja", "en"]) out(`offline-${l}.json`, await store.get("w-offlin
 out("meta.json", { updated: Date.now() });
 log("publié dans", OUT, fs.readdirSync(OUT).join(", "));
 
-// Notification du matin (app ntfy), seulement si une carte s'envole
-if (alerts.length && TOPIC) {
+// Notification du matin (app ntfy), seulement si une carte s'envole — une seule fois par jour, même si le calcul est refait
+const sentToday = (await store.get("w-msgday"))?.day === TODAY;
+if (sentToday) log("notification du matin déjà envoyée aujourd'hui");
+else if (alerts.length) {
   const m = messageFor(alerts);
-  const r = await fetch("https://ntfy.sh/", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ topic: TOPIC, title: m.title, message: m.body, tags: ["chart_with_upwards_trend"], click: "https://velkair.github.io/PokeAlex/#tendances" }),
-  });
-  log("notification", r.status, alerts.length, "cartes");
-} else if (cycled && TOPIC) {
+  await notify({ title: m.title, body: m.body, url: "#tendances", tag: "matin" }, { ntfy: TOPIC, tags: ["chart_with_upwards_trend"], log });
+  log("alertes", alerts.length, "cartes");
+} else if (cycled) {
   // Pas de nouvelle carte qui s'envole : petit bilan du matin pour savoir que tout a bien tourné
   const res = await store.get("w-result");
   const still = (res?.movers || []).filter((m) => m.alert).slice(0, 3);
   const lines = [`✅ ${res?.checked?.toLocaleString("fr-FR") || "?"} cartes vérifiées cette nuit, aucune nouvelle carte ne s'envole.`];
   if (still.length) lines.push("Toujours en hausse : " + still.map((m) => `${m.n} ${Math.round(Math.max(m.rise, m.jump) * 100)} %`).join(", ") + ".");
   if (stockRes && !stockRes.skipped) lines.push(stockRes.moves ? "" : `📦 Ton stock (${stockRes.cards} cartes) : pas de variation de prix importante.`);
-  const r = await fetch("https://ntfy.sh/", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ topic: TOPIC, title: "☀️ Bilan du matin PokéAlex", message: lines.filter(Boolean).join("\n"), tags: ["sunny"], priority: 2, click: "https://velkair.github.io/PokeAlex/#tendances" }),
-  });
-  log("bilan du matin envoyé", r.status);
+  await notify({ title: "☀️ Bilan du matin", body: lines.filter(Boolean).join("\n"), url: "#tendances", tag: "matin", urgency: "low" }, { ntfy: TOPIC, tags: ["sunny"], priority: 2, log });
 } else log("pas d'alerte aujourd'hui");
+if (!sentToday && (alerts.length || cycled)) await store.set("w-msgday", { day: TODAY });
 
+// Calcul du jour terminé : complet, ou incomplet (l'horaire de secours suivant le refera)
+if (process.env.ONCE_PER_DAY) await store.set("w-lastrun", { day: TODAY, at: Date.now(), ...(errors.length ? { partial: true, failed: errors } : {}) });
 // Échec partiel (ex. TCGdex injoignable) : on garde les données de la veille et on le signale dans GitHub
 if (errors.length) {
   console.log("::warning::Étapes en échec : " + errors.join(", "));
-  if (TOPIC && process.env.GITHUB_EVENT_NAME !== "push") await fetch("https://ntfy.sh/", { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ topic: TOPIC, title: "⚠ PokéAlex : une partie du calcul de nuit a échoué", message: `Étapes en échec : ${errors.join(", ")}. Les autres données sont à jour ; pour celles-ci, ce sont les prix de la veille.`, tags: ["warning"], priority: 4 }) }).catch(() => {});
+  if (process.env.GITHUB_EVENT_NAME !== "push") await notify({ title: "⚠ Calcul de nuit incomplet", body: `Étapes en échec : ${errors.join(", ")}. Les autres données sont à jour ; pour celles-ci, ce sont les prix de la veille.`, tag: "panne" }, { ntfy: TOPIC, tags: ["warning"], priority: 4, log }).catch(() => {});
 }

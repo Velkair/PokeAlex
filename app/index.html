@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,6 +18,8 @@ f();addEventListener('orientationchange',function(){setTimeout(f,300)});addEvent
 <meta name="theme-color" content="#0b1022">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preload" as="image" href="logo.jpg">
 <title>PokéAlex</title>
 <script>/* Thème clair / sombre appliqué avant l'affichage (pas de flash) */
 (function(){var t='dark';try{t=JSON.parse(localStorage.getItem('theme'))||'dark'}catch(e){}
@@ -29,7 +32,7 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
 <div id="splash" aria-live="polite">
   <div class="spw" id="spWall" aria-hidden="true"></div><div class="spv" aria-hidden="true"></div>
   <div class="spm">
-    <div class="splogo" role="img" aria-label="PokéAlex">POKÉ<span class="spcd"><i></i><b>A</b></span><span class="g">LEX</span></div>
+    <img class="splogoImg" src="logo.jpg" alt="PokéAlex" width="640" height="640" fetchpriority="high">
     <div class="sp-msg" id="spMsg">Démarrage…</div>
     <div class="sp-v" id="spV"></div>
   </div>

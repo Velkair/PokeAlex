@@ -80,11 +80,10 @@ let saleRule=Object.assign({on:true,mm:20},ls.get('saleRule',{})),OFF=null,wish=
 const ADMIN_H='6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9';const USER=ls.get('admH','')!==ADMIN_H; // appli publique tant que le code créateur n'a pas été tapé sur cet appareil
 const VIEWCLI=!USER&&(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})(); // créateur qui montre l'appli à un client
 let CLIENT=USER||VIEWCLI;
-const KIOSK=()=>false; // ancien « écran boutique » : remplacé par la vue client = appli publique
 // Appli publique « complète » (collection, wishlist, vendre à distance en Mondial Relay) : en veille pour l'instant.
 // Pour la rallumer pour tout le monde : PUB_FULL0=true. Le code reste en place et testé.
 const PUB_FULL0=false,PUB_FULL=PUB_FULL0||ls.get('pubFull',false),LITE=(USER&&!PUB_FULL)||VIEWCLI; // LITE : chercher une carte → cote + prix de reprise
-const SIMPLE=()=>KIOSK()||LITE;
+const SIMPLE=()=>LITE;
 let RQK=ls.get('rqk',null),RQS=ls.get('rqs',{}),RQOUT=ls.get('rqOut',{}),RQCFG=ls.get('rqcfg',{mr:{},shipMax:6,days:7,u:0}),SALES=ls.get('sales',[]); // rachat à distance
 let lot=ls.get('lot',[]);
 let reg=ls.get('reg',[]);
@@ -801,7 +800,6 @@ function idle(){
     <div class="gtip2">${jv?'Le numéro est en bas de la carte · anciennes cartes : « No. 026 »':'Le numéro est en bas à gauche de la carte, ex. '+esc(ex0)}</div>
     <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button>${USER&&!LITE?`<button class="catBtn" data-colscan="1">📷 Scanner mes cartes</button><button class="catBtn" data-binder="1">📒 Page de classeur</button><button class="catBtn" data-hgo="lot">💶 Vendre à ${esc(brandName())}</button>`:''}<button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button><button class="catBtn pro" data-binder="1">📒 Page de classeur</button><button class="catBtn pro" data-serie="1">📷 Rachat en série</button></div>
     ${DESK?'<div class="sub">Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.</div>':''}
-    ${DESK&&KIOSK()?welcomeHTML():''}
     <div id="hbBox"></div>
     ${seenHTML()}
     ${hist.length?`<div class="sub" style="margin-top:16px">Derniers numéros</div><div class="ex">${hist.slice(0,12).map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:`<div class="sub" style="margin-top:16px">Exemples</div><div class="ex">${L().ex.map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>`}</div>`;
@@ -1132,7 +1130,6 @@ let tab='recherche';
 const VIEWS={recherche:'#vSearch',inv:'#vInv',stock:'#vStock',tendances:'#vTrend',wish:'#vWish',bilan:'#vBilan',reglages:'#vSet'};
 const MKT=['stock','tendances','wish'];
 function setTab(t){
-  if(KIOSK()&&t!=='recherche')t='recherche';
   if(LITE&&!['recherche','reglages'].includes(t))t='recherche';
   if(USER&&(t==='bilan'||t==='stock'))t=t==='stock'?'tendances':'recherche';
   if(t==='marche')t=ls.get('mkt',USER?'tendances':'stock');
@@ -1152,7 +1149,7 @@ function msegUI(){const cur=MKT.includes(tab)?tab:ls.get('mkt',USER?'tendances':
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){setTab(b.dataset.mk);msegUI();return}if(e.target.closest('[data-hunt]'))huntSheet()});
 function goHome(){input='';fresh=false;RES=null;searchSeq++;show();idle();padMode(true);$('#res').scrollTop=0}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
-  if(b.dataset.t==='recherche'&&tab==='recherche'&&!KIOSK()){goHome();return} // 2e appui sur « Recherche » : retour à l'accueil
+  if(b.dataset.t==='recherche'&&tab==='recherche'){goHome();return} // 2e appui sur « Recherche » : retour à l'accueil
   setTab(b.dataset.t)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-home]')||e.target.closest('#vSearch .brand .lo')){e.preventDefault();setTab('recherche');goHome()}});
 
@@ -1582,6 +1579,7 @@ async function syncNow(){if(USER)return;
       ls.set('rqs',RQS);ls.set('rqOut',RQOUT);m.rqs=RQS;m.rqOut=RQOUT;
       for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);
       m.cfg={...(remote.cfg||{}),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
+      m.cfg.push=pushMerge(remote.cfg?.push); // appareils qui reçoivent les notifications PokéAlex
       const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[],rqs:remote.rqs||{},rqOut:remote.rqOut||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed,rqs:m.rqs,rqOut:m.rqOut});
       inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
       if(before!==after){
@@ -1614,15 +1612,26 @@ function syncUI(state){
     <li><b>Generate token</b>, copie la clé et colle-la ci-dessous. Fais-le sur le Mac <b>et</b> sur l'iPhone (même clé).</li></ol>
     <input id="syncTok" type="password" placeholder="Colle ta clé github_pat_…" autocomplete="off" spellcheck="false" style="width:100%;height:46px;border-radius:14px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);padding:0 12px;font-size:15px;margin-top:8px;-webkit-user-select:text;user-select:text">
     <button class="primary" id="syncOn">Activer la synchronisation</button>${syncMsg?`<div class="small koc">${esc(syncMsg)}</div>`:''}`;
-    if(badge)badge.textContent='';
+    syncBadgeUI();
     return;
   }
   el.innerHTML=`<div class="okc">Synchronisation activée ✓</div>
     <div class="small">${state?esc(state):syncMsg?`<span class="koc">${esc(syncMsg)}</span>`:sync.last?'Dernière synchronisation '+agoShort(sync.last)+'.':'En attente…'}<br>Ton stock est enregistré dans ton dépôt privé <code>${esc(sync.repo)}</code>, avec l'historique de chaque modification.</div>
     <button class="sec" id="syncGo">↻ Synchroniser maintenant</button> <button class="sec" id="syncOff">Désactiver sur cet appareil</button>`;
-  if(badge)badge.textContent=state?'↻':syncMsg?'⚠':'☁︎ synchronisé';
+  syncBadgeUI(state);
   mvUI();
 }
+/* Indicateur de sauvegarde du stock (à côté du titre « Stock ») : toujours visible, en alerte si le stock n'est pas à l'abri */
+function syncBadgeUI(state){const b=$('#syncBadge');if(!b)return;
+  const n=inv.length,old=sync.last&&Date.now()-sync.last>864e5;let t,warn=false;
+  if(state)t='↻ sauvegarde…';
+  else if(!sync.on){t=n?'⚠ stock non sauvegardé':'';warn=!!n}
+  else if(syncMsg){t='⚠ sauvegarde en échec';warn=true}
+  else if(!sync.last)t='☁︎ sauvegarde en attente';
+  else{t=(old?'⚠ ':'☁︎ ')+'sauvegardé '+agoShort(sync.last);warn=old}
+  b.textContent=t;b.classList.toggle('koc',warn);b.style.cursor=t?'pointer':'';b.title=t?'Voir la sauvegarde du stock':'';b.dataset.syncgo=t?'1':''}
+document.addEventListener('click',e=>{if(e.target.closest('#syncBadge[data-syncgo="1"]')){setTab('reglages');setTimeout(()=>setSection('sync'),60)}});
+setInterval(()=>{if(document.visibilityState==='visible')syncBadgeUI()},60000);
 const agoShort=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?'il y a '+m+' min':'il y a '+Math.round(m/60)+' h'};
 document.addEventListener('click',e=>{
   if(e.target.closest('#syncOn')){const t=($('#syncTok').value||'').trim();if(!/^(github_pat_|ghp_)/.test(t)){syncMsg='Ce n\'est pas une clé GitHub (elle commence par github_pat_).';syncUI();return}
@@ -1637,19 +1646,62 @@ window.addEventListener('focus',()=>{if(Date.now()-(sync.last||0)>15000)syncNow(
 /* ================= Réglages ================= */
 const sPct=$('#sPct');
 function dbInfo(){$('#dbInfo').textContent=DB?`${DB.cards.length.toLocaleString('fr-FR')} cartes ${L().adjs} · liste mise à jour ${ago(DB.updated)} · prix en direct${OFF?.p?' · hors ligne : '+Object.keys(OFF.p).length.toLocaleString('fr-FR')+' prix gardés sur ce téléphone ('+ago(OFF.updated||OFF.got)+')':''}${DB.partial?' · base simplifiée (la base complète arrive avec le calcul de nuit)':''}`:'Chargement…'}
+/* ---------- Notifications de l'appli PokéAlex (Web Push : gratuites, sans appli tierce) ----------
+   L'appareil s'inscrit ici ; son adresse de notification est rangée dans le dépôt privé (stock.json › cfg.push)
+   et GitHub Actions envoie les alertes (scripts/lib/notify.mjs). Sur iPhone : seulement depuis l'icône de l'écran d'accueil. */
+const VAPID_PUB='BB3qjsKGjjMgJxPDc_CtIV1SRaKXS0qkIFvZK0HshfnsmRHzvXywX5UjmPA7UKNOv3Y_G82ucMtcvpT_Ggrl_FE';
+const DEVID=(()=>{let d=ls.get('devId','');if(!d){d=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('');ls.set('devId',d)}return d})();
+const devLabel=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'PC':'Appareil'};
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushIosHome=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+let PUSH=ls.get('push',null); // {s: abonnement, t} de cet appareil
+const pushMerge=all=>{const pu={...(all||{})};if(PUSH?.s)pu[DEVID]={s:PUSH.s,d:devLabel(),t:PUSH.t};else if(ls.get('pushOff',false))delete pu[DEVID];return pu};
+async function pushSubscribe(){
+  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  if(s&&s.options?.applicationServerKey&&b64u(s.options.applicationServerKey)!==VAPID_PUB){await s.unsubscribe().catch(()=>{});s=null}
+  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(VAPID_PUB)});
+  return s.toJSON();
+}
+async function pushOn(){
+  if(pushIosHome()){toast('Ouvre PokéAlex depuis son icône sur l\'écran d\'accueil pour activer les notifications');return}
+  if(!pushCan()){toast('Cet appareil ou ce navigateur ne gère pas les notifications');return}
+  let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();
+  if(p!=='granted'){toast('Notifications refusées : autorise PokéAlex dans les réglages de l\'appareil');mvUI();return}
+  try{PUSH={s:await pushSubscribe(),t:Date.now()};ls.set('push',PUSH);ls.set('pushOff',false);syncNow();toast('🔔 Notifications activées sur cet appareil')}
+  catch(e){toast('Activation impossible : '+e.message)}
+  mvUI();
+}
+async function pushOff(){
+  try{const s=await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
+  PUSH=null;ls.set('push',null);ls.set('pushOff',true);syncNow();mvUI();toast('Notifications désactivées sur cet appareil');
+}
+// au démarrage : l'adresse de notification peut changer (navigateur, mise à jour) → on la remet à jour
+setTimeout(async()=>{if(USER||!PUSH||!pushCan())return;try{
+  if(Notification.permission!=='granted'){PUSH=null;ls.set('push',null);syncSoon();return}
+  const s=await pushSubscribe();if(s.endpoint!==PUSH.s?.endpoint){PUSH={s,t:Date.now()};ls.set('push',PUSH);syncSoon()}}catch(e){}},4000);
+function pushHTML(){
+  const on=!!PUSH&&pushCan()&&Notification.permission==='granted';
+  const head=`<div class="small" style="margin-bottom:6px"><b>🔔 Notifications PokéAlex</b> : alertes de prix du matin, ton stock, ta liste de recherche, le bilan de la semaine et les demandes de rachat, avec le logo de l'appli. Gratuit, sans autre appli à installer.</div>`;
+  if(!sync.on)return head+'<div class="small koc">Active d\'abord la synchronisation (elle garde l\'adresse de notification de chaque appareil). <button class="sec" data-sec="sync" style="margin-top:8px">Aller à la synchronisation</button></div>';
+  if(pushIosHome())return head+'<div class="small koc">Sur iPhone, les notifications marchent seulement depuis l\'appli sur l\'écran d\'accueil : dans Safari, <b>Partager</b> → <b>Sur l\'écran d\'accueil</b>, puis ouvre PokéAlex depuis son icône et reviens ici.</div>';
+  if(!pushCan())return head+'<div class="small koc">Ce navigateur ne gère pas les notifications (sur iPhone : iOS 16.4 ou plus récent).</div>';
+  if(Notification.permission==='denied')return head+'<div class="small koc">Les notifications sont bloquées pour PokéAlex : autorise-les dans les réglages de l\'appareil (iPhone : Réglages › Notifications › PokéAlex), puis reviens ici.</div>';
+  return head+(on?`<div class="okc">✓ Activées sur cet appareil (${esc(devLabel())})</div><button class="sec" id="pushOff" style="margin-top:8px">Désactiver sur cet appareil</button>`
+    :`<button class="primary" id="pushOn">🔔 Activer les notifications sur cet appareil</button>`)+'<div class="small" style="margin-top:6px">Fais-le sur chaque appareil où tu veux les recevoir (iPhone, Mac…).</div>';
+}
 function mvUI(){
   const el=$('#mvBox');if(!el)return;
   const u=ls.get('prU',0);
   el.innerHTML=`<div class="small">Dans l'app : les prix de ton stock se mettent à jour tout seuls à l'ouverture (une fois par jour). Les cartes qui ont monté ou baissé d'au moins 15 % s'affichent en haut de <b>Mon stock</b> pour régler ton prix de vente.</div>
-  <div class="small" style="margin-top:8px"><b>Notification chaque matin</b> (même app fermée) :</div>
-  ${!sync.on?'<div class="small koc">Active d\'abord la synchronisation (Réglages › Synchronisation &amp; sauvegarde). <button class="sec" data-sec="sync" style="margin-top:8px">Aller à la synchronisation</button></div>':`
+  <div style="margin-top:12px">${pushHTML()}</div>
+  ${!sync.on?'':`<div class="small" style="margin-top:10px">${u?'Dernier contrôle du matin : '+new Date(u).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ✓':'Pas encore de contrôle du matin (il tourne chaque matin vers 7 h une fois la clé ajoutée).'}</div>
+  <details style="margin-top:10px"><summary class="small">Réglages avancés : clé GitHub du contrôle du matin, ancienne méthode ntfy</summary>
   <ol class="steps">
-   <li>${sync.ntfy?`Ton sujet privé : <code>${esc(sync.ntfy)}</code> <button class="sec" id="mvCopyT" style="height:34px;margin:4px 0 0">Copier</button>`:`<button class="sec" id="mvTopic" style="margin:4px 0 0">Créer mon sujet de notification privé</button>`}</li>
-   <li>Dans l'app <b>ntfy</b> sur l'iPhone : <b>+</b> → colle ce sujet → <b>Subscribe</b>. ${sync.ntfy?'<button class="sec" id="mvTest" style="height:34px;margin:4px 0 0">Envoyer un test</button>':''}</li>
    <li>Une seule fois : <button class="sec" id="mvCopyK" style="height:34px;margin:4px 0 0">Copier ma clé GitHub</button> puis ouvre <a href="https://github.com/Velkair/PokeAlex/settings/secrets/actions/new" target="_blank" rel="noopener">GitHub → New secret</a> : Name <b>STOCK_TOKEN</b>, colle la clé dans Secret → <b>Add secret</b>.</li>
-  </ol>
-  <div class="small">${u?'Dernier contrôle du matin : '+new Date(u).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ✓':'Pas encore de contrôle du matin (il tourne chaque matin vers 7 h une fois la clé ajoutée).'}</div>`}`;
+   <li>Ancienne méthode, utilisée seulement si aucun appareil n'a activé les notifications PokéAlex : ${sync.ntfy?`sujet ntfy <code>${esc(sync.ntfy)}</code> <button class="sec" id="mvCopyT" style="height:34px;margin:4px 0 0">Copier</button> <button class="sec" id="mvTest" style="height:34px;margin:4px 0 0">Envoyer un test</button>`:`<button class="sec" id="mvTopic" style="margin:4px 0 0">Créer un sujet ntfy</button>`}</li>
+  </ol></details>`}`;
 }
+document.addEventListener('click',e=>{if(e.target.closest('#pushOn')){pushOn();return}if(e.target.closest('#pushOff')){pushOff();return}});
 document.addEventListener('click',async e=>{
   if(e.target.closest('#mvTopic')){const a=new Uint8Array(6);crypto.getRandomValues(a);sync.ntfy='pokealex-stock-'+[...a].map(x=>x.toString(16).padStart(2,'0')).join('');ls.set('sync',sync);syncNow();mvUI();return}
   if(e.target.closest('#mvCopyT')){try{await navigator.clipboard.writeText(sync.ntfy);toast('Sujet copié')}catch(_){toast(sync.ntfy)}return}
@@ -1665,7 +1717,7 @@ function setSub(k){
     case 'vente':return useEbay?'Vinted + eBay':'Vinted uniquement · 0 % de frais';
     case 'ent':return (brand.name||'Nom à renseigner')+(brand.contact?' · contact ✓':' · contact à renseigner');
     case 'sync':return sync.on?(syncMsg?'⚠ '+syncMsg:'Activée'+(sync.last?' · '+agoShort(sync.last):'')):'Désactivée';
-    case 'notif':return sync.ntfy?'Prix du stock ✓ · cartes qui s\'envolent':'À configurer';
+    case 'notif':return PUSH?'🔔 Activées sur cet appareil':sync.ntfy?'Via ntfy · à passer sur PokéAlex':'À activer';
     case 'app':return 'Apparence, base des cartes, version';
   }
 }
@@ -1812,8 +1864,8 @@ $('#tList').addEventListener('click',e=>{if(e.target.closest('img[data-z]'))retu
 /* ================= Notifications ================= */
 function pushUI(){
   $('#pushBox').innerHTML=`<div class="small">Une seule notification, le matin vers 7 h, si une carte (française, japonaise ou anglaise) a gagné au moins 30 % (et 2 €) avec une hausse confirmée.<br><br>
-  Elles arrivent dans l'app gratuite <b>ntfy</b> (App Store) : ouvre-la, touche <b>+</b> et abonne-toi au sujet que Claude t'a donné.</div>
-  <a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">Installer ntfy</a>`;
+  Elles arrivent en notification <b>PokéAlex</b> sur chaque appareil où tu les as activées.</div>
+  <button class="btn2" data-sec="notif">🔔 Réglages des notifications</button>`;
 }
 
 /* ================= Langue : menu + boutons ================= */
@@ -1840,14 +1892,6 @@ function deskMode(){
   padMode(!$('#pad').hidden);sideUI();
   if(tab==='inv')invList();
   if(tab==='recherche'&&!input&&!RES)idle();
-}
-function welcomeHTML(){
-  const S=STK(),nb=S.reduce((a,i)=>a+i.q,0),val=S.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
-  const ja=S.filter(i=>i.lang==='ja').reduce((a,i)=>a+i.q,0);
-  return `<div class="welcome">
-    <div class="w"><span class="k">Mon stock</span><b>${nb} carte${nb>1?'s':''}</b><span class="sub">${ja?ja+' japonaise'+(ja>1?'s':'')+' · ':''}valeur ${eur(val)}</span></div>
-    <div class="w"><span class="k">Base de cartes</span><b>${DB?DB.cards.length.toLocaleString('fr-FR'):'…'}</b><span class="sub">cartes ${L().adjs} · prix Cardmarket en direct</span></div>
-    <div class="w"><span class="k">Achats du jour</span><b>${buys.length}</b><span class="sub">${buys.length?'payé '+eur(buys.reduce((a,b)=>a+(b.shop||0),0)):'rien pour l\'instant'}</span></div></div>`;
 }
 function sideUI(){
   if(!DESK)return;
@@ -2974,7 +3018,8 @@ async function camStart(mode,ann){
     const s=live?CAMS:await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});CAMS=s;
     if(!CAM){s.getTracks().forEach(t=>t.stop());return}
     CAM.stream=s;const v=$('#camV');v.srcObject=s;await v.play().catch(()=>{});CAM.timer=setInterval(camTick,250);
-  }catch(e){CAM.msg=MAC?'Caméra non autorisée : touche 🖼️ Galerie, ou autorise la caméra dans Safari › Réglages pour ce site web':'Accès caméra refusé : touche 🖼️ Galerie (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
+  }catch(e){if(!CAM)return; // caméra déjà refermée (ex. photo prise depuis la galerie) avant la réponse
+    CAM.msg=MAC?'Caméra non autorisée : touche 🖼️ Galerie, ou autorise la caméra dans Safari › Réglages pour ce site web':'Accès caméra refusé : touche 🖼️ Galerie (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
 }
 /* ---------- Rachat en série : on scanne les cartes du vendeur à la suite, elles vont dans le panier ---------- */
 // Identification sans écran : numéro lu + contrôle par l'image (même méthode que le scan d'une carte)
@@ -3737,11 +3782,10 @@ function applyClient(){
   document.documentElement.toggleAttribute('data-client',CLIENT);document.documentElement.toggleAttribute('data-user',USER||VIEWCLI);document.documentElement.toggleAttribute('data-lite',LITE);document.documentElement.toggleAttribute('data-viewcli',VIEWCLI);
   document.querySelectorAll('[data-client-toggle]').forEach(b=>{b.classList.toggle('on',VIEWCLI);b.innerHTML=VIEWCLI?'👁<span> Revenir</span>':'👁<span> Vue client</span>';b.title=VIEWCLI?'Maintiens appuyé 1 seconde pour revenir à ton espace créateur':'Montrer l\'appli telle que la voit un client'});
   const cb=$('#clientBar');
-  cb.hidden=!KIOSK();
+  cb.hidden=true;
   cb.innerHTML=`${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:''}<div><b>${esc(brandName())}</b><span>Rachat de cartes Pokémon · prix Cardmarket du jour</span></div>`;
   const nb=document.querySelector('.navBrand .lo');
-  if(nb){if(!nb.dataset.orig)nb.dataset.orig=nb.innerHTML;nb.innerHTML=KIOSK()?`${brand.logo?`<img src="${esc(brand.logo)}" alt="" style="width:30px;height:30px;border-radius:8px;object-fit:contain;background:#fff">`:'<i></i>'}<span>${esc(brandName())}</span>`:nb.dataset.orig}
-  if(KIOSK()&&tab!=='recherche')setTab('recherche');
+  if(nb&&nb.dataset.orig)nb.innerHTML=nb.dataset.orig;
   if(RES){const st=CS.get(RES.mainId);drawRes()}else if(tab==='recherche'&&!input)idle();
   refreshLot();
 }

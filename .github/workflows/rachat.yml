@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/inbox.mjs, .github/workflows/rachat.yml]
+    paths: [scripts/inbox.mjs, scripts/lib/notify.mjs, scripts/lib/webpush.mjs, .github/workflows/rachat.yml]
 
 permissions:
   contents: write
@@ -27,6 +27,7 @@ jobs:
       - name: Archive les demandes, publie les réponses chiffrées
         env:
           STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           STOCK_REPO: Velkair/pokealex-stock
           OUT: mailbox
         run: node scripts/inbox.mjs

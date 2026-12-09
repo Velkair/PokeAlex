@@ -1,0 +1,22 @@
+name: Notification de test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Envoie une notification de test à tous les appareils inscrits
+        env:
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
+          STOCK_REPO: Velkair/pokealex-stock
+        run: |
+          node tests/webpush.mjs
+          node scripts/notify-cli.mjs "🔔 PokéAlex" "Les notifications de l'appli fonctionnent ✓" "#reglages"

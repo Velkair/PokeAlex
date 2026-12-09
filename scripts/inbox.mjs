@@ -4,6 +4,7 @@
 // 2. publie les réponses du créateur (chiffrées, une par vente) dans mailbox/rq.json → branche « mailbox » du dépôt public
 import { writeFileSync, mkdirSync } from "node:fs";
 import { api, proOf } from "./lib/stockwatch.mjs";
+import { notify } from "./lib/notify.mjs";
 const { STOCK_TOKEN, STOCK_REPO = "Velkair/pokealex-stock", OUT = "mailbox" } = process.env;
 if (!STOCK_TOKEN) { console.log("Pas de STOCK_TOKEN : rien à faire"); process.exit(0); }
 const A = api(STOCK_REPO, STOCK_TOKEN);
@@ -13,12 +14,15 @@ mkdirSync(OUT, { recursive: true });
 if (topic) {
   const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=13h`);
   const got = r.ok ? (await r.text()).split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
-    .filter((m) => m && m.event === "message" && /#rq=/.test(m.click || "")).map((m) => ({ id: m.id, time: m.time, click: m.click })) : [];
+    .filter((m) => m && m.event === "message" && /#rq=/.test(m.click || "")).map((m) => ({ id: m.id, time: m.time, click: m.click, title: m.title, message: m.message })) : [];
   const { data: old, sha } = await A.get("requests.json");
   const box = old || { v: 1, msgs: [] }, known = new Set(box.msgs.map((m) => m.id)), limit = Date.now() / 1000 - 400 * 86400;
   const add = got.filter((m) => !known.has(m.id));
   if (add.length) {
-    box.msgs = box.msgs.concat(add).filter((m) => m.time > limit).sort((a, b) => a.time - b.time);
+    // notification PokéAlex pour chaque nouveau message d'un client (1er morceau seulement ; le contenu reste chiffré)
+    for (const m of add.filter((m) => /#rq=[^.]+\.0\./.test(m.click || "")))
+      await notify({ title: m.title || "📥 Rachat à distance", body: m.message || "Nouveau message d'un client", url: "#rq=", tag: "rachat-" + m.id, urgency: "high" }, { stock }).catch((e) => console.log("notification : " + e.message));
+    box.msgs = box.msgs.concat(add.map(({ title, message, ...k }) => k)).filter((m) => m.time > limit).sort((a, b) => a.time - b.time);
     await A.put("requests.json", box, sha, `Rachat : ${add.length} message(s) archivé(s)`);
   }
   console.log(`ntfy : ${got.length} message(s), ${add.length} nouveau(x) archivé(s)`);

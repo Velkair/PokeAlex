@@ -36,6 +36,7 @@ jobs:
           STATE_DIR: state
           OUT_DIR: state/public
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # canal ntfy privé : secret GitHub (jamais écrit dans le dépôt public)
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}   # clé des notifications de l'appli (Web Push)
           STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
           STOCK_REPO: Velkair/pokealex-stock
           ONCE_PER_DAY: ${{ github.event_name == 'schedule' && '1' || '' }}
@@ -60,6 +61,12 @@ jobs:
           cp state/public/*.json state/public/*.bin _site/data/ 2>/dev/null || echo "pas encore de données"
           node scripts/fixnames.mjs _site/data
           touch _site/.nojekyll
+      - name: "Compresse le code et le style (espaces retirés, noms gardés, le dépôt reste lisible)"
+        run: |
+          for f in app.js app.css; do
+            npx -y esbuild@0.24.2 "_site/$f" --minify-whitespace --minify-syntax --allow-overwrite --outfile="_site/$f" || echo "::warning::$f non compressé (gardé tel quel)"
+          done
+          ls -la _site/app.js _site/app.css
       - name: Index visuel des cartes (reconnaissance au scan, seules les nouvelles cartes sont calculées)
         run: |
           pip install -q playwright
@@ -68,6 +75,8 @@ jobs:
           sleep 1
           VIS_MINUTES=40 python3 scripts/visindex.py http://localhost:8091/ state/public _site/data || echo "Index visuel non mis à jour : on garde l'ancien"
           cd state && git add -A public/vis* && (git diff --cached --quiet || (git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Index visuel" && git push -qf origin HEAD:data)) || echo "sauvegarde de l'index : nouvel essai au prochain passage"
+      - name: Test du chiffrement des notifications (exemple officiel RFC 8291)
+        run: node tests/webpush.mjs
       - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
         run: |
           cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
@@ -75,19 +84,23 @@ jobs:
           export APP_URL=http://localhost:8090/
           # chaque série de tests a jusqu'à 3 essais : un souci de réseau passager (TCGdex, Cardmarket…) ne bloque plus la mise en ligne
           essai() { for n in 1 2 3; do "$@" && return 0; [ $n -lt 3 ] && echo "::warning::Essai $n en échec ($*) : nouvel essai dans 30 s" && sleep 30; done; echo "::error::Échec après 3 essais : $*"; return 1; }
-          essai python3 tests/e2e.py
-          essai python3 tests/features.py
-          essai python3 tests/ppt.py
-          essai python3 tests/stockedit.py
+          # les 4 séries d'écran tournent en même temps (chacune dans son navigateur), l'audit des prix ensuite
+          mkdir -p tlog; pids=""
+          for t in e2e features ppt stockedit; do (essai python3 tests/$t.py > tlog/$t.log 2>&1 && echo 0 > tlog/$t.rc || echo 1 > tlog/$t.rc) & pids="$pids $!"; done
+          wait $pids
+          ko=0; for t in e2e features ppt stockedit; do echo "::group::Tests $t (code $(cat tlog/$t.rc))"; cat tlog/$t.log; echo "::endgroup::"; [ "$(cat tlog/$t.rc)" = 0 ] || { echo "::error::Tests $t en échec"; ko=1; }; done
+          [ $ko = 0 ]
           export AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1
           essai python3 tests/audit.py
       - name: Alerte si quelque chose a échoué
         if: failure() && github.event_name != 'push'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
+          STOCK_REPO: Velkair/pokealex-stock
         run: |
-          [ -n "$NTFY_TOPIC" ] || exit 0
-          curl -s -H "Title: ⚠ PokéAlex : calcul de nuit en échec" -H "Priority: high" -H "Tags: warning" -d "Le calcul de nuit ou les tests ont échoué : les prix affichés sont ceux de la veille. Claude peut regarder le détail sur GitHub." "https://ntfy.sh/$NTFY_TOPIC"
+          node scripts/notify-cli.mjs "⚠ Calcul de nuit en échec" "Le calcul de nuit ou les tests ont échoué : les prix affichés sont ceux de la veille. Claude peut regarder le détail sur GitHub."
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
