@@ -5,12 +5,13 @@ import sys
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
 px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 res = []
+import atexit; atexit.register(lambda: print('\n'.join('PARTIEL ' + r for r in res if r.startswith('KO'))))
 ADMIN_H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'  # empreinte publique du code créateur (le code lui-même n'est jamais dans le dépôt)
 def ok(name, cond, info=''):
     res.append(('OK ' if cond else 'KO ') + name + (' — ' + str(info)[:160] if info else ''))
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
+    b = getattr(pw, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
         ctx.add_init_script("localStorage.setItem('admH',JSON.stringify('"+ADMIN_H+"'))")  # appareil du créateur
@@ -20,7 +21,7 @@ with sync_playwright() as pw:
         ok(nm + ' démarrage', True, pg.locator('#dbState, #navState').first.inner_text())
 
         def search(lang, q):
-            pg.evaluate("(l)=>{const b=[...document.querySelectorAll('button[data-lang=\"'+l+'\"]')].find(x=>x.offsetParent);if(b)b.click();else{document.querySelector('#langBtn').click();document.querySelector('#langMenu [data-lang=\"'+l+'\"]').click()}}", lang)
+            pg.evaluate("(l)=>{const b=[...document.querySelectorAll('button[data-lang=\"'+l+'\"]')].find(x=>x.getClientRects().length);if(b)b.click();else{document.querySelector('#langBtn').click();document.querySelector('#langMenu [data-lang=\"'+l+'\"]').click()}}", lang)
             pg.wait_for_timeout(800)
             pg.keyboard.press('Escape')
             for ch in q: pg.keyboard.press(ch)
@@ -83,6 +84,8 @@ with sync_playwright() as pw:
         inv0 = pg.evaluate("localStorage.getItem('inv')")
         def reboot():
             pg.wait_for_timeout(1200)
+            try: pg.wait_for_load_state('load', timeout=20000); pg.wait_for_selector('#nav button[data-t]', state='attached', timeout=20000)
+            except Exception: pass
             try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
             except Exception: pass
         # Vue client = exactement l'appli publique (un seul code : le code créateur pour revenir)
@@ -226,7 +229,7 @@ with sync_playwright() as pw:
         body = '\n'.join(json.dumps(m) for m in posted if m['topic'] in tops)
         return route.fulfill(status=200, body=body, headers={'access-control-allow-origin': '*'})
     def mk(admin):
-        c = b.new_context(viewport={'width': 430, 'height': 932})
+        c = b.new_context(viewport={'width': 430, 'height': 932}, service_workers='block')  # sinon le service worker contourne les faux serveurs (Safari) → envoi réel
         if admin: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
         else: c.add_init_script("localStorage.setItem('pubFull','true')")
         if admin: c.add_init_script("localStorage.setItem('pubFull','true')")
@@ -315,9 +318,18 @@ with sync_playwright() as pw:
         u = nm + (' créateur' if adm else ' public') + ' scan'
         ok(u + ' bouton visible', pg.locator('#scanBtn').filter(visible=True).count() >= 1)
         pg.evaluate("document.querySelector('#scanBtn').click()"); pg.wait_for_timeout(600)
-        pg.set_input_files('#camIn', d + '/f.jpg'); pg.wait_for_timeout(2500)
-        ok(u + ' recto pris → verso', 'Verso' in pg.locator('#camSt').inner_text())
-        pg.set_input_files('#camIn', d + '/b.jpg')
+        def crop(lbl):
+            try: pg.wait_for_selector('#crop', timeout=15000)
+            except Exception: ok(u + ' contour ' + lbl + ' affiché', False); return
+            h = pg.locator('#crop .cr-h').inner_text()
+            ok(u + ' contour ' + lbl + ' trouvé tout seul', 'Glisse un coin' in h, h)
+            pg.click('#crop [data-cro]'); pg.wait_for_timeout(300)
+        if nm == 'mac':  # recto + verso choisis d'un coup dans la galerie
+            pg.set_input_files('#camIn', [d + '/f.jpg', d + '/b.jpg']); crop('recto'); pg.wait_for_timeout(1500); crop('verso')
+        else:
+            pg.set_input_files('#camIn', d + '/f.jpg'); crop('recto'); pg.wait_for_timeout(1500)
+            ok(u + ' recto pris → verso', 'Verso' in pg.locator('#camSt').inner_text())
+            pg.set_input_files('#camIn', d + '/b.jpg'); crop('verso')
         try: pg.wait_for_selector('.scanEt', timeout=45000)
         except Exception: pass
         rep = pg.locator('.scanEt').first
@@ -325,6 +337,35 @@ with sync_playwright() as pw:
         txt = rep.inner_text() if rep.count() else ''
         ok(u + ' note de gradation', 'NOTE DE GRADATION' in txt and '/10' in txt and 'Centrage' in txt and 'Coins' in txt, txt[:120])
         ok(u + ' usure forte → pas NM', 'État pour le rachat : NM' not in txt.replace('\n', ' '), txt[:200])
+        if nm == 'iphone':
+            shot = pg.evaluate("""async ()=>{const S=window.__scanDbg,o=S.byId.get('sv06-075');let img;for(const u of S.photos({...S.imgObj(o),lang:'fr'},true)){try{img=await LAB.load(u);break}catch(e){}}
+              const c=document.createElement('canvas');c.width=1170;c.height=2532;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1170,2532);
+              x.fillStyle='#09b1ba';x.fillRect(0,0,1170,180);x.fillStyle='#3b3f46';x.fillRect(0,260,1170,1300);x.drawImage(img,435,500,300,419);
+              x.fillStyle='#222';x.font='bold 48px sans-serif';x.fillText('Carte Pokémon Zapétrel 12 €',60,1680);x.fillStyle='#09b1ba';x.fillRect(60,2300,1050,120);
+              return [c.toDataURL('image/png'),[435,500,735,919]]}""")
+            open(d + '/s.png', 'wb').write(base64.b64decode(shot[0].split(',')[1]))
+            pg.evaluate("document.querySelector('#scanBtn').click()"); pg.wait_for_timeout(600)
+            pg.set_input_files('#camIn', d + '/s.png')
+            try:
+                pg.wait_for_selector('#crop', timeout=15000)
+                pts = pg.evaluate("[...document.querySelectorAll('#crop circle')].map(c=>[+c.getAttribute('cx'),+c.getAttribute('cy')])")
+                box = pg.locator('#crop svg').bounding_box(); scale = box['width'] / 1170
+                L, T, R2, B = [v * scale for v in shot[1]]
+                err = max(abs(pts[0][0]-L), abs(pts[0][1]-T), abs(pts[2][0]-R2), abs(pts[2][1]-B)) / (B - T)
+                ok(u + ' capture d\'écran : contour juste', err < .03, f'{err:.3f} {pts} attendu {[L,T,R2,B]}')
+                # on déplace un coin au doigt puis « Rétablir »
+                pg.mouse.move(box['x'] + pts[0][0], box['y'] + pts[0][1]); pg.mouse.down(); pg.mouse.move(box['x'] + pts[0][0] + 40, box['y'] + pts[0][1] + 30, steps=4)
+                lv = pg.locator('#crop .cr-l').is_visible(); pg.mouse.up()
+                p2 = pg.evaluate("[...document.querySelectorAll('#crop circle')].map(c=>[+c.getAttribute('cx'),+c.getAttribute('cy')])")
+                ok(u + ' coin déplaçable + loupe', lv and abs(p2[0][0] - pts[0][0] - 40) < 3, p2[0])
+                pg.click('#crop [data-crr]'); pg.click('#crop [data-cro]'); pg.wait_for_timeout(800)
+                pg.click('[data-camskip]')
+                pg.wait_for_selector('.scanEt', timeout=45000)
+                ok(u + ' capture d\'écran : carte reconnue', 'Zapétrel' in pg.locator('#res .card').first.inner_text())
+                t2 = pg.locator('.scanEt').first.inner_text()
+                ok(u + ' capture d\'écran : note + avertissement', 'NOTE DE GRADATION' in t2 and 'basse résolution' in t2, t2[:200])
+            except Exception as e:
+                ok(u + ' capture d\'écran', False, str(e)[:150])
         ok(u + ' AUCUNE ERREUR JS', not errs, errs)
         c.close()
     b.close()

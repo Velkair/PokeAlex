@@ -1115,6 +1115,13 @@ body.vitOn{overflow:hidden}.vIn{max-width:1100px;margin:0 auto;padding:calc(env(
 .cam-q{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;justify-content:center;gap:8px}
 .cam-q span{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#cfd6ff}.cam-q span::before{content:'○ '}.cam-q span.ok{background:rgba(74,222,128,.2);color:#4ade80}.cam-q span.ok::before{content:'✓ '}
 .cam-bot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px}
+#crop{position:fixed;inset:0;z-index:70;background:#0b0d12;color:#fff;display:flex;flex-direction:column;font-family:Inter,system-ui;touch-action:none;user-select:none;-webkit-user-select:none}
+#crop .cr-h{padding:calc(env(safe-area-inset-top) + 12px) 18px 8px;text-align:center}#crop .cr-h b{display:block;font-size:17px}#crop .cr-h span{font-size:13px;opacity:.72}
+#crop .cr-st{flex:1;position:relative;margin:6px 12px;min-height:0}#crop canvas{position:absolute;left:0;top:0}#crop svg{position:absolute;left:0;top:0;overflow:visible}
+#crop polygon{fill:rgba(64,214,140,.12);stroke:#40d68c;stroke-width:2}#crop .cr-k{fill:#fff;stroke:#40d68c;stroke-width:3;cursor:grab}
+#crop .cr-l{position:absolute;width:112px;height:112px;border-radius:50%;border:3px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none;overflow:hidden;background:#000}
+#crop .cr-l canvas{position:static}#crop .cr-l::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border:2px solid #40d68c;border-radius:50%}
+#crop .cr-b{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;padding:10px 16px calc(env(safe-area-inset-bottom) + 16px)}#crop .cr-b button{height:48px;border-radius:14px;border:0;font:700 15px Inter;background:rgba(255,255,255,.12);color:#fff}#crop .cr-b .ok{background:#40d68c;color:#06210f}
 .cam-b{justify-self:start;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:10px 14px;font:600 13px Inter}.cam-bot .cam-b:last-child{justify-self:end}
 .cam-shot{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px}.cam-shot i{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
 #cam.flash::after{content:'';position:absolute;inset:0;background:#fff;opacity:.6;pointer-events:none}
@@ -2569,6 +2576,12 @@ function nameSuggest(q){
   return [...seen.values()].sort((a,b)=>a.d-b.d||a.n.length-b.n.length).slice(0,6).map(x=>x.n);
 }
 /* Clavier physique (Mac) : chiffres, lettres, /, Entrée, Effacer, Échap */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const s=[...document.querySelectorAll('.sheet')].reverse().find(x=>!x.hidden);if(!s)return;
+  const c=s.querySelector('#edClose,#mvClose,.close,[data-gclose]');e.preventDefault();e.stopImmediatePropagation();
+  if(c)c.click();else s.hidden=true;
+},true);
 const AZ={'&':'1','é':'2','"':'3',"'":'4','(':'5','§':'6','è':'7','!':'8','ç':'9','à':'0',':':'/'};
 document.addEventListener('keydown',e=>{
   if(tab!=='recherche'||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -3936,7 +3949,7 @@ function gradeReport(S){
   const cor=sub(C),edg=sub(E);
   // surface : ce que la photo ne voit pas toujours → réponses du vendeur
   let sur=ans.dech===1?2:ans.pli===2?4:ans.pli===1?6:ans.ray===2?6:ans.ray===1?8:9.5;
-  if(!sides.includes('b'))conf-=.15;if((S.conf??1)<.86){conf-=.15;notes.push('Contour de la carte incertain : refais la photo sur un fond sombre et uni pour une note plus fiable')}
+  if(!sides.includes('b'))conf-=.15;if(S.lowres){conf-=.2;notes.push('Image en basse résolution (capture d\'écran ?) : coins et bords moins précis qu\'une vraie photo')}if((S.conf??1)<.86){conf-=.15;notes.push('Contour de la carte incertain : refais la photo sur un fond sombre et uni pour une note plus fiable')}
   const parts=[[cen,.3],[cor,.25],[edg,.25],[sur,.2]].filter(([v])=>v!=null),ws=parts.reduce((s,[,w])=>s+w,0);
   if(!parts.length)return null;
   const avg=parts.reduce((s,[v,w])=>s+v*w,0)/ws,low=Math.min(...parts.map(([v])=>v));
@@ -4030,8 +4043,8 @@ function camUI(){
   <div class="cam-q" id="camQ"><span data-q="card">Carte cadrée</span><span data-q="net">Net</span><span data-q="glare">Sans reflet</span></div>
   <div class="cam-ser" id="camSer" hidden></div>
   <div class="cam-help" id="camHelp" hidden><kbd>Espace</kbd> photo · <kbd>Échap</kbd> fermer</div>
-  <div class="cam-bot"><button class="cam-b" data-camfile>🖼️ Photo</button><button class="cam-shot" data-camshot aria-label="Prendre la photo"><i></i></button><button class="cam-b" data-camskip hidden>Passer le verso</button></div>
-  <input type="file" id="camIn" accept="image/*" capture="environment" hidden></div>`);
+  <div class="cam-bot"><button class="cam-b" data-camfile>🖼️ Galerie</button><button class="cam-shot" data-camshot aria-label="Prendre la photo"><i></i></button><button class="cam-b" data-camskip hidden>Passer le verso</button></div>
+  <input type="file" id="camIn" accept="image/*" multiple hidden></div>`);
 }
 // voile sombre autour du cadre (SVG : fiable au-dessus de la vidéo sur iPhone)
 function camMask(){const m=$('#camMask'),f=$('#camFr');if(!m||!f)return;const W=innerWidth,H=innerHeight,r=f.getBoundingClientRect(),k=14;
@@ -4046,12 +4059,12 @@ function camStepUI(){camMask();
 }
 async function camStart(mode){
   camUI();CAM={step:0,shots:[],ok:0,busy:false,t0:Date.now(),serie:mode==='serie'||mode==='col',col:mode==='col',added:[],empty:true};$('#camSer').hidden=true;$('#camSer').innerHTML='';if(CAM.serie)serieUI();$('#cam').hidden=false;document.body.classList.add('camOn');camStepUI();
-  if(!navigator.mediaDevices?.getUserMedia){CAM.msg='Caméra indisponible ici : touche 🖼️ Photo';camStepUI();return}
+  if(!navigator.mediaDevices?.getUserMedia){CAM.msg='Caméra indisponible ici : touche 🖼️ Galerie (photo ou capture d\'écran)';camStepUI();return}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
     if(!CAM){s.getTracks().forEach(t=>t.stop());return}
     CAM.stream=s;const v=$('#camV');v.srcObject=s;await v.play().catch(()=>{});CAM.timer=setInterval(camTick,250);
-  }catch(e){CAM.msg=MAC?'Caméra non autorisée : touche 🖼️ Photo, ou autorise la caméra dans Safari › Réglages pour ce site web':'Accès caméra refusé : touche 🖼️ Photo (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
+  }catch(e){CAM.msg=MAC?'Caméra non autorisée : touche 🖼️ Galerie, ou autorise la caméra dans Safari › Réglages pour ce site web':'Accès caméra refusé : touche 🖼️ Galerie (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
 }
 /* ---------- Rachat en série : on scanne les cartes du vendeur à la suite, elles vont dans le panier ---------- */
 // Identification sans écran : numéro lu + contrôle par l'image (même méthode que le scan d'une carte)
@@ -4157,20 +4170,26 @@ function camTick(){
   CAM.ok=card&&net&&glare&&stable&&((CAM.step===0&&!CAM.serie)||CAM.empty)&&!CAM.wait?CAM.ok+1:0;if(CAM.ok>=2)camShoot();
 }
 async function camShoot(file){
-  if(!CAM||CAM.busy)return;CAM.busy=true;CAM.shooting=true;
+  if(!CAM||CAM.busy||$('#crop'))return;CAM.busy=true;CAM.shooting=true;
   try{
     let cv,prior=true;
-    if(file){const bm=await createImageBitmap(file),s=Math.min(1,1800/Math.max(bm.width,bm.height));cv=document.createElement('canvas');cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);prior=false}
+    let src=null;
+    if(file){const bm=await createImageBitmap(file),s=Math.min(1,2400/Math.max(bm.width,bm.height));cv=document.createElement('canvas');cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);bm.close?.();prior=false;src={s}}
     else{const r=camRegion(CM);if(!r){CAM.busy=false;return}cv=document.createElement('canvas');cv.width=Math.round(r.w);cv.height=Math.round(r.h);cv.getContext('2d').drawImage($('#camV'),r.x,r.y,r.w,r.h,0,0,cv.width,cv.height)}
-    $('#cam').classList.add('flash');setTimeout(()=>$('#cam')?.classList.remove('flash'),250);
-    const R=rectify(cv,prior);
-    const back=CAM.step===1,bad=R.err?'Carte non trouvée : cadre-la en entier sur un fond uni, puis réessaie':R.conf<.62?'Bords de la carte mal vus : mets-la entièrement dans le cadre, sur un fond sombre et uni':R.qual.sharp<8?'Photo floue : tiens le téléphone immobile et réessaie':R.qual.glare>(back?.015:.06)?'Reflet sur la carte : incline-la un peu ou éloigne la lumière':null;
+    if(!src){$('#cam').classList.add('flash');setTimeout(()=>$('#cam')?.classList.remove('flash'),250)}
+    let R=src?rectifyFile(cv):rectify(cv,prior);
+    if(src){ // photo ou capture d'écran (annonce Vinted…) : on montre le contour trouvé, ajustable coin par coin
+      const k=await cropUI(cv,R.err?null:R.corners,CAM.serie?'Carte':CAM.step?'Verso':'Recto',!R.err&&R.conf<.8);if(!CAM)return;
+      if(!k){CAM.busy=false;return}
+      R=rectifyAt(cv,k);const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);src.h=(dd(k[0],k[3])+dd(k[1],k[2]))/2/src.s;
+      if(src.h<520)CAM.lowres=true}
+    const back=CAM.step===1,bad=src?null:R.err?'Carte non trouvée : cadre-la en entier sur un fond uni, puis réessaie':R.conf<.62?'Bords de la carte mal vus : mets-la entièrement dans le cadre, sur un fond sombre et uni':R.qual.sharp<8?'Photo floue : tiens le téléphone immobile et réessaie':R.qual.glare>(back?.015:.06)?'Reflet sur la carte : incline-la un peu ou éloigne la lumière':null;
     if(bad&&file&&CAM.step===0&&R.err&&!CAM.serie){camStop();SCAN_PENDING=null;toast('État non estimé : carte mal cadrée sur la photo. Identification seule.');scanFile(file);return}
     if(bad){CAM.msg=bad;camStepUI();navigator.vibrate?.([40,60,40]);setTimeout(()=>{if(CAM){CAM.msg=null;camStepUI();CAM.busy=false;CAM.ok=0}},1800);return}
     navigator.vibrate?.(30);
     const c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0);
     if(CAM.serie){CAM.shooting=false;serieShot(c2);return}
-    CAM.shots[CAM.step]={img:R.img,cv:c2,th:c2.toDataURL('image/jpeg',.5),conf:R.conf};
+    CAM.shots[CAM.step]={img:R.img,cv:c2,th:c2.toDataURL('image/jpeg',.5),conf:src?Math.max(R.conf,.86):R.conf};
     if(back&&CAM.shots[0]&&sameSide(CAM.shots[0].img,R.img)){CAM.shots.length=1;CAM.empty=false;CAM.msg='C\'est encore le recto : retourne la carte';camStepUI();setTimeout(()=>{if(CAM){CAM.msg=null;camStepUI();CAM.busy=false;CAM.ok=0}},1800);return}
     if(CAM.step===0){CAM.step=1;CAM.ok=0;CAM.empty=false;CAM.msg=null;camStepUI();setTimeout(()=>{if(CAM)CAM.busy=false},900)}
     else camFinish();
@@ -4178,9 +4197,9 @@ async function camShoot(file){
   finally{if(CAM)CAM.shooting=false}
 }
 async function camFinish(){
-  const [f,b]=CAM.shots;camStop();
+  const [f,b]=CAM.shots,lowres=CAM.lowres;camStop();
   const wear={f:wearOf(f.img),b:b?wearOf(b.img,true):null};
-  const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},zoom:{f:cornerZooms(f.img,wear.f),b:b?cornerZooms(b.img,wear.b):null},cth:{f:cenThumb(f.img,wear.f.center),b:b?cenThumb(b.img,wear.b.center):null},t:Date.now(),conf:Math.min(f.conf??1,b?.conf??1)};
+  const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},zoom:{f:cornerZooms(f.img,wear.f),b:b?cornerZooms(b.img,wear.b):null},cth:{f:cenThumb(f.img,wear.f.center),b:b?cenThumb(b.img,wear.b.center):null},t:Date.now(),conf:Math.min(f.conf??1,b?.conf??1),lowres:!!lowres};
   for(const k of ['f','b'])if(wear[k])delete wear[k].wpx;S.et=gradeReport(S)?.et;SCAN_PENDING=S;
   const blob=await new Promise(r=>f.cv.toBlob(r,'image/jpeg',.92)),url=URL.createObjectURL(blob);
   gSheet(`<h2>🔍 Reconnaissance…</h2><img src="${url}" class="scanImg" alt=""><div class="spin"></div><div class="small" id="scanMsg">Comparaison avec toutes les cartes…</div>`);
@@ -4201,9 +4220,84 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-camskip]')){if(!CAM.shooting&&CAM.shots[0]&&CAM.step===1)camFinish();return}
   if(e.target.closest('[data-camfile]')){const i=$('#camIn');i.value='';i.click()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='camIn'&&e.target.files[0]&&CAM){CAM.busy=false;camShoot(e.target.files[0])}});
+async function camFiles(fs){fs=[...fs].filter(f=>/^image\//.test(f.type)||!f.type);if(!fs.length||!CAM)return;
+  for(let i=0;i<fs.length;i++){if(!CAM)break;const st=CAM.step;CAM.busy=false;await camShoot(fs[i]);if(!CAM)break;if(!CAM.serie&&CAM.step===st)break}}
+document.addEventListener('change',e=>{if(e.target.id==='camIn'&&e.target.files.length&&CAM)camFiles(e.target.files)});
+document.addEventListener('paste',e=>{if(!CAM||$('#crop'))return;const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();camFiles(fs)}});
+/* Contour ajustable : la carte trouvée sur la photo, 4 coins à glisser (loupe sous le doigt) */
+// Photo de la galerie / capture d'écran : la carte peut être petite dans l'image → 2e passe recadrée autour d'elle
+function rectifyFile(cv){
+  const R=rectifyFile0(cv);if(R.err)return R;const g=borderGrow(cv,R.corners);return g?{...R,corners:g,grown:1}:R}
+function rectifyFile0(cv){
+  let R=rectify(cv,false);if(R.err)return R;
+  const xs=R.corners.map(p=>p[0]),ys=R.corners.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),h=y1-y0;
+  if(h>cv.height*.6&&x1-x0>cv.width*.6)return R;
+  const m=h*.22,X=Math.max(0,x0-m),Y=Math.max(0,y0-m),W=Math.min(cv.width,x1+m)-X,H=Math.min(cv.height,y1+m)-Y,c=document.createElement('canvas');c.width=Math.round(W);c.height=Math.round(H);c.getContext('2d').drawImage(cv,X,Y,W,H,0,0,c.width,c.height);
+  const R2=rectify(c,false);if(R2.err||R2.conf<R.conf-.02)return R;
+  return {...R2,corners:R2.corners.map(p=>[p[0]+X,p[1]+Y])};
+}
+// Bordure argentée/grise sur fond clair : le contour s'arrête souvent sur le cadre intérieur.
+// Si, sur les 4 côtés, une bande unie de même épaisseur (1,5–6 % de la largeur) se termine par une marche nette, on élargit jusqu'au vrai bord.
+function borderGrow(cv,k){
+  const sw=cv.width,sh=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data,dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const L=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=sw||y>=sh)return null;const i=(y*sw+x)*4;return d[i]*.299+d[i+1]*.587+d[i+2]*.114};
+  const w=(dd(k[0],k[1])+dd(k[3],k[2]))/2,D=Math.round(w*.08),lo=Math.max(3,Math.round(w*.012)),hi=Math.round(w*.065),tol=Math.max(2,w*.012),cx=k.reduce((s,p)=>s+p[0],0)/4,cy=k.reduce((s,p)=>s+p[1],0)/4,lines=[],meds=[];
+  for(let s=0;s<4;s++){const a=k[s],b=k[(s+1)%4],len=dd(a,b),u=[(b[0]-a[0])/len,(b[1]-a[1])/len];let n=[u[1],-u[0]];const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if((m[0]-cx)*n[0]+(m[1]-cy)*n[1]<0)n=[-n[0],-n[1]];
+    const T=30,pts=[];
+    for(let j=0;j<T;j++){const t=.12+.76*j/(T-1),p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],r=[];for(let q=0;q<=D;q++)r.push(L(p[0]+n[0]*q,p[1]+n[1]*q));if(r.some(v=>v==null))return null;
+      // marche la plus forte au-delà du cadre trouvé, précédée d'une bande unie
+      let bq=-1,bg=0;for(let q=lo;q<=Math.min(hi,D-2);q++){const g=Math.abs(r[q+2]-r[q-2]);if(g>bg){bg=g;bq=q}}
+      if(bq<0||bg<9)continue;const band=r.slice(2,bq-2);if(band.length<2)continue;const bm=[...band].sort((x,y)=>x-y)[band.length>>1];if(band.filter(v=>Math.abs(v-bm)<Math.max(6,bg*.3)).length<band.length*.8)continue;
+      pts.push({p,q:bq})}
+    if(pts.length<T*.55)return null;
+    const qs=pts.map(x=>x.q).sort((x,y)=>x-y),med=qs[qs.length>>1];
+    // ligne ajustée sur les points de la vraie bordure (pente comprise : corrige un bord trouvé de travers)
+    const P=pts.map(x=>[x.p[0]+n[0]*x.q,x.p[1]+n[1]*x.q]),A=[a[0]+n[0]*med,a[1]+n[1]*med];
+    const res=P.map(p=>(p[0]-A[0])*n[0]+(p[1]-A[1])*n[1]);let fit=null;
+    for(let it=0;it<3;it++){const I=it?P.filter((p,i)=>Math.abs(res[i]-fit(p))<tol*(it===1?2:1)):P;if(I.length<T*.45)return null;
+      const tt=I.map(p=>(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1]),rr=I.map(p=>(p[0]-A[0])*n[0]+(p[1]-A[1])*n[1]),mt=tt.reduce((s,v)=>s+v,0)/tt.length,mr=rr.reduce((s,v)=>s+v,0)/rr.length;
+      let sxy=0,sxx=0;tt.forEach((v,i)=>{sxy+=(v-mt)*(rr[i]-mr);sxx+=(v-mt)**2});const sl=sxx?sxy/sxx:0,c0=mr-sl*mt;fit=p=>{const t=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1];return c0+sl*t}}
+    const p0=[A[0]+n[0]*fit(a),A[1]+n[1]*fit(a)],p1=[b[0]+n[0]*(med+fit(b)),b[1]+n[1]*(med+fit(b))];
+    lines.push([p0,[p1[0]-p0[0],p1[1]-p0[1]]]);meds.push(med)}
+  if(Math.max(...meds)-Math.min(...meds)>w*.02)return null;
+  const X=(A,B)=>{const [p,r]=A,[q,t]=B,cr=r[0]*t[1]-r[1]*t[0];if(Math.abs(cr)<1e-9)return null;const u=((q[0]-p[0])*t[1]-(q[1]-p[1])*t[0])/cr;return [p[0]+r[0]*u,p[1]+r[1]*u]};
+  const c=[X(lines[3],lines[0]),X(lines[0],lines[1]),X(lines[1],lines[2]),X(lines[2],lines[3])];if(c.some(p=>!p))return null;
+  const ar=(dd(c[0],c[1])+dd(c[3],c[2]))/(dd(c[0],c[3])+dd(c[1],c[2]));return ar>.67&&ar<.76?c:null;
+}
+function rectifyAt(cv,k){const sw=cv.width,sh=cv.height,full=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
+  const img=warp(full,sw,sh,homog([[0,0],[RW,0],[RW,RH],[0,RH]],k),RW,RH);return {img,qual:quality(img),corners:k,conf:.9}}
+function cropUI(cv,k0,lbl,unsure){return new Promise(done=>{
+  $('#crop')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div id="crop"><div class="cr-h"><b>${lbl} : vérifie le contour</b><span>${k0?(unsure?'Contour incertain (bord clair sur fond clair ?) : glisse chaque coin sur le vrai coin de la carte':'Glisse un coin s\'il ne tombe pas pile sur le bord de la carte'):'Carte non trouvée automatiquement : place les 4 coins sur ceux de la carte'}</span></div>
+    <div class="cr-st"><canvas></canvas><svg><polygon/></svg><div class="cr-l" hidden><canvas width="112" height="112"></canvas></div></div>
+    <div class="cr-b"><button data-crx>Annuler</button><button data-crr>Rétablir</button><button class="ok" data-cro>Valider</button></div></div>`);
+  const root=$('#crop'),st=root.querySelector('.cr-st'),c=st.querySelector('canvas'),svg=st.querySelector('svg'),pg=svg.querySelector('polygon'),lp=st.querySelector('.cr-l'),lc=lp.querySelector('canvas'),lx=lc.getContext('2d');
+  const W=cv.width,H=cv.height,def=()=>{const h=Math.min(H*.8,W*.8/.716),w=h*.716;return [[(W-w)/2,(H-h)/2],[(W+w)/2,(H-h)/2],[(W+w)/2,(H+h)/2],[(W-w)/2,(H+h)/2]]};
+  let K=(k0||def()).map(p=>[...p]),sc=1,drag=-1,off=[0,0];
+  const fit=()=>{const r=st.getBoundingClientRect();sc=Math.min(r.width/W,r.height/H);const w=W*sc,h=H*sc,ox=(r.width-w)/2,oy=(r.height-h)/2;
+    for(const e of [c,svg]){e.style.left=ox+'px';e.style.top=oy+'px';e.style.width=w+'px';e.style.height=h+'px'}c.width=Math.round(w*devicePixelRatio);c.height=Math.round(h*devicePixelRatio);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);off=[ox,oy];draw()};
+  const draw=()=>{pg.setAttribute('points',K.map(p=>p[0]*sc+','+p[1]*sc).join(' '));svg.querySelectorAll('circle').forEach(x=>x.remove());
+    K.forEach((p,i)=>{const e=document.createElementNS('http://www.w3.org/2000/svg','circle');e.setAttribute('cx',p[0]*sc);e.setAttribute('cy',p[1]*sc);e.setAttribute('r',drag===i?9:12);e.setAttribute('class','cr-k');svg.appendChild(e)})};
+  const loupe=i=>{const p=K[i],z=3/sc*.5;lx.fillStyle='#000';lx.fillRect(0,0,112,112);lx.imageSmoothingEnabled=true;lx.drawImage(cv,p[0]-56*z/1.5,p[1]-56*z/1.5,112*z/1.5,112*z/1.5,0,0,112,112);
+    const r=st.getBoundingClientRect(),x=off[0]+p[0]*sc,y=off[1]+p[1]*sc;lp.hidden=false;lp.style.left=Math.max(0,Math.min(r.width-112,x-56))+'px';lp.style.top=(y>140?y-150:y+40)+'px'};
+  const pos=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/sc,(e.clientY-r.top)/sc]};
+  svg.addEventListener('pointerdown',e=>{const p=pos(e);let bi=-1,bd=1e9;K.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1])*sc;if(d<bd){bd=d;bi=i}});if(bd>60)return;drag=bi;svg.setPointerCapture(e.pointerId);e.preventDefault();loupe(bi);draw()});
+  svg.addEventListener('pointermove',e=>{if(drag<0)return;const p=pos(e);K[drag]=[Math.max(0,Math.min(W,p[0])),Math.max(0,Math.min(H,p[1]))];loupe(drag);draw()});
+  const up=()=>{if(drag<0)return;drag=-1;lp.hidden=true;draw()};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  const end=v=>{removeEventListener('resize',fit);document.removeEventListener('keydown',kd,true);root.remove();done(v)};
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();end(null)}else if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();ok()}};
+  const ok=()=>{const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),t=K,ar=(d(t[0],t[1])+d(t[3],t[2]))/(d(t[0],t[3])+d(t[1],t[2]));
+    // coins remis dans l'ordre (haut-gauche, haut-droit, bas-droit, bas-gauche) même si on les a croisés ; carte couchée → redressée
+    const cx=t.reduce((s,p)=>s+p[0],0)/4,cy=t.reduce((s,p)=>s+p[1],0)/4,o=[...t].sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+    let i0=0;o.forEach((p,i)=>{if(p[0]+p[1]<o[i0][0]+o[i0][1])i0=i});let q=[0,1,2,3].map(i=>o[(i0+i)%4]);
+    if(ar>1.15)q=[q[3],q[0],q[1],q[2]];
+    const a2=(d(q[0],q[1])+d(q[3],q[2]))/(d(q[0],q[3])+d(q[1],q[2]));if(a2<.5||a2>.95){toast('Ce contour ne ressemble pas à une carte : replace les coins');return}
+    end(q)};
+  root.addEventListener('click',e=>{if(e.target.closest('[data-crx]'))end(null);else if(e.target.closest('[data-crr]')){K=(k0||def()).map(p=>[...p]);draw()}else if(e.target.closest('[data-cro]'))ok()});
+  document.addEventListener('keydown',kd,true);addEventListener('resize',fit);requestAnimationFrame(fit);
+})}
 window.__scanDbg={gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
-  const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};return quadScore(px,c,S,arW)},rectify,cardBox,quadOf2,refineQuad,gradOf,sideLine,bgModel,wearOf,gradeOf,quality,identifyCard,loadDB,photos,imgObj,cellSigs,rankCands,sigOf,get byId(){return byId},get DB(){return DB},get CAM(){return CAM},get SCANET(){return SCANET}};
+  const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};return quadScore(px,c,S,arW)},rectify,rectifyFile,cardBox,quadOf2,refineQuad,gradOf,sideLine,bgModel,wearOf,gradeOf,quality,identifyCard,loadDB,photos,imgObj,cellSigs,rankCands,sigOf,get byId(){return byId},get DB(){return DB},get CAM(){return CAM},get SCANET(){return SCANET}};
 
 /* ---------- Liste de recherche : cartes voulues + prix cible (alerte ntfy la nuit) ---------- */
 const saveWish=()=>{ls.set('wish',wish);if(typeof syncSoon==='function')syncSoon()};
