@@ -1115,7 +1115,7 @@ body.vitOn{overflow:hidden}.vIn{max-width:1100px;margin:0 auto;padding:calc(env(
 .cam-q{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;justify-content:center;gap:8px}
 .cam-q span{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#cfd6ff}.cam-q span::before{content:'○ '}.cam-q span.ok{background:rgba(74,222,128,.2);color:#4ade80}.cam-q span.ok::before{content:'✓ '}
 .cam-bot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px}
-.gw{margin:12px 0 4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--s2)}.gw.ok{border-color:#2fae6b}.gw.no{opacity:.92}.gw-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.gw-h span{font-weight:800}
+.bid.pop{animation:bidPop .35s ease-out}@keyframes bidPop{from{transform:scale(.94);opacity:.6}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.bid.pop{animation:none}}.ambW{font-size:12px;font-weight:700;color:#e8a33a;margin-bottom:8px}.gw{margin:12px 0 4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--s2)}.gw.ok{border-color:#2fae6b}.gw.no{opacity:.92}.gw-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.gw-h span{font-weight:800}
 .gw-r{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}.gw-r span{font-size:11px;opacity:.85;display:flex;flex-direction:column}.gw-r b{font-size:16px;opacity:1}.gw-s{margin-top:6px;font-size:13px}.gw-s summary{cursor:pointer;opacity:.75}.gw-s label{font-size:12px}
 .authW{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(232,163,58,.14);border:1px solid rgba(232,163,58,.5);display:flex;flex-direction:column;gap:4px;font-size:13px}
 .slabTop{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;margin-bottom:6px}.slabTop>img{width:96px;border-radius:8px}.slabLab{width:100%;border-radius:8px;margin-bottom:6px;background:#fff}
@@ -1758,6 +1758,7 @@ const isPromo=sid=>PROMO_SIDS.has(sid)||/-P$/.test(sid);
 // Nom de série affiché : pour le japonais, le code imprimé sur la carte (SV2a…) d'abord
 const setLabel=(sid,name)=>{const n=name||setOf(sid).n;return LANG==='ja'?sid+(n?' · '+n:''):n};
 const REPRINTS={'cel25cc':'Réédition 25 ans','30th-c':'Réédition 30 ans'};
+const noTotal=sid=>{const s=setOf(sid);return !s.of||/promo/i.test(s.n)||isPromo(sid)||!!REPRINTS[sid]};
 function printed(no,sid){
   if(LANG==='ja'&&/^(PMCG\d|neo\d)$/.test(sid)){const d=JADEXR?.[sid+'-'+no];return d?'No. '+String(d).padStart(3,'0')+' (Pokédex)':'sans numéro'}
   const s=setOf(sid);if(!s.of||/promo/i.test(s.n)||isPromo(sid)||REPRINTS[sid])return esc(no);
@@ -1865,9 +1866,9 @@ function variantsOf(c){
       const parts=[TYPE[type]||v.type];
       if(v.subtype)parts.push(v.subtype);
       if(stamp.length)parts.push(stamp.join(', '));
-      if(v.size&&v.size!=='Standard')parts.push(v.size);
+      if(v.size&&!/^standard$/i.test(v.size))parts.push(v.size);
       if(v.foil)parts.push(FOIL[v.foil]||v.foil);
-      const special=(stamp.length&&!first)||!!v.foil||(v.size&&v.size!=='Standard');
+      const special=(stamp.length&&!first)||!!v.foil||(v.size&&!/^standard$/i.test(v.size));
       let p=v.pricing?.cardmarket||null;
       const ownPid=v.thirdParty?.cardmarket||p?.idProduct||null;
       if(!p&&top&&!special&&(!ownPid||ownPid===top.idProduct||vd.length===1||first))p=top;
@@ -1876,7 +1877,7 @@ function variantsOf(c){
       // Reverse vendue comme fiche à part (cartes japonaises Poké Ball / Master Ball…) : prix dans les champs « -holo »
       if(type==='reverse'&&!sfx&&p&&!refPrice(p,'')&&refPrice(p,'-holo'))sfx='-holo';
       if(special&&!refPrice(p,sfx)){others.push(parts.join(' · '));continue}
-      const plain=!stamp.length&&!v.foil&&(!v.size||v.size==='Standard');
+      const plain=!stamp.length&&!v.foil&&(!v.size||/^standard$/i.test(v.size));
       const tp=v.pricing?.tcgplayer||(plain||first?ttp:null);
       out.push({lab:parts.join(' · '),type,first,special,p,sfx,pid,us:usd(tp,type,first)});
     }
@@ -1896,6 +1897,7 @@ function variantsOf(c){
   if(!out.some(o=>o.cm)&&ttp){
     const est=[];
     for(const [k,x] of Object.entries(ttp)){const v=x&&typeof x==='object'?(x.marketPrice||x.midPrice||x.lowPrice):null;if(v>0)est.push({lab:TPLAB[k]||k,type:/reverse/i.test(k)?'reverse':'normal',est:v*FX,us:v,pid:top?.idProduct||null})}
+    est.sort((a,b)=>(a.type==='reverse')-(b.type==='reverse'));
     if(est.length||!out.length){out.length=0;out.push(...est)}
   }
   // Versions que Cardmarket ne distingue pas : on les regroupe
@@ -1945,7 +1947,8 @@ function decide0(v,st){
   if(LANG!=='fr'){
     // Pas de 2e source pour les cartes japonaises : on juge la stabilité du prix sur Cardmarket
     const xs=[v.p?.['trend'+v.sfx],v.p?.['avg7'+v.sfx],v.p?.['avg30'+v.sfx]].filter(x=>x>0);
-    const k=xs.length>1?Math.max(...xs)/Math.min(...xs):9;
+    if(xs.length<2)return{price:v.cm,conf:'moyenne',why:'Une seule source (Cardmarket), sans historique pour la confirmer'+(LANG==='ja'?' (fiche japonaise)':'')+'.'};
+    const k=Math.max(...xs)/Math.min(...xs);
     const jp=LANG==='ja'?' (fiche japonaise ; TCGplayer ne cote pas les cartes japonaises)':'';
     if(xs.length===3&&k<=1.35)return{price:v.cm,conf:'bonne',why:'Prix Cardmarket stable : tendance et moyennes 7 et 30 jours concordent'+jp+'.'};
     if(k>2.5)return{price:Math.min(...xs),conf:'faible',why:'Prix Cardmarket instable (gros écarts entre tendance et moyennes) : l\'app retient le plus bas. Vérifie les offres.'};
@@ -1965,6 +1968,8 @@ function makeState(c,extra,hint){
     if(m>=0)sel=m;
   }
   if(!vs[sel]?.cm&&vs[sel]?.est==null){const i=vs.findIndex(v=>v.cm||v.est!=null);if(i>=0)sel=i}
+  // sans indication, on part de la version normale (jamais la reverse, souvent plus chère) : le prix affiché ne doit pas surestimer
+  if(!hint&&vs[sel]?.type==='reverse'){const i=vs.findIndex(v=>v.type!=='reverse'&&(v.cm||v.est!=null));if(i>=0)sel=i}
   const st={c,vs,sel,pcx:LANG==='fr'&&PCX?undefined:null,dupe:!!DB?.dupes?.[c.id]&&!c.pmatch&&!(DB.dupes[c.id]||[]).every(x=>OFFS[LANG]?.fix&&x in OFFS[LANG].fix),extra,hint,seenIdx:hint?sel:-1};
   CS.set(c.id,st);return st;
 }
@@ -1980,6 +1985,7 @@ function cardHTML(st){
   const tags=[c.rarity&&!/^(Sans Rareté|None)$/.test(c.rarity)?`<span class="tg">${esc(c.rarity)}</span>`:'',st.extra?`<span class="tg re">${esc(st.extra)}</span>`:'',c.ensrc?'<span class="tg" title="TCGdex n\'a pas la photo française de cette carte : photo de la version anglaise, même fiche et même prix Cardmarket">🇬🇧 Photo VA</span>':''].join('');
   const vers=st.vs.length>1?`<div class="vers">${st.vs.map((x,i)=>{const dx=decide(x,st);return `<button data-v="${i}" class="${i===st.sel?'on':''}">${esc(x.shared?x.shared.join(' / '):x.lab)}${i===st.seenIdx?' ◉':''}<b>${dx?eur(dx.price):'—'}</b></button>`}).join('')}</div>`:'';
   const panel=(CLIENT?'':ownedHTML(c))+scanEtHTML(c.id,d?.price??null)+(CLIENT?clientPanel(d,c):d?`<div class="dec c-${d.conf==='faible'?'faible':d.conf==='moyenne'?'moyenne':'ok'}">
+      ${RES&&RES.list.length>1&&RES.list.some(o=>o.id===c.id)&&!st.hint?`<div class="ambW">⚠️ ${RES.list.length} cartes ont ce numéro : vérifie que la photo correspond avant d'acheter</div>`:''}
       <div class="nums"><div><div class="k">TON MAX NM · ${buyPctV('NM',d.price)} %${LANG!=='fr'?` · <span class="lg">${L().flag} ${L().code}</span>`:''}</div>
       <div class="bid" data-to="${bid(d.price)}">${eur(bid(d.price))}</div></div>
       <div class="r"><div class="k">PRIX MARCHÉ</div><span class="px">${eur(d.price)}</span></div></div>
@@ -2138,7 +2144,7 @@ function parse(q){
   if(/^\d{6}$/.test(q))q=q.slice(0,3)+'/'+q.slice(3);
   const m=q.match(/^([A-Z]*\d+[A-Z]*)\/([A-Z]*)(\d+)$/);
   if(m)return{kind:'num',a:m[1],bp:m[2],b:+m[3],label:q};
-  const p=q.match(/^([A-Z]*)(\d+)$/);
+  const p=q.match(/^([A-Z]*)(\d+[A-Z]?)$/);
   if(p)return{kind:'promo',pre:p[1],n:p[2],label:q};
   return null;
 }
@@ -2150,7 +2156,8 @@ function find(qp){
     if(!hits.length&&qp.bp)hits=cand.filter(o=>String(o.no).toUpperCase().startsWith(qp.bp));
     return hits;
   }
-  if(!qp.pre){const k=nkey(qp.n);return (byKey.get(k)||[]).filter(o=>isPromo(o.sid))}
+  // numéro seul : toutes les cartes imprimées sans « /total » (promos, séries sans total officiel, rééditions)
+  if(!qp.pre){const k=nkey(qp.n);return (byKey.get(k)||[]).filter(o=>noTotal(o.sid)||!/\//.test(printed(o.no,o.sid)))}
   if(PROMO_CODES[qp.pre]){const sid=PROMO_CODES[qp.pre];return (byKey.get(nkey(qp.n))||[]).filter(o=>o.sid===sid)}
   return byKey.get(nkey(qp.pre+qp.n))||[];
 }
@@ -2172,7 +2179,9 @@ function skelHTML(o,extra){
 function quickPrice(c){
   const vs=variantsOf(c),v=vs.find(x=>x.base&&(x.cm||x.est!=null))||vs.find(x=>x.cm||x.est!=null);
   if(!v)return '<span class="sub">pas de prix</span>';
-  const p=v.est!=null?v.est:v.cm,warn=DB?.dupes?.[c.id]?' ⚠':'';
+  // même règle que la fiche (corrections, prudence) : le prix de la liste ne doit jamais dépasser celui de la fiche
+  let p=v.est!=null?v.est:v.cm;try{const d=decide(v,{c,vs,sel:vs.indexOf(v),pcx:null,dupe:!!DB?.dupes?.[c.id]&&!c.pmatch});if(d?.price>0)p=d.price}catch(e){}
+  const warn=DB?.dupes?.[c.id]?' ⚠':'';
   return `<b>≈ ${eur(p)}${warn}</b><span class="sub">max ${eur(bid(p))}</span>`;
 }
 function rowHTML(o,extra){
@@ -2298,7 +2307,7 @@ function addHist(q){hist=[q,...hist.filter(h=>h!==q)].slice(0,30);ls.set(lk('his
 let SEEN=ls.get('seen',[]);
 function addSeen(e){SEEN=[e,...SEEN.filter(x=>!(x.id===e.id&&x.lang===e.lang))].slice(0,24);ls.set('seen',SEEN)}
 function seenHTML(){const L6=SEEN.filter(x=>x.lang===LANG).slice(0,6);if(!L6.length)return '';
-  return `<div class="seenH">Dernières cartes</div><div class="seen">${L6.map(x=>`<button class="sc" data-seen="${esc(x.id)}"><span class="si">${imgTag(x.io)}</span><span class="sb"><b>${esc(x.n)}</b><span>${esc(x.no||'')}</span>${x.max!=null?`<em>max ${eur(x.max)}</em>`:''}</span></button>`).join('')}</div>`}
+  return `<div class="seenH">Dernières cartes</div><div class="seen">${L6.map(x=>`<button class="sc" data-seen="${esc(x.id)}"><span class="si">${imgTag(x.io)}</span><span class="sb"><b>${esc(x.n)}</b><span>${esc(x.no||'')}</span>${x.max!=null&&Date.now()-(x.t||0)<864e5?`<em>max ${eur(x.max)}</em>`:''}</span></button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-seen]');if(!b)return;const x=SEEN.find(s=>s.id===b.dataset.seen&&s.lang===LANG);
   // toujours LA carte touchée (avant : on relançait la recherche du numéro → « 130 » ouvrait la promo Scalpereur au lieu de Sulfura 130/128)
   padMode(false);showCard(b.dataset.seen,x?.lang||LANG,'Carte récente');});
@@ -5549,6 +5558,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
+window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
     // les étapes s'affichent l'une après l'autre (au moins 0,6 s chacune) pour qu'on voie l'animation de lancement
@@ -5636,7 +5646,9 @@ function flyToStock(img){
 let LASTN=new WeakMap(),lastBid=0;
 function countUp(el){
   const to=+el.dataset.to;if(!isFinite(to)||el.dataset.a)return;el.dataset.a=1;
-  const from=el.classList.contains('bid')?lastBid:to*.7;if(el.classList.contains('bid'))lastBid=to;
+  // ton max : affiché tout de suite à sa vraie valeur (pas de chiffre qui défile depuis la carte précédente)
+  if(el.classList.contains('bid')){lastBid=to;el.textContent=eur(to);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');return}
+  const from=to*.7;
   if(RM.matches||Math.abs(to-from)<.01){el.textContent=eur(to);return}
   const t0=performance.now(),D=550;
   const step=n=>{const k=Math.min(1,(n-t0)/D),e=1-Math.pow(1-k,3);el.textContent=eur(from+(to-from)*e);if(k<1)requestAnimationFrame(step)};
