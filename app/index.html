@@ -1369,6 +1369,11 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 :root[data-skin=ca] .dec .px{font-size:17px;letter-spacing:-.05em;white-space:nowrap}
 :root[data-skin=ca] .etRow span{font-size:11px;letter-spacing:-.06em}
 @media (min-width:900px){:root[data-skin=ca][data-theme] .dec .bid{font-size:56px!important}:root[data-skin=ca] .dec .px{font-size:24px!important}:root[data-skin=ca] .etRow span{font-size:12.5px}}
+/* blocs de l'accueil */
+:root[data-skin=ca][data-theme] .hb{background:var(--ca-card)!important;background-image:none!important;border:0!important;box-shadow:var(--ca-sh)!important;border-radius:20px}
+:root[data-skin=ca] .hb b{font-family:var(--ca-mono);letter-spacing:-.04em}:root[data-skin=ca] .hb b.g{color:var(--ca-oktx)}:root[data-skin=ca] .hb b.o{color:var(--ca-mid)}
+:root[data-skin=ca] .hb .k{font-family:var(--ca-ui)}
+:root[data-skin=ca][data-theme] .hb.hot{box-shadow:0 0 0 2px var(--ca-pri)!important}
 </style>
 </head>
 <body>
@@ -2450,8 +2455,9 @@ function valSpark(){const H=ls.get('valH',{}),ks=Object.keys(H).sort().slice(-60
   const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),up=v[v.length-1]>=v[0],c=up?'#4ade80':'#f87171';
   const dv=v[v.length-1]-v[0];
   return `<svg class="hspark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W} ${Hh} L0 ${Hh}Z" fill="url(#hsg)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span class="hs1" style="color:${c}">${dv>=0?'+':''}${eur(dv)} sur ${v.length} jours</span>`}
+let padBoot=true; // à l'ouverture de l'appli : clavier réduit (bouton « Clavier » en bas), il s'ouvre dès qu'on touche la barre de recherche
 function idle(){
-  padMode(true);
+  if(padBoot){padMode(false);padBoot=false} // ensuite l'accueil ne rouvre plus le clavier tout seul (re-rendus, synchro, langue…)
   const ex0=L().ex[0],jv=LANG==='ja';
   $('#res').innerHTML=cartBar()+`<div class="hello"><span class="eyb"><i></i>COMPTOIR · ${L().flag} CARTES ${L().adjs.toUpperCase()}</span>
     <div class="big serif">Une carte, un numéro,<br><span class="c1">ton</span> <span class="c2">prix.</span></div>
@@ -2807,7 +2813,7 @@ function setTab(t){
 function msegUI(){const cur=MKT.includes(tab)?tab:ls.get('mkt',USER?'tendances':'stock'),n=wishAlive().length;
   document.querySelectorAll('.mseg').forEach(el=>el.innerHTML=[...(USER?[]:[['stock','Petits prix']]),['tendances','Tendances'],['wish',`${USER?'Ma wishlist':'Recherchées'}${n?' ('+n+')':''}`]].map(([k,l])=>`<button data-mk="${k}" class="${cur===k?'on':''}">${l}</button>`).join('')+(USER?'':'<button data-hunt="1">💎 Gradées</button>'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){setTab(b.dataset.mk);msegUI();return}if(e.target.closest('[data-hunt]'))huntSheet()});
-function goHome(){input='';fresh=false;RES=null;searchSeq++;show();idle();$('#res').scrollTop=0}
+function goHome(){input='';fresh=false;RES=null;searchSeq++;show();idle();padMode(true);$('#res').scrollTop=0}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
   if(b.dataset.t==='recherche'&&tab==='recherche'&&!KIOSK()){goHome();return} // 2e appui sur « Recherche » : retour à l'accueil
   setTab(b.dataset.t)});
@@ -3488,7 +3494,7 @@ function deskMode(){
   const side=$('#side'),pad=$('#pad');
   if(DESK){if(pad.parentElement!==side)side.appendChild(pad)}
   else if(pad.parentElement===side)$('#padMin').before(pad);
-  padMode(!$('#pad').hidden||!DESK);sideUI();
+  padMode(!$('#pad').hidden);sideUI();
   if(tab==='inv')invList();
   if(tab==='recherche'&&!input&&!RES)idle();
 }
