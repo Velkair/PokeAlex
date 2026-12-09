@@ -10,7 +10,9 @@ SEED = open(os.environ.get('INV_SEED', os.path.join(os.path.dirname(__file__), '
 ENGINES = os.environ.get('ENGINES', 'chromium,webkit').split(',')
 SKIP = re.compile(r'suppr|effac|réinit|reinit|vider|tout retirer|déconnect|oublier|supprimer|🗑|annuler la vente|restaurer|importer|réparer', re.I)
 TABS = ['recherche', 'inv', 'marche', 'bilan', 'reglages']
-problems = []; clicks = 0
+problems = []; clicks = 0; dead = []
+SIG_JS = "(()=>{const h=document.body.innerHTML;let x=0;for(let i=0;i<h.length;i+=7)x=(x*31+h.charCodeAt(i))|0;return [h.length,x,window.__op,location.hash,document.activeElement?.id||'',(document.querySelector('.toast,#toast')?.textContent||'')].join('|')})()"
+SKIPEFF = re.compile(r'^$|^[0-9]$|^00$|^C$|^/$', re.I)
 
 LIST_JS = r"""()=>{
  const vis=e=>{const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return false;const s=getComputedStyle(e);if(s.visibility==='hidden'||s.pointerEvents==='none'||+s.opacity===0)return false;
@@ -24,13 +26,20 @@ LIST_JS = r"""()=>{
  return out}"""
 
 def run(pw, engine, vp, nm, role):
+    def sig():
+        try: return pg.evaluate(SIG_JS)
+        except Exception: pg.wait_for_timeout(2500); return 'nav0'
     global clicks
     b = getattr(pw, engine).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, has_touch=vp[0] < 600, accept_downloads=True, service_workers='block')
     if role != 'public': ctx.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     if role == 'client': ctx.add_init_script("sessionStorage.setItem('client','1')")
     ctx.add_init_script(SEED)
-    ctx.add_init_script("window.open=()=>null;navigator.share=undefined;")
+    ctx.add_init_script("window.__op=0;window.open=()=>{window.__op++;return null};navigator.share=undefined;window.print=()=>{window.__op++};")
+    ctx.add_init_script("""(()=>{const t=Date.now()-3*864e5;if(!localStorage.getItem('xseed')){localStorage.setItem('xseed','1');
+      const inv=JSON.parse(localStorage.getItem('inv')||'[]');inv.unshift({k:'v|1|x',id:'sv03.5-199',lang:'fr',n:'Dracaufeu-ex',sid:'sv03.5',sn:'151',no:'199',pr:'199/165',price:280,paid:150,q:1,st:'vendu',sp:300,fee:15,plat:'Vinted',d:t,t,u:t,sh:'pack',sht:{pack:t},buyer:'Léo'});
+      localStorage.setItem('inv',JSON.stringify(inv));const w=JSON.parse(localStorage.getItem('wish')||'[]');w.push({k:'c|1',id:'sv03.5-199',lang:'fr',n:'Dracaufeu-ex',pr:'199/165',t,u:t,cli:{name:'Léo',ct:'0612345678'}});localStorage.setItem('wish',JSON.stringify(w));
+      localStorage.setItem('lot',JSON.stringify([{k:'fr|sv03.5-199|',id:'sv03.5-199',lang:'fr',n:'Dracaufeu-ex',sid:'sv03.5',sn:'151',no:'199',pr:'199/165',price:280,q:1,et:'NM',offer:200}]))}})()""")
     ctx.route(re.compile(r'ntfy\.sh|wa\.me|mailto:|vinted\.|ebay\.|cardmarket\.'), lambda r: r.abort())
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
@@ -81,13 +90,17 @@ def run(pw, engine, vp, nm, role):
                 m = [x for x in items2 if (x['t'], x['cls']) == key]
                 if not m: continue
                 try:
-                    last[0]=tab+':'+it['t']; pg.locator(f'[data-crawl="{m[0]["i"]}"]').click(timeout=1500, force=True); clicks += 1
+                    before = sig(); last[0]=tab+':'+it['t']; pg.locator(f'[data-crawl="{m[0]["i"]}"]').click(timeout=1500, force=True); clicks += 1
                 except Exception as e:
                     continue
                 pg.wait_for_timeout(350)
+                try: after = pg.evaluate(SIG_JS)
+                except Exception:
+                    after = 'nav'; pg.wait_for_timeout(2500)
+                if after == before and not SKIPEFF.search(it['t']): dead.append(f"{tag} [{tab}] « {it['t']} »")
                 # deuxième niveau : boutons apparus dans une feuille ouverte
                 sub = pg.evaluate(LIST_JS)
-                newb = [x for x in sub if (x['t'], x['cls']) not in seen and not SKIP.search(x['t'])][:12]
+                newb = [x for x in sub if (x['t'], x['cls']) not in seen and not SKIP.search(x['t'])][:40]
                 for x in newb:
                     try:
                         last[0]=tab+':'+it['t']+'>'+x['t']; pg.locator(f'[data-crawl="{x["i"]}"]').click(timeout=800, force=True); clicks += 1; pg.wait_for_timeout(200)
@@ -110,5 +123,5 @@ with sync_playwright() as pw:
         try: run(pw, *c)
         except Exception as e: problems.append(f'{c[0]}/{c[2]}/{c[3]} plantage du robot : {str(e)[:200]}')
         print(f'{c[0]}/{c[2]}/{c[3]} fini en {time.time()-t0:.0f}s, clics cumulés {clicks}', flush=True)
-print('\n'.join(problems) or 'AUCUN PROBLÈME')
+print('\n'.join(problems) or 'AUCUN PROBLÈME'); print('BOUTONS SANS EFFET VISIBLE (' + str(len(dead)) + ') :'); print('\n'.join(sorted(set(dead))))
 print('clics', clicks)

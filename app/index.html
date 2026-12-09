@@ -1787,15 +1787,21 @@ function mapUrl(code,big){
   return `https://images.pokemontcg.io/${code}${big?'_hires':''}.png`;
 }
 const isProxyImg=(id,img)=>!img&&IMGMAP?.[id]?.[0]==='=';
+// Contrôle photo par photo (déc. 2026) : images manquantes retrouvées (même numéro, vérifiées à l'œil) et images fausses écartées
+const IMGX={"fr:ex7-88":"https://images.pokemontcg.io/ex7/88.png","en:ex7-88":"https://images.pokemontcg.io/ex7/88.png","en:bwp-BW04":"https://images.pokemontcg.io/bwp/BW04.png","en:bwp-BW05":"https://images.pokemontcg.io/bwp/BW05.png","en:ecard3-H01":"https://images.pokemontcg.io/ecard3/H1.png","en:ecard3-H02":"https://images.pokemontcg.io/ecard3/H2.png","en:ecard3-H03":"https://images.pokemontcg.io/ecard3/H3.png","en:ecard3-H04":"https://images.pokemontcg.io/ecard3/H4.png","en:ecard3-H05":"https://images.pokemontcg.io/ecard3/H5.png","en:ecard3-H06":"https://images.pokemontcg.io/ecard3/H6.png","en:ecard3-H07":"https://images.pokemontcg.io/ecard3/H7.png","en:ecard3-H08":"https://images.pokemontcg.io/ecard3/H8.png","en:ecard3-H09":"https://images.pokemontcg.io/ecard3/H9.png","en:swshp-SWSH303":"https://images.pokemontcg.io/swshp/SWSH303.png","en:swshp-SWSH304":"https://images.pokemontcg.io/swshp/SWSH304.png","en:swshp-SWSH305":"https://images.pokemontcg.io/swshp/SWSH305.png","en:svp-202":"https://images.pokemontcg.io/svp/202.png"};
+const IMGBAD=new Set(['svp-166','svp-174','svp-182','svp-194','svp-202','svp-208','swshp-SWSH301','hgssp-HGSS18'].flatMap(i=>['fr:'+i,'en:'+i])); // toutes les sources montrent une autre carte (ex au lieu de non-ex…) ou le dos : pas de photo plutôt qu'une fausse
+const imgBad=(lg,id,sid)=>IMGBAD.has(lg+':'+id)||(lg==='ja'&&sid==='SCS'); // ja SCS : les images Limitless sont celles du deck SCd
 function photos(o,big){
   const u=[],lg=o.lang||LANG;
+  if(IMGX[lg+':'+o.id])u.push(IMGX[lg+':'+o.id]);
+  if(IMGBAD.has(lg+':'+o.id))return u;
   if(o.image)u.push(o.image+(big?'/high.webp':'/low.webp'));
   if(lg==='ja'){
     const n=/^\d+$/.test(o.no)?String(+o.no):String(o.no),pj=JAP?.[o.id]?.img;
     if(pj)u.push('https://www.pokemon-card.com/assets/images/card_images/large/'+pj);
     // photo vérifiée carte par carte (numéro + nom contrôlés) quand Limitless n'a pas la carte
     const jm=IMGMAP?.['ja:'+o.id];if(jm){u.push(mapUrl(jm,big));if(big)u.push(mapUrl(jm,false))}
-    for(const sz of big?['LG','SM']:['SM'])u.push(`${LIMJ}${o.sid}/${o.sid}_${n}_R_JP_${sz}.png`);
+    if(o.sid!=='SCS')for(const sz of big?['LG','SM']:['SM'])u.push(`${LIMJ}${o.sid}/${o.sid}_${n}_R_JP_${sz}.png`);
   }else if(IMGMAP?.[o.id]){u.push(mapUrl(IMGMAP[o.id],big));if(big)u.push(mapUrl(IMGMAP[o.id],false))}
   return [...new Set(u)];
 }
@@ -2212,7 +2218,7 @@ async function loadMain(id,seq,retry){
   if(st.pcx===undefined)fillPcx([id]);
 }
 async function renderHits(hits,label,head,seq,hint){
-  hits=[...hits].slice(0,12);
+  hits=[...hits].slice(0,40); // jamais couper : la bonne carte doit toujours être proposée
   if(lastSet){const i=hits.findIndex(h=>h.sid===lastSet);if(i>0)hits=[hits[i],...hits.slice(0,i),...hits.slice(i+1)]}
   const extra=new Map(),list=[];
   for(const h of hits){list.push(h);for(const r of reprintsOf(h))if(!hits.includes(r)&&!extra.has(r.id)){extra.set(r.id,`${REPRINTS[r.sid]} du ${h.no}/${String(setOf(h.sid).of).padStart(3,'0')}`);list.push(r)}}
@@ -6174,17 +6180,19 @@ function visDesc(src,sx,sy,sw,sh){
 function visSim(a,ao,b,bo){let s1=0,s2=0;for(let i=0;i<63;i++)s1+=a[ao+i]*b[bo+i];for(let i=63;i<VIS_N;i++)s2+=a[ao+i]*b[bo+i];return (.8*s1+.2*s2)/16129}
 // Index visuel de toutes les cartes de la langue (calculé la nuit) : gardé sur l'appareil, rechargé seulement s'il change
 const VIS={};
+// empreintes faites sur une image fausse : neutralisées (la carte ne sera jamais « reconnue » à tort)
+function visClean(X,lang){X.ids.forEach((id,i)=>{if(imgBad(lang,id,id.slice(0,id.lastIndexOf('-'))))X.b.fill(0,i*VIS_N,(i+1)*VIS_N)});return X}
 function loadVis(lang=LANG){
   if(VIS[lang])return VIS[lang];
   return VIS[lang]=(async()=>{
     try{
       const M=await getJSON('data/vis.json?t='+Math.floor(Date.now()/36e5),1,8000).catch(()=>null),m=M?.[lang];
       const key='vis-'+lang,c=await idbGetK('kv',key);
-      if(c&&(!m||c.v===m.v))return {ids:c.ids,b:new Int8Array(c.b),v:c.v};
+      if(c&&(!m||c.v===m.v))return visClean({ids:c.ids,b:new Int8Array(c.b),v:c.v},lang);
       if(!m)return null;
       const [J,B]=await Promise.all([getJSON(`data/vis-${lang}.json?v=${m.v}`,2,30000),fetch(`data/vis-${lang}.bin?v=${m.v}`).then(r=>r.ok?r.arrayBuffer():Promise.reject())]);
       if(!J?.ids||B.byteLength!==J.ids.length*VIS_N)return c?{ids:c.ids,b:new Int8Array(c.b),v:c.v}:null;
-      idbPutK('kv',key,{v:m.v,ids:J.ids,b:B});return {ids:J.ids,b:new Int8Array(B),v:m.v};
+      idbPutK('kv',key,{v:m.v,ids:J.ids,b:B});return visClean({ids:J.ids,b:new Int8Array(B),v:m.v},lang);
     }catch(e){VIS[lang]=null;return null}
   })();
 }

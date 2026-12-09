@@ -8,7 +8,7 @@ N = int(os.environ.get('AUDIT_N', '400')); NP = int(os.environ.get('AUDIT_NP', '
 ADMIN_H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'
 JS = r"""async ([lang,N,NP])=>{const A=window.__audit;A.setLang(lang,true);await A.loadDB();const DB=A.DB,out={lang,n:0,miss:[],wrong1:[],amb:0,ambMax:0,ambEx:[],price:[],pchk:0};
  let s=12345;const rnd=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
- const ids=DB.cards.map(c=>c[0]),pick=[];for(let i=0;i<N;i++)pick.push(ids[Math.floor(rnd()*ids.length)]);
+ const ids=DB.cards.map(c=>c[0]),pick=[];if(N>=ids.length){pick.push(...ids);for(let i=pick.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pick[i],pick[j]]=[pick[j],pick[i]]}}else for(let i=0;i<N;i++)pick.push(ids[Math.floor(rnd()*ids.length)]);
  const strip=x=>String(x).replace(/<[^>]+>/g,'').trim();
  for(const id of pick){const o=A.byId.get(id);if(!o)continue;const q=strip(A.printed(o.no,o.sid)).split(/\s/)[0];const qp=A.parse(q);out.n++;
    if(!qp){out.skip=(out.skip||0)+1;continue} // carte sans numéro tapable (Zarbi « C », vieilles japonaises « sans numéro ») : recherche par nom
@@ -53,6 +53,17 @@ with sync_playwright() as p:
             crit += 1; print('  CRITIQUE écran : ' + q + ' → ' + str(got and got['id']) + ' au lieu de ' + cid)
         elif exp and (exp['p'] not in got['t'] or exp['mx'] not in got['t']):
             crit += 1; print('  CRITIQUE écran : prix affiché ≠ prix calculé pour ' + q, exp, got['t'][:120].replace('\n', ' '))
-    print(f'== écran : {len(sample)} numéros tapés au clavier vérifiés')
+    # numéros partagés : la bonne carte doit toujours être proposée à l'écran (carte principale ou liste « compare la photo »)
+    amb = pg.evaluate("""async()=>{const A=window.__audit;const out=[];let s=4242;const r=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
+      for(let i=0;i<3000&&out.length<int_n;i++){const c=A.DB.cards[Math.floor(r()*A.DB.cards.length)],o=A.byId.get(c[0]);const q=String(A.printed(o.no,o.sid)).replace(/<[^>]+>/g,'');const qp=A.parse(q);if(qp&&A.find(qp).length>1)out.push([o.id,q])}
+      const big=A.DB.cards.map(c=>A.byId.get(c[0])).find(o=>{const q=String(A.printed(o.no,o.sid)).replace(/<[^>]+>/g,'');const qp=A.parse(q);return qp&&A.find(qp).length>12});
+      if(big)out.push([big.id,String(A.printed(big.no,big.sid)).replace(/<[^>]+>/g,'')]);return out}""".replace('int_n', os.environ.get('AUDIT_UI', '20')))
+    for cid, q in amb:
+        pg.keyboard.press('Escape')
+        for ch in q: pg.keyboard.press(ch)
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(1200)
+        ids = pg.evaluate("[...document.querySelectorAll('#res .card[data-id],#res [data-pick]')].map(e=>e.dataset.id||e.dataset.pick)")
+        if cid not in ids: crit += 1; print('  CRITIQUE écran : ' + q + ' → ' + cid + ' absente de la liste (' + str(len(ids)) + ' cartes)')
+    print(f'== écran : {len(sample)} numéros tapés au clavier vérifiés + {len(amb)} numéros partagés par plusieurs cartes')
     b.close()
 print('CRITIQUES :', crit); sys.exit(1 if crit else 0)
