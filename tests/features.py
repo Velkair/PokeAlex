@@ -49,10 +49,25 @@ with sync_playwright() as p:
   pg.evaluate("document.querySelector('[data-gclose]')?.click()")
   pg.evaluate("document.querySelector('#nav button[data-t=inv]').click()");pg.wait_for_timeout(300)
   pg.evaluate("document.querySelector('[data-im=sold]')?.click()");pg.wait_for_timeout(400)
-  if pg.locator('#iList [data-hist]').count():
-    pg.locator('#iList [data-hist]').first.click();pg.wait_for_timeout(400);t=pg.locator('#gIn').inner_text();ok('historique',"Vente" in t and 'Achat' in t,t[:300])
+  if pg.locator('#iList [data-chist]').count():
+    pg.locator('#iList [data-chist]').first.click();pg.wait_for_timeout(400);t=pg.locator('#gIn').inner_text();ok('historique',"Vente" in t and 'Achat' in t,t[:300])
   else: ok('bouton historique',False,pg.locator('#iList').inner_text()[:200])
 
+  # régression : « Dernières cartes » doit rouvrir LA carte touchée (Sulfura 130/128, pas la promo 130)
+  pg.evaluate("document.querySelector('[data-gclose]')?.click()")
+  pg.evaluate("document.querySelector('#nav button[data-t=recherche]').click()");pg.wait_for_timeout(300)
+  search('130')
+  pick = pg.locator('#res .card', has_text='Sulfura')
+  if pick.count(): pick.first.click(); pg.wait_for_timeout(2500)
+  else: search('130/128')
+  pg.keyboard.press('Escape'); pg.evaluate("document.querySelector('#res')&&window.scrollTo(0,0)")
+  pg.evaluate("[...document.querySelectorAll('button')].find(b=>/Accueil/.test(b.textContent))?.click()"); pg.wait_for_timeout(800)
+  sc = pg.locator('[data-seen]', has_text='Sulfura')
+  if sc.count():
+      sc.first.click(); pg.wait_for_timeout(3000)
+      nm = pg.locator('#res .card .nm').first.inner_text() if pg.locator('#res .card .nm').count() else ''
+      ok('dernières cartes → bonne carte (Sulfura)', 'Sulfura' in nm and pg.locator('#res .card').count() == 1, nm)
+  else: ok('Sulfura dans les dernières cartes', False, pg.locator('body').inner_text()[:200])
   ok('a AUCUNE ERREUR JS', not E, E)
   b.close()
   b, pg, E = ctx(p)

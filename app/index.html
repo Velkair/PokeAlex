@@ -1000,7 +1000,7 @@ select{-webkit-appearance:none;appearance:none;background-image:url("data:image/
 .hb:hover{border-color:var(--pri)}.hb .k{font:700 10.5px Inter;letter-spacing:1.2px;color:var(--mut);text-transform:uppercase}
 .hb b{font:800 26px var(--num);letter-spacing:-.6px;line-height:1.1}.hb b.o{color:var(--gold)}.hb b.g{color:#4ade80}.hb .hs{font-size:12px;color:var(--mut)}
 .hbw{grid-column:1/-1;background:linear-gradient(160deg,rgba(43,69,200,.32),var(--s1) 65%)}.hbw .hv{font-size:32px}.hbw .hspark{width:100%;height:42px;margin-top:4px}
-.hsr{display:flex;justify-content:space-between;width:100%;font-size:12px;margin-top:6px;gap:6px}.hsr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hsr em{font-style:normal;color:var(--mut)}
+.hsr{display:flex;justify-content:space-between;width:100%;font-size:12px;margin-top:6px;gap:6px}.hsr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hsr em{font-style:normal;color:var(--mut);white-space:nowrap;flex-shrink:0}.hsr span{min-width:0}.hb.hbSolo{grid-column:1/-1}
 .pbar{display:block;width:100%;height:6px;border-radius:3px;background:rgba(157,180,255,.14);overflow:hidden;margin-top:3px}.pbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#9db4ff,#c4a7ff)}
 .hbEdit{display:block;margin:8px auto 0;font-size:12.5px}
 .hbL{display:flex;flex-direction:column;gap:8px;margin:12px 0}.hbR{display:flex;align-items:center;gap:6px}.hbR .sec{width:42px;height:38px;margin:0;padding:0}
@@ -1677,7 +1677,9 @@ async function idbGetK(st,k){const db=await idb();if(!db)return null;return new 
 async function idbPutK(st,k,v){const db=await idb();if(!db)return;try{db.transaction(st,'readwrite').objectStore(st).put(v,k)}catch(e){}}
 const idbGet=()=>idbGetK('kv',lk('db')),idbSet=v=>idbPutK('kv',lk('db'),v);
 const CC=new Map(),FRESH=6*36e5;
-async function fetchCard(id,lang){
+// noms de séries en français (TCGdex renvoie parfois le nom anglais, ex. « SVP Black Star Promos »)
+async function fetchCard(id,lang){const v=await fetchCard0(id,lang),L=lang||LANG,sid=v?.d?.set?.id,n=L==='fr'&&L===LANG&&sid?setOf(sid).n:'';return n&&v.d.set.name!==n?{...v,d:{...v.d,set:{...v.d.set,name:n}}}:v}
+async function fetchCard0(id,lang){
   lang=lang||LANG;const key=lang==='fr'?id:lang+':'+id;
   if(lang==='ja'&&LIMO.has(id)){await loadJaP();return {t:Date.now(),d:limCard(id)}}
   const m=CC.get(key);if(m&&!m.stale&&Date.now()-m.t<FRESH)return m;
@@ -2298,7 +2300,8 @@ function addSeen(e){SEEN=[e,...SEEN.filter(x=>!(x.id===e.id&&x.lang===e.lang))].
 function seenHTML(){const L6=SEEN.filter(x=>x.lang===LANG).slice(0,6);if(!L6.length)return '';
   return `<div class="seenH">Dernières cartes</div><div class="seen">${L6.map(x=>`<button class="sc" data-seen="${esc(x.id)}"><span class="si">${imgTag(x.io)}</span><span class="sb"><b>${esc(x.n)}</b><span>${esc(x.no||'')}</span>${x.max!=null?`<em>max ${eur(x.max)}</em>`:''}</span></button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-seen]');if(!b)return;const x=SEEN.find(s=>s.id===b.dataset.seen&&s.lang===LANG);
-  if(x&&x.q){input=x.q;go();return}const o=byId.get(b.dataset.seen);if(o){padMode(false);renderHits([o],o.n,'',++searchSeq)}});
+  // toujours LA carte touchée (avant : on relançait la recherche du numéro → « 130 » ouvrait la promo Scalpereur au lieu de Sulfura 130/128)
+  padMode(false);showCard(b.dataset.seen,x?.lang||LANG,'Carte récente');});
 /* Historique quotidien de la valeur du stock (courbe façon Revolut) */
 function recVal(v){const H=ls.get('valH',{}),k=new Date().toISOString().slice(0,10);H[k]=Math.round(v*100)/100;const ks=Object.keys(H).sort();while(ks.length>120)delete H[ks.shift()];ls.set('valH',H)}
 function valSpark(){const H=ls.get('valH',{}),ks=Object.keys(H).sort().slice(-60),v=ks.map(k=>H[k]);
@@ -2526,7 +2529,9 @@ function seriesStats(lang){
   for(const i of stockItems()){if(lang&&i.lang!==lang)continue;const k=i.lang+'|'+i.sid;if(!m.has(k))m.set(k,{lang:i.lang,sid:i.sid,sn:i.lang==='ja'?i.sid:i.sn,ids:new Set(),val:0});const x=m.get(k);x.ids.add(i.id);x.val+=(VP(i)||0)*i.q}
   return [...m.values()].map(x=>{const S=x.lang===LANG?setOf(x.sid):{};const tot=S.tot||S.of||0;return {...x,n:x.ids.size,tot,pct:tot?Math.min(100,Math.round(x.ids.size/tot*100)):null}}).sort((a,b)=>b.n-a.n);
 }
-function hbFill(){const b=$('#hbBox');if(b)try{b.innerHTML=homeBlocks()}catch(e){console.error(e)}}
+function hbFill(){const b=$('#hbBox');if(b)try{b.innerHTML=homeBlocks();hbSolo()}catch(e){console.error(e)}}
+// un bloc seul sur sa ligne prend toute la largeur (pas de trou à droite)
+function hbSolo(){requestAnimationFrame(()=>{const L=[...document.querySelectorAll('.hblocks>.hb')];L.forEach(x=>x.classList.remove('hbSolo'));const l=L[L.length-1],p=L[L.length-2];if(l&&!l.classList.contains('hbw')&&(!p||Math.abs(p.offsetTop-l.offsetTop)>4))l.classList.add('hbSolo')})}
 function homeBlocks(){
   if(SIMPLE())return '';
   const st=stockItems(),val=st.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
@@ -2803,7 +2808,7 @@ function soldList(it){
     <div class="st">${new Date(i.d||i.t).toLocaleDateString('fr-FR')}${i.plat?' · '+esc(i.plat):''}${i.fee?' · frais '+eur(i.fee):''}</div>${shOf(i)!=='paid'?`<div class="ichips">${shTag(i)}</div>`:''}</div>
     <div class="p"><b>${eur((i.sp||0)*i.q)}</b>${i.paid!=null?`<span class="${profit(i)>=0?'':'koc'}">${profit(i)>=0?'+':''}${eur(profit(i))}</span>`:'<span class="sub">achat ?</span>'}</div>
     <button class="del" data-undo="1" aria-label="Annuler la vente">↩</button>
-    <div class="iact">${shNext(i)?`<button data-shnext="${esc(i.k)}">${shNext(i)[1]}</button>`:''}<button data-fac="${esc(i.k)}">🧾 Facture${i.fac?' '+esc(i.fac):''}</button><button data-hist="${esc(i.k)}">📜 Historique</button></div></div>`).join('')+(isf.fsel?`<div class="fselBar"><button class="addInv" id="fselGo" ${fsel.size?'':'disabled'}>🧾 Créer la facture (${fsel.size} vente${fsel.size>1?'s':''})</button></div>`:'');
+    <div class="iact">${shNext(i)?`<button data-shnext="${esc(i.k)}">${shNext(i)[1]}</button>`:''}<button data-fac="${esc(i.k)}">🧾 Facture${i.fac?' '+esc(i.fac):''}</button><button data-chist="${esc(i.k)}">📜 Historique</button></div></div>`).join('')+(isf.fsel?`<div class="fselBar"><button class="addInv" id="fselGo" ${fsel.size?'':'disabled'}>🧾 Créer la facture (${fsel.size} vente${fsel.size>1?'s':''})</button></div>`:'');
 }
 const profit=i=>((i.sp||0)-(i.paid||0))*i.q-(i.fee||0);
 $('#iMode').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;isf.mode=b.dataset.im;isf.sort='t';invView()});
@@ -2879,7 +2884,7 @@ function drawEd(){
   <label class="edl">Note<input id="edNote" placeholder="ex. petit défaut au dos, toploader…" value="${esc(i.note||'')}"></label>
   ${edSell?sellForm(i):`<button class="addInv" id="edSellBtn">💶 Vendre${i.q>1?' (une partie ou tout)':''}</button>`}
   <button class="sec" id="edAd" style="width:100%;margin-top:8px">📝 Créer l'annonce ${useEbay?'Vinted / eBay':'Vinted'}</button>
-  <button class="sec" data-hist="${esc(i.k)}" style="width:100%;margin-top:8px">📜 Historique et preuves</button>
+  <button class="sec" data-chist="${esc(i.k)}" style="width:100%;margin-top:8px">📜 Historique et preuves</button>
   <div class="btns" style="margin-top:10px"><a href="#" class="alt" id="edOpen" onclick="return false">Fiche prix</a><a href="#" class="alt" id="edDel" onclick="return false">Supprimer</a></div>
   <button class="close" id="edClose">Fermer</button>`;
 }
@@ -4221,7 +4226,7 @@ async function histCard(k){const i=inv.find(x=>x.k===k);if(!i)return;const k0=i.
   gSheet(`<h2>🧾 Historique</h2><div class="small">${esc(i.fr||i.n)} · ${esc(i.pr||i.no)}</div><div class="hiL">${L.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
   ${pf?`<img src="${pf.img}" alt="Photos avant envoi" class="hiImg"><div class="small">Garde cette planche : en cas de litige (« carte abîmée à la réception »), elle prouve l'état des coins avant l'envoi.</div><a class="sec" href="${pf.img}" download="preuve-${esc((i.n||'carte').replace(/[^\w]+/g,'-'))}.jpg" style="display:grid;place-items:center;text-decoration:none">📥 Télécharger la preuve</a>`:'<div class="small">Pas encore de photos : fais les « 📸 Photos de l\'annonce » avant l\'envoi, elles servent aussi de preuve.</div>'}
   <button class="close" data-gclose="1">Fermer</button>`)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hist]');if(!b)return;e.preventDefault();e.stopPropagation();if(!$('#invSheet').hidden)$('#invSheet').hidden=true;histCard(b.dataset.hist)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chist]');if(!b)return;e.preventDefault();e.stopPropagation();if(!$('#invSheet').hidden)$('#invSheet').hidden=true;histCard(b.dataset.chist)},true);
 
 /* ---------- Photos d'annonce : 1 photo par face → couverture recto, planche des 8 coins, verso ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-annscan]');if(!b)return;const id=b.dataset.annscan,o=byId.get(id),S=scanEtFor(id);if(!o)return;
