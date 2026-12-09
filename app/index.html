@@ -1115,6 +1115,8 @@ body.vitOn{overflow:hidden}.vIn{max-width:1100px;margin:0 auto;padding:calc(env(
 .cam-q{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;justify-content:center;gap:8px}
 .cam-q span{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#cfd6ff}.cam-q span::before{content:'○ '}.cam-q span.ok{background:rgba(74,222,128,.2);color:#4ade80}.cam-q span.ok::before{content:'✓ '}
 .cam-bot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px}
+.annG{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.annT{display:block;text-decoration:none;color:inherit}.annT img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.25)}.annT span{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:4px;text-align:center}
+.annO{display:flex;gap:10px;align-items:center;font-size:14px;margin:8px 0}.annO input{width:20px;height:20px}
 #crop{position:fixed;inset:0;z-index:70;background:#0b0d12;color:#fff;display:flex;flex-direction:column;font-family:Inter,system-ui;touch-action:none;user-select:none;-webkit-user-select:none}
 #crop .cr-h{padding:calc(env(safe-area-inset-top) + 12px) 18px 8px;text-align:center}#crop .cr-h b{display:block;font-size:17px}#crop .cr-h span{font-size:13px;opacity:.72}
 #crop .cr-st{flex:1;position:relative;margin:6px 12px;min-height:0}#crop canvas{position:absolute;left:0;top:0}#crop svg{position:absolute;left:0;top:0;overflow:visible}
@@ -3675,7 +3677,7 @@ document.addEventListener('change',e=>{if(e.target.id==='scanIn')scanFile(e.targ
 
 /* ================= Scan pro : cadrage caméra, recto + verso, état estimé ================= */
 const RW=630,RH=880,RR=30; // carte redressée (63×88 mm) et rayon des coins arrondis
-let CAM=null,SCANET=null,SCAN_PENDING=null;
+let CAM=null,SCANET=null,SCAN_PENDING=null,LASTSHOTS=null;
 function scanPend(ids){if(SCAN_PENDING&&Date.now()-SCAN_PENDING.t<6e5&&ids?.length){SCANET={...SCAN_PENDING,ids};SCAN_PENDING=null}}
 const scanEtFor=id=>SCANET&&SCANET.ids.includes(id)?SCANET:null;
 /* --- géométrie : gradients, droites des 4 bords, homographie --- */
@@ -4025,6 +4027,7 @@ function scanEtHTML(id,price){
     <div class="se-qs"><div class="se-qt">Surface : incline la carte sous la lumière et réponds</div>
     ${q('pli','Pli / coin corné',['Non','Léger','Marqué'])}${q('ray','Rayures / marques',['Non','Légères','Nettes'])}${q('dech','Déchirure / eau / tache',['Non','Oui'])}</div>
     <div class="se-c"><span>Corriger l'état :</span>${ETS.map(k=>`<button data-seet="${k}" class="${et===k?'on':''}">${k}</button>`).join('')}</div>
+    ${!CLIENT&&LASTSHOTS&&LASTSHOTS.t===S.t?`<button class="addInv" data-annscan="${esc(id)}" style="width:100%;margin:10px 0 0">📸 Créer les photos d'annonce (recto, planche des coins, verso)</button>`:''}
     <div class="se-f">Estimation calculée sur tes photos (centrage mesuré, blanchiment des coins et des bords). Ce n'est pas une gradation officielle.</div>
   </div>`;
 }
@@ -4032,6 +4035,70 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-seq],[data-seet]');if(!b)return;const box=b.closest('.scanEt'),S=box&&scanEtFor(box.dataset.seid);if(!S)return;
   if(b.dataset.seq){const [k,v]=b.dataset.seq.split(':');S.ans={...(S.ans||{}),[k]:+v};S.man=null}else S.man=b.dataset.seet;
   S.et=S.man||gradeReport(S)?.et;box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null);
+});
+/* ---------- Photos d'annonce : 1 photo par face → couverture recto, planche des 8 coins, verso ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-annscan]');if(!b)return;const id=b.dataset.annscan,o=byId.get(id),S=scanEtFor(id);if(!o)return;
+  annOpen({n:o.n,no:printed(o.no,o.sid).replace(/<[^>]+>/g,''),sn:setOf(o.sid).n||o.sid,lang:LANG,et:S?(S.man||gradeReport(S)?.et):null})});
+let ANNOPT=ls.get('annOpt',{cen:true,wm:true}),ANN=null;
+// carte redressée en haute définition, avec une marge autour (pour voir le bord réel des coins)
+function annWarp(sh){const cv=sh.src,k=sh.k,dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),hs=(dd(k[0],k[3])+dd(k[1],k[2]))/2;
+  const H=Math.round(Math.max(880,Math.min(1760,hs*1.15))),W=Math.round(H*RW/RH),m=Math.round(W*.035),full=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;
+  const Hm=homog([[m,m],[W+m,m],[W+m,H+m],[m,H+m]],k),img=warp(full,cv.width,cv.height,Hm,W+2*m,H+2*m),c=document.createElement('canvas');c.width=W+2*m;c.height=H+2*m;c.getContext('2d').putImageData(img,0,0);return {c,W,H,m,hs}}
+function annRR(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function annCard(x,A,X,Y,w){const h=w*A.H/A.W,r=w*.045;x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=w*.06;x.shadowOffsetY=w*.025;annRR(x,X,Y,w,h,r);x.fillStyle='#000';x.fill();x.restore();
+  x.save();annRR(x,X,Y,w,h,r);x.clip();x.imageSmoothingQuality='high';x.drawImage(A.c,A.m,A.m,A.W,A.H,X,Y,w,h);x.restore();return h}
+function annBg(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b1f27');g.addColorStop(1,'#0c0e12');x.fillStyle=g;x.fillRect(0,0,W,H)}
+const annFont=(w,sz)=>`${w} ${sz}px Inter,-apple-system,system-ui,sans-serif`;
+function annWm(x,W,H,info){if(!ANNOPT.wm)return;x.save();x.font=annFont(600,24);x.fillStyle='rgba(255,255,255,.55)';x.textAlign='center';x.fillText(`${brand.name||'PokéAlex'} · ${info.n} ${info.no||''} · photo non retouchée`,W/2,H-28);x.restore()}
+function annCover(A,info,face){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');annBg(x,W,H);
+  const w=Math.min(W-150,(H-190)*A.W/A.H),h=w*A.H/A.W;annCard(x,A,(W-w)/2,(H-h)/2-18,w);
+  x.font=annFont(700,22);x.fillStyle='rgba(255,255,255,.7)';x.textAlign='left';x.fillText(face,40,52);annWm(x,W,H,info);return c}
+function annBoard(F,B,info,cen){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');annBg(x,W,H);
+  x.textAlign='left';x.fillStyle='#fff';x.font=annFont(800,38);let t=info.n||'Carte Pokémon';while(x.measureText(t).width>W-300&&t.length>4)t=t.slice(0,-2)+'…';x.fillText(t,40,68);
+  x.font=annFont(600,24);x.fillStyle='rgba(255,255,255,.65)';x.fillText([info.no,info.sn,info.et?'État '+info.et:''].filter(Boolean).join(' · '),40,104);
+  x.textAlign='right';x.font=annFont(700,20);x.fillStyle='#40d68c';x.fillText('ZOOM DES COINS',W-40,68);x.fillStyle='rgba(255,255,255,.5)';x.font=annFont(500,20);x.fillText('photos non retouchées',W-40,98);
+  // les deux faces
+  const faces=[[F,'RECTO'],[B,'VERSO']].filter(a=>a[0]),cw=faces.length===2?325:360,cy=140,ch=cw*RH/RW;
+  faces.forEach(([A,l],i)=>{const X=faces.length===2?(i?W/2+50:W/2-50-cw):(W-cw)/2;annCard(x,A,X,cy,cw);x.textAlign='center';x.font=annFont(700,20);x.fillStyle='rgba(255,255,255,.75)';x.fillText(l,X+cw/2,cy+ch+34)});
+  // les coins : un rang par face
+  const z=228,g=(W-80-4*z)/3,lab=['↖ haut gauche','↗ haut droit','↘ bas droit','↙ bas gauche'];let y=cy+ch+64;
+  for(const [A,l] of faces){x.textAlign='left';x.font=annFont(700,20);x.fillStyle='rgba(255,255,255,.75)';x.fillText('COINS · '+l,40,y);y+=14;
+    const s=Math.round(A.W*.13)+A.m;
+    [[0,0],[A.c.width-s,0],[A.c.width-s,A.c.height-s],[0,A.c.height-s]].forEach(([sx,sy],i)=>{const X=40+i*(z+g);x.save();annRR(x,X,y,z,z,16);x.clip();x.imageSmoothingQuality='high';x.drawImage(A.c,sx,sy,s,s,X,y,z,z);x.restore();
+      x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;annRR(x,X,y,z,z,16);x.stroke();
+      x.font=annFont(600,17);const tw=x.measureText(lab[i]).width+16;x.fillStyle='rgba(0,0,0,.62)';annRR(x,X+8,y+z-34,tw,26,13);x.fill();x.fillStyle='#fff';x.textAlign='left';x.fillText(lab[i],X+16,y+z-15)});
+    y+=z+40}
+  if(ANNOPT.cen&&cen){const f=cen.f,b=cen.b,txt=[f&&f.lr!=null&&!f.ex?`recto ${Math.max(f.lr,100-f.lr)}/${Math.min(f.lr,100-f.lr)}`:'',b&&b.lr!=null?`verso ${Math.max(b.lr,100-b.lr)}/${Math.min(b.lr,100-b.lr)}`:''].filter(Boolean).join(' · ');
+    if(txt){x.textAlign='center';x.font=annFont(600,22);x.fillStyle='rgba(255,255,255,.8)';x.fillText('Centrage gauche/droite mesuré : '+txt,W/2,Math.min(y-6,H-70))}}
+  annWm(x,W,H,info);return c}
+const annBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+async function annOpen(info){
+  const L=LASTSHOTS;if(!L?.f){toast('Prends d\'abord la photo du recto');return}
+  gSheet(`<h2>📸 Photos de l'annonce</h2><div class="spin"></div><div class="small">Préparation des images en haute définition…</div>`);
+  await new Promise(r=>setTimeout(r,60));
+  try{
+    const F=annWarp(L.f),B=L.b?annWarp(L.b):null;ANN={info,F,B,cen:L.cen,low:Math.min(F.hs,B?.hs??1e9)<700};annDraw();
+  }catch(e){console.error(e);gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">Impossible de préparer les images : reprends les photos.</div><button class="close" data-gclose="1">Fermer</button>`)}
+}
+async function annDraw(){
+  const A=ANN;if(!A)return;const cs=[annCover(A.F,A.info,'RECTO'),annBoard(A.F,A.B,A.info,A.cen),...(A.B?[annCover(A.B,A.info,'VERSO')]:[])];
+  const bl=await Promise.all(cs.map(annBlob)),base=(A.info.n||'carte').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-'+String(A.info.no||'').replace(/[^\w]+/g,'-');
+  const nm=['1-recto','2-coins','3-verso'];A.files=bl.map((b,i)=>new File([b],`${base}-${nm[i]}.jpg`,{type:'image/jpeg'}));(A.urls||[]).forEach(u=>URL.revokeObjectURL(u));A.urls=bl.map(b=>URL.createObjectURL(b));
+  const share=!!(navigator.canShare&&navigator.canShare({files:A.files}));
+  gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">${A.files.length} photos au lieu de 16 : la 1<sup>re</sup> sert de couverture, la 2<sup>e</sup> montre les 8 coins de près.</div>
+    <div class="annG">${A.urls.map((u,i)=>`<a href="${u}" download="${A.files[i].name}" class="annT"><img src="${u}" alt=""><span>${['Couverture · recto','Planche des coins','Verso'][i]}</span></a>`).join('')}</div>
+    ${A.low?'<div class="small" style="color:var(--warn,#e8a33a)">⚠️ Image peu détaillée : pour des zooms nets, prends la photo avec l\'appareil photo de l\'iPhone (à 20 cm, sans zoom) puis 🖼️ Galerie.</div>':''}
+    <label class="annO"><input type="checkbox" id="annCen" ${ANNOPT.cen?'checked':''}> Afficher le centrage mesuré</label>
+    <label class="annO"><input type="checkbox" id="annWm" ${ANNOPT.wm?'checked':''}> Filigrane ${esc(brand.name||'PokéAlex')} (anti-copie)</label>
+    ${share?`<button class="addInv" id="annShare">📥 Enregistrer dans Photos / partager</button>`:`<button class="addInv" id="annDl">📥 Télécharger les ${A.files.length} photos</button>`}
+    ${A.info.k?`<button class="sec" id="annAd" style="width:100%">📝 Revenir à l'annonce</button>`:''}<button class="close" data-gclose="1">Fermer</button>`);
+}
+document.addEventListener('change',e=>{if(!ANN)return;if(e.target.id==='annCen'||e.target.id==='annWm'){ANNOPT={...ANNOPT,[e.target.id==='annCen'?'cen':'wm']:e.target.checked};ls.set('annOpt',ANNOPT);annDraw()}});
+document.addEventListener('click',async e=>{
+  if(!ANN)return;
+  if(e.target.closest('#annShare')){try{await navigator.share({files:ANN.files,title:ANN.info.n||'Photos'});toast('📸 Photos prêtes')}catch(x){if(x?.name!=='AbortError')toast('Partage impossible : touche chaque photo pour l\'enregistrer')}return}
+  if(e.target.closest('#annDl')){ANN.files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=ANN.urls[i];a.download=f.name;document.body.appendChild(a);a.click();a.remove()},i*350));toast('📥 Téléchargement des photos');return}
+  if(e.target.closest('#annAd')){const k=ANN.info.k;gClose();$('#invSheet').hidden=false;adSheet(k);return}
 });
 /* --- viseur caméra --- */
 function camUI(){
@@ -4052,13 +4119,14 @@ function camMask(){const m=$('#camMask'),f=$('#camFr');if(!m||!f)return;const W=
 addEventListener('resize',()=>{if(CAM)camMask()});
 const MAC=matchMedia('(pointer:fine)').matches&&!/iPhone|iPad|Android/.test(navigator.userAgent);
 function camStepUI(){camMask();
-  const v=CAM.step===1;$('#camSt').innerHTML=CAM.serie?'<b>Rachat en série</b>':`<b>${v?'2/2 · Verso':'1/2 · Recto'}</b>`;
+  const v=CAM.step===1;$('#camSt').innerHTML=CAM.serie?'<b>Rachat en série</b>':`<b>${CAM.ann?'📸 Annonce · ':''}${v?'2/2 · Verso':'1/2 · Recto'}</b>`;
+  if(CAM.ann&&!CAM.msg&&!v){$('#camTip').textContent=MAC?'Photo de la carte ici, ou 🖼️ Galerie pour une photo prise à l\'iPhone (zooms plus nets)':'Astuce : pour des zooms ultra nets, prends la photo avec l\'appareil photo de l\'iPhone puis 🖼️ Galerie';$('[data-camskip]').hidden=true;$('#camGhost').style.backgroundImage='';camMask();if($('#camHelp'))$('#camHelp').hidden=!MAC;return}
   $('#camTip').textContent=CAM.msg||(CAM.serie?'Pose les cartes du vendeur une par une dans le cadre : chaque carte reconnue va dans le panier':v?'Retourne la carte : même cadrage pour le verso':MAC?'Tiens la carte face à la caméra du Mac, dans le cadre · ou 🖼️ Photo pour une photo de l\'iPhone':'Place la carte dans le cadre, à plat, sur un fond uni');
   if($('#camHelp'))$('#camHelp').hidden=!MAC||CAM.serie;
   $('[data-camskip]').hidden=!v;$('#camGhost').style.backgroundImage=v&&CAM.shots[0]?`url(${CAM.shots[0].th})`:'';
 }
-async function camStart(mode){
-  camUI();CAM={step:0,shots:[],ok:0,busy:false,t0:Date.now(),serie:mode==='serie'||mode==='col',col:mode==='col',added:[],empty:true};$('#camSer').hidden=true;$('#camSer').innerHTML='';if(CAM.serie)serieUI();$('#cam').hidden=false;document.body.classList.add('camOn');camStepUI();
+async function camStart(mode,ann){
+  camUI();CAM={ann:ann||null,step:0,shots:[],ok:0,busy:false,t0:Date.now(),serie:mode==='serie'||mode==='col',col:mode==='col',added:[],empty:true};$('#camSer').hidden=true;$('#camSer').innerHTML='';if(CAM.serie)serieUI();$('#cam').hidden=false;document.body.classList.add('camOn');camStepUI();
   if(!navigator.mediaDevices?.getUserMedia){CAM.msg='Caméra indisponible ici : touche 🖼️ Galerie (photo ou capture d\'écran)';camStepUI();return}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
@@ -4189,7 +4257,7 @@ async function camShoot(file){
     navigator.vibrate?.(30);
     const c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0);
     if(CAM.serie){CAM.shooting=false;serieShot(c2);return}
-    CAM.shots[CAM.step]={img:R.img,cv:c2,th:c2.toDataURL('image/jpeg',.5),conf:src?Math.max(R.conf,.86):R.conf};
+    CAM.shots[CAM.step]={img:R.img,cv:c2,th:c2.toDataURL('image/jpeg',.5),conf:src?Math.max(R.conf,.86):R.conf,src:cv,k:R.corners};
     if(back&&CAM.shots[0]&&sameSide(CAM.shots[0].img,R.img)){CAM.shots.length=1;CAM.empty=false;CAM.msg='C\'est encore le recto : retourne la carte';camStepUI();setTimeout(()=>{if(CAM){CAM.msg=null;camStepUI();CAM.busy=false;CAM.ok=0}},1800);return}
     if(CAM.step===0){CAM.step=1;CAM.ok=0;CAM.empty=false;CAM.msg=null;camStepUI();setTimeout(()=>{if(CAM)CAM.busy=false},900)}
     else camFinish();
@@ -4197,10 +4265,12 @@ async function camShoot(file){
   finally{if(CAM)CAM.shooting=false}
 }
 async function camFinish(){
-  const [f,b]=CAM.shots,lowres=CAM.lowres;camStop();
+  const [f,b]=CAM.shots,lowres=CAM.lowres,ann=CAM.ann;camStop();
   const wear={f:wearOf(f.img),b:b?wearOf(b.img,true):null};
   const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},zoom:{f:cornerZooms(f.img,wear.f),b:b?cornerZooms(b.img,wear.b):null},cth:{f:cenThumb(f.img,wear.f.center),b:b?cenThumb(b.img,wear.b.center):null},t:Date.now(),conf:Math.min(f.conf??1,b?.conf??1),lowres:!!lowres};
   for(const k of ['f','b'])if(wear[k])delete wear[k].wpx;S.et=gradeReport(S)?.et;SCAN_PENDING=S;
+  LASTSHOTS={t:S.t,f,b,cen:{f:wear.f.center,b:wear.b?.center}};
+  if(ann){SCAN_PENDING=null;annOpen(ann);return}
   const blob=await new Promise(r=>f.cv.toBlob(r,'image/jpeg',.92)),url=URL.createObjectURL(blob);
   gSheet(`<h2>🔍 Reconnaissance…</h2><img src="${url}" class="scanImg" alt=""><div class="spin"></div><div class="small" id="scanMsg">Comparaison avec toutes les cartes…</div>`);
   try{
@@ -4296,7 +4366,7 @@ function cropUI(cv,k0,lbl,unsure){return new Promise(done=>{
   root.addEventListener('click',e=>{if(e.target.closest('[data-crx]'))end(null);else if(e.target.closest('[data-crr]')){K=(k0||def()).map(p=>[...p]);draw()}else if(e.target.closest('[data-cro]'))ok()});
   document.addEventListener('keydown',kd,true);addEventListener('resize',fit);requestAnimationFrame(fit);
 })}
-window.__scanDbg={gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
+window.__scanDbg={rectifyFile0,borderGrow,gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
   const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};return quadScore(px,c,S,arW)},rectify,rectifyFile,cardBox,quadOf2,refineQuad,gradOf,sideLine,bgModel,wearOf,gradeOf,quality,identifyCard,loadDB,photos,imgObj,cellSigs,rankCands,sigOf,get byId(){return byId},get DB(){return DB},get CAM(){return CAM},get SCANET(){return SCANET}};
 
 /* ---------- Liste de recherche : cartes voulues + prix cible (alerte ntfy la nuit) ---------- */
@@ -5180,7 +5250,8 @@ function adSheet(k,plat){
   ${plat==='vinted'?`<label class="edl">Prix<div class="eu"><input id="adP" inputmode="decimal" value="${a.p!=null?String(a.p).replace('.',','):''}"><span>€</span></div></label>
   <div class="adCp"><button data-cpy="adT">📋 Titre</button><button data-cpy="adB">📋 Description</button><button data-cpy="adP">📋 Prix</button></div>
   <a class="addInv" href="https://www.vinted.fr/items/new" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🛍️ Ouvrir Vinted (nouvelle annonce)</a>
-  <div class="small">Vinted a un champ pour chaque info : copie le titre, colle-le, puis la description, puis le prix. Ajoute tes propres photos (recto + verso).</div>`:''}
+  <div class="small">Vinted a un champ pour chaque info : copie le titre, colle-le, puis la description, puis le prix. </div>`:''}
+  <button class="addInv" data-adph="${esc(k)}" style="width:100%;margin-top:8px">📸 Photos de l'annonce : recto + verso + zoom des 8 coins</button>
   <div class="srow"><button class="${plat==='vinted'?'sec':'addInv'}" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
   ${i.st!=='vente'?`<button class="sec" id="adSet" style="width:100%;margin-top:8px">🏷️ Passer la carte « En vente »${a.p?' à '+eur(a.p):''}</button>`:''}`;
   $('#invEd').dataset.ad=k;
@@ -5191,6 +5262,7 @@ $('#invEd').addEventListener('click',async e=>{
   if(!k)return;
   const pb=e.target.closest('[data-adp]');if(pb){adSheet(k,pb.dataset.adp);return}
   const cp=e.target.closest('[data-cpy]');if(cp){const el=$('#'+cp.dataset.cpy);try{await navigator.clipboard.writeText(el.value);toast('📋 '+cp.textContent.replace('📋','').trim()+' copié')}catch(_){el.select();toast('Sélectionne et copie le texte')}return}
+  const ph=e.target.closest('[data-adph]');if(ph){const i=inv.find(x=>x.k===ph.dataset.adph);if(!i)return;$('#invSheet').hidden=true;camStart(null,{n:i.n,no:i.pr||i.no,sn:i.sn||i.sid,lang:i.lang,et:i.et,k:i.k});return}
   if(e.target.closest('#adCopy')){try{await navigator.clipboard.writeText($('#adT').value+'\n\n'+$('#adB').value);toast('📋 Annonce copiée')}catch(_){toast('Copie impossible : sélectionne le texte')}return}
   if(e.target.closest('#adSet')){const i=inv.find(x=>x.k===k);if(i){i.st='vente';const a=adText(i);if(i.vp==null&&a.p)i.vp=a.p;i.u=Date.now();saveInv();toast('🏷️ Carte en vente')}delete $('#invEd').dataset.ad;edK=k;drawEd();return}
   if(e.target.closest('#adBack')){delete $('#invEd').dataset.ad;edK=k;drawEd()}

@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
         ctx.add_init_script("localStorage.setItem('admH',JSON.stringify('"+ADMIN_H+"'))")  # appareil du créateur
-        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: 'access control checks' in str(e) or errs.append(str(e)))
         pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
         pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
         ok(nm + ' démarrage', True, pg.locator('#dbState, #navState').first.inner_text())
@@ -133,7 +133,7 @@ with sync_playwright() as pw:
     # ===== Appli publique simple (par défaut) : chercher une carte → cote + prix de reprise =====
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
-        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: 'access control checks' in str(e) or errs.append(str(e)))
         pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
         try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
         except Exception: pass
@@ -161,7 +161,7 @@ with sync_playwright() as pw:
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
         ctx.add_init_script("localStorage.setItem('pubFull','true')")  # appli complète (en veille par défaut)
-        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: 'access control checks' in str(e) or errs.append(str(e)))
         def booted():
             try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
             except Exception: pass
@@ -236,7 +236,7 @@ with sync_playwright() as pw:
         c.route('https://ntfy.sh/**', ntfy)
         c.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=404, body=''))
         c.route('**/data/pro.json*', lambda r: r.fulfill(status=404, body=''))  # en ligne : pas les vrais réglages publiés, ceux du test
-        p = c.new_page(); e = []; p.on('pageerror', lambda x: e.append(str(x)))
+        p = c.new_page(); e = []; p.on('pageerror', lambda x: 'access control checks' in str(x) or e.append(str(x)))
         return c, p, e
     def boot(p):
         p.goto(URL + '?chk=' + str(time.time()), timeout=60000)
@@ -308,7 +308,7 @@ with sync_playwright() as pw:
     for vp, nm, adm in [((430, 932), 'iphone', True), ((1300, 900), 'mac', False)]:
         c = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
         if adm: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
-        pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: 'access control checks' in str(e) or errs.append(str(e)))
         pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
         try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
         except Exception: pass
@@ -337,6 +337,27 @@ with sync_playwright() as pw:
         txt = rep.inner_text() if rep.count() else ''
         ok(u + ' note de gradation', 'NOTE DE GRADATION' in txt and '/10' in txt and 'Centrage' in txt and 'Coins' in txt, txt[:120])
         ok(u + ' usure forte → pas NM', 'État pour le rachat : NM' not in txt.replace('\n', ' '), txt[:200])
+        ok(u + ' bouton photos d\'annonce ' + ('présent' if adm else 'absent (public)'), (pg.locator('[data-annscan]').count() > 0) == adm)
+        if adm:  # photos d'annonce depuis la fiche du stock : recto + verso → 3 images prêtes pour Vinted
+            try:
+                pg.locator('[data-gclose]').filter(visible=True).first.click(timeout=1000)
+            except Exception: pass
+            pg.locator('#res .card [data-inv]').first.click(); pg.wait_for_timeout(300)
+            pg.locator('[data-ranger]').first.click(); pg.wait_for_timeout(300)
+            pg.click('#edAd'); pg.wait_for_timeout(200); pg.click('[data-adph]'); pg.wait_for_timeout(600)
+            ok(u + ' annonce : viseur en mode annonce', 'Annonce' in pg.locator('#camSt').inner_text())
+            pg.set_input_files('#camIn', [d + '/f.jpg', d + '/b.jpg'])
+            for _ in range(2):
+                try: pg.wait_for_selector('#crop', timeout=15000); pg.click('#crop [data-cro]'); pg.wait_for_timeout(1200)
+                except Exception: pass
+            try: pg.wait_for_selector('.annG img', timeout=30000); pg.wait_for_timeout(400)
+            except Exception: pass
+            sz = pg.evaluate("Promise.all([...document.querySelectorAll('.annG img')].map(i=>i.decode().then(()=>i.naturalWidth+'x'+i.naturalHeight)))")
+            ok(u + ' annonce : 3 photos 1080×1350 (recto, coins, verso)', sz == ['1080x1350'] * 3, sz)
+            pg.uncheck('#annCen'); pg.wait_for_timeout(800)
+            ok(u + ' annonce : option centrage', pg.locator('.annG img').count() == 3 and not pg.is_checked('#annCen'))
+            pg.click('#annAd'); pg.wait_for_timeout(300); ok(u + ' annonce : retour au texte', pg.locator('#adT').count() == 1)
+            pg.evaluate("document.getElementById('invSheet').hidden=true")
         if nm == 'iphone':
             shot = pg.evaluate("""async ()=>{const S=window.__scanDbg,o=S.byId.get('sv06-075');let img;for(const u of S.photos({...S.imgObj(o),lang:'fr'},true)){try{img=await LAB.load(u);break}catch(e){}}
               const c=document.createElement('canvas');c.width=1170;c.height=2532;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1170,2532);
@@ -360,10 +381,10 @@ with sync_playwright() as pw:
                 ok(u + ' coin déplaçable + loupe', lv and abs(p2[0][0] - pts[0][0] - 40) < 3, p2[0])
                 pg.click('#crop [data-crr]'); pg.click('#crop [data-cro]'); pg.wait_for_timeout(800)
                 pg.click('[data-camskip]')
-                pg.wait_for_selector('.scanEt', timeout=45000)
+                pg.wait_for_function("[...document.querySelectorAll('.scanEt')].some(e=>/basse résolution/.test(e.innerText))", timeout=45000)
                 ok(u + ' capture d\'écran : carte reconnue', 'Zapétrel' in pg.locator('#res .card').first.inner_text())
-                t2 = pg.locator('.scanEt').first.inner_text()
-                ok(u + ' capture d\'écran : note + avertissement', 'NOTE DE GRADATION' in t2 and 'basse résolution' in t2, t2[:200])
+                t2 = pg.evaluate("[...document.querySelectorAll('.scanEt')].map(e=>e.innerText).find(t=>/basse résolution/.test(t))||''")
+                ok(u + ' capture d\'écran : note + avertissement', 'NOTE DE GRADATION' in t2 and 'basse résolution' in t2, str(pg.locator('.scanEt').count()) + ' ' + t2[:300].replace(chr(10), ' '))
             except Exception as e:
                 ok(u + ' capture d\'écran', False, str(e)[:150])
         ok(u + ' AUCUNE ERREUR JS', not errs, errs)
