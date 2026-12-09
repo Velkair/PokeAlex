@@ -2175,8 +2175,9 @@ document.addEventListener('touchend',()=>{if(!box)return;const b=box;box=null;
 const OFFS={};
 async function loadOff(lang=LANG,force){
   if(!OFFS[lang]){const c=await idbGetK('kv','off-'+lang);if(c&&c.fix)OFFS[lang]=c}
-  if(navigator.onLine!==false&&(force||!OFFS[lang]||Date.now()-OFFS[lang].got>12*36e5)){
-    try{const m=await getJSON(`data/offline-${lang}.json?d=`+dayKey(),1,60000);if(m?.p){OFFS[lang]={got:Date.now(),updated:m.updated,p:m.p,fix:m.fix||{}};idbPutK('kv','off-'+lang,OFFS[lang])}}catch(e){}
+  // rechargé aussi à chaque mise en ligne (nouvelle version) : une fiche corrigée la nuit est prise tout de suite
+  if(navigator.onLine!==false&&(force||!OFFS[lang]||OFFS[lang].av!=='__APP_V__'||Date.now()-OFFS[lang].got>12*36e5)){
+    try{const m=await getJSON(`data/offline-${lang}.json?v=__APP_V__&d=`+dayKey(),1,60000);if(m?.p){OFFS[lang]={got:Date.now(),av:'__APP_V__',updated:m.updated,p:m.p,fix:m.fix||{}};idbPutK('kv','off-'+lang,OFFS[lang])}}catch(e){}
   }
   OFF=OFFS[LANG]||null;if($('#offInfo'))offInfo();
   return OFFS[lang];
