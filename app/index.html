@@ -1115,7 +1115,10 @@ body.vitOn{overflow:hidden}.vIn{max-width:1100px;margin:0 auto;padding:calc(env(
 .cam-q{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;justify-content:center;gap:8px}
 .cam-q span{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#cfd6ff}.cam-q span::before{content:'○ '}.cam-q span.ok{background:rgba(74,222,128,.2);color:#4ade80}.cam-q span.ok::before{content:'✓ '}
 .cam-bot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px}
-.bid.pop{animation:bidPop .35s ease-out}@keyframes bidPop{from{transform:scale(.94);opacity:.6}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.bid.pop{animation:none}}.ambW{font-size:12px;font-weight:700;color:#e8a33a;margin-bottom:8px}.gw{margin:12px 0 4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--s2)}.gw.ok{border-color:#2fae6b}.gw.no{opacity:.92}.gw-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.gw-h span{font-weight:800}
+.bid.pop{animation:bidPop .35s ease-out}@keyframes bidPop{from{transform:scale(.94);opacity:.6}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.bid.pop{animation:none}}.auth{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--s2)}.auth.ok{border-color:#2fae6b}.auth.mid{border-color:#e8a33a}.auth.no{border-color:#e5484d;background:rgba(229,72,77,.1)}
+.au-h{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.au-h span{font-weight:800;font-size:13px;text-align:right}.au-l{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-bottom:8px}.au-l .ko{color:#e8a33a;font-weight:600}.au-l .na{opacity:.6}
+.au-r{display:grid;grid-template-columns:1fr 40px 40px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.au-r b{display:block;font-size:13px}.au-r span{font-size:11px;opacity:.7}.au-r button{height:36px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:inherit;font-weight:800}.au-r button.on{background:#2fae6b;color:#fff;border-color:#2fae6b}.au-r button.on.ko{background:#e5484d;border-color:#e5484d}
+.ambW{font-size:12px;font-weight:700;color:#e8a33a;margin-bottom:8px}.gw{margin:12px 0 4px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--s2)}.gw.ok{border-color:#2fae6b}.gw.no{opacity:.92}.gw-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.gw-h span{font-weight:800}
 .gw-r{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}.gw-r span{font-size:11px;opacity:.85;display:flex;flex-direction:column}.gw-r b{font-size:16px;opacity:1}.gw-s{margin-top:6px;font-size:13px}.gw-s summary{cursor:pointer;opacity:.75}.gw-s label{font-size:12px}
 .authW{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(232,163,58,.14);border:1px solid rgba(232,163,58,.5);display:flex;flex-direction:column;gap:4px;font-size:13px}
 .slabTop{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;margin-bottom:6px}.slabTop>img{width:96px;border-radius:8px}.slabLab{width:100%;border-radius:8px;margin-bottom:6px;background:#fff}
@@ -3710,14 +3713,14 @@ async function scanFile(f){
 document.addEventListener('click',e=>{
   if(e.target.closest('#scanBtn')||e.target.closest('#scanAgain')){e.preventDefault();gClose();camStart();return}
   const q=e.target.closest('[data-scanq]');if(q){gClose();input=q.dataset.scanq;fresh=true;scanPend(find(parse(input)).map(o=>o.id));show();search(input)}
-  const si=e.target.closest('[data-scanid]');if(si){if(SCAN_PENDING?.rk&&si.dataset.scanid in SCAN_PENDING.rk)SCAN_PENDING.auth=SCAN_PENDING.rk[si.dataset.scanid];gClose();showCard(si.dataset.scanid,null,'📷 Carte choisie après le scan')}
+  const si=e.target.closest('[data-scanid]');if(si){if(SCAN_PENDING?.rk&&si.dataset.scanid in SCAN_PENDING.rk)SCAN_PENDING.auth=SCAN_PENDING.rk[si.dataset.scanid];{const P=SCAN_PENDING,id=si.dataset.scanid;if(P&&!CLIENT)setTimeout(()=>authRun(P,id),600)}gClose();showCard(si.dataset.scanid,null,'📷 Carte choisie après le scan')}
 });
 document.addEventListener('change',e=>{if(e.target.id==='scanIn')scanFile(e.target.files[0])});
 
 /* ================= Scan pro : cadrage caméra, recto + verso, état estimé ================= */
 const RW=630,RH=880,RR=30; // carte redressée (63×88 mm) et rayon des coins arrondis
 let CAM=null,SCANET=null,SCAN_PENDING=null,LASTSHOTS=null;
-function scanPend(ids){if(SCAN_PENDING&&Date.now()-SCAN_PENDING.t<6e5&&ids?.length){SCANET={...SCAN_PENDING,ids};SCAN_PENDING=null}}
+function scanPend(ids){if(SCAN_PENDING&&Date.now()-SCAN_PENDING.t<6e5&&ids?.length){SCANET=Object.assign(SCAN_PENDING,{ids});SCAN_PENDING=null}} // même objet : les analyses lancées en parallèle (authenticité) mettent à jour le rapport affiché
 const scanEtFor=id=>SCANET&&SCANET.ids.includes(id)?SCANET:null;
 /* --- géométrie : gradients, droites des 4 bords, homographie --- */
 function gradOf(d,w,h){
@@ -3917,6 +3920,8 @@ function rectify(cv,prior){
   if(!corners)return {err:'card'};
   // 2e passe de calage, plus serrée
   const c2=refineQuad(full,sw,sh,corners,S,false);if(c2)corners=c2;
+  // bordure unie (dos bleu marine, bord argenté…) prise pour le fond : on élargit jusqu'au vrai bord
+  {const gr=borderGrow(cv,corners);if(gr)corners=gr}
   const pxF=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};
   const conf=quadScore(pxF,corners,S,prior?.12:.2);
   const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ar=(dd(corners[0],corners[1])+dd(corners[3],corners[2]))/(dd(corners[0],corners[3])+dd(corners[1],corners[2]));if(ar<.6||ar>.84)return {err:'card'};
@@ -4104,9 +4109,57 @@ function gradeWorth(S,price,id,lang){
 }
 document.addEventListener('change',e=>{const k=e.target.dataset?.grc;if(!k)return;const v=parseEur(e.target.value);if(v==null||v<0)return;GRC={...GRC,[k]:v};ls.set('grc',GRC);const box=e.target.closest('.scanEt');if(box)setTimeout(()=>{if(box.isConnected)box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null)},0);toast('✓ Calcul mis à jour')});
 /* ---------- Contrôle d'authenticité (ressemblance avec l'image officielle) ---------- */
-function authHTML(S){if(S?.auth==null)return '';const s=Math.round(S.auth*100);
-  if(S.auth>=.6)return `<div class="small okc" style="margin-top:8px">✓ Image conforme à la carte officielle (${s} % de ressemblance)</div>`;
-  return `<div class="authW"><b>⚠️ À vérifier : ${s} % de ressemblance avec la carte officielle</b><span>Une vraie carte ressemble en général à plus de 60 %. Ça peut venir de la photo (reflet, flou, lumière jaune)… ou d'une contrefaçon. Avant d'acheter : compare la police et les couleurs avec une carte sûre, regarde la trame d'impression à la loupe, fais le test de la lampe (une fausse laisse souvent trop passer la lumière) et vérifie le poids (≈ 1,7 g).</span></div>`}
+// ---------- Contrôle d'authenticité : plusieurs indices mesurés sur les photos + tests physiques guidés ----------
+const BACKREF=new Int8Array([33, -30, -11, -52, -32, -11, 7, -36, -29, 3, -26, 28, 12, 10, -19, 32, -22, 24, 28, -6, -4, -12, 0, -10, 11, 1, 0, -9, -5, 6, -4, 0, 0, -19, -12, 3, -3, 9, 4, -15, 5, 3, -4, 19, 6, -4, 5, -14, -17, 16, -3, -11, -8, -2, 2, 6, -7, -1, -1, -5, -4, 4, 13, -11, 10, -8, 25, -8, 31, -23, -43, 36, 17, -45, -77, -5, -13, 33, 25, 3, -20]); // empreinte du dos officiel (international)
+function backHue(cv){const x=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;let sx=0,sy=0,n=0;
+  for(let i=0;i<x.length;i+=16){const r=x[i]/255,g=x[i+1]/255,b=x[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),sa=mx?(mx-mn)/mx:0;if(sa<.35||mx<.2)continue;
+    let h=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;h*=60;sx+=Math.cos(h*Math.PI/180);sy+=Math.sin(h*Math.PI/180);n++}
+  if(n<500)return null;let h=Math.atan2(sy,sx)*180/Math.PI;return h<0?h+360:h}
+// zone de la carte reprise dans la photo d'origine en pleine définition (texte fin : numéro, PV)
+function zoneHi(S,y0,y1,x0,x1,inv){const sh=S.fsh;if(!sh)return scanCanvas(S.fcv,y0,y1,x0,x1,inv);
+  const H=homog([[0,0],[RW,0],[RW,RH],[0,RH]],sh.k),P=(x,y)=>hApply(H,x*RW,y*RH),q=[P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],W=1400,Hh=Math.max(40,Math.round(W*(y1-y0)*RH/((x1-x0)*RW)));
+  const full=sh.src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sh.src.width,sh.src.height).data,img=warp(full,sh.src.width,sh.src.height,homog([[0,0],[W,0],[W,Hh],[0,Hh]],q),W,Hh);
+  const c=document.createElement('canvas');c.width=W;c.height=Hh;c.getContext('2d').putImageData(img,0,0);const o=document.createElement('canvas');o.width=W;o.height=Hh;const x=o.getContext('2d');x.filter=`grayscale(1) contrast(1.7)${inv?' invert(1)':''}`;x.drawImage(c,0,0);return o}
+async function authRun(S,id,lang){
+  if(!S||!id||S.acFor===id)return;S.acFor=id;S.ac={busy:1};authRefresh(S);
+  const o=byId.get(id),ac={};lang=lang||LANG;
+  try{const w=await tessWorker(),f=S.fcv;
+    if(f&&o){
+      // 1) numéro imprimé : doit être celui de la carte reconnue
+      const reads=new Map();for(const z of [[.935,.98,.05,.42],[.885,.95,0,.42],[.85,.92,0,.5],[.87,.94,.5,1],[.935,.98,.55,.98]]){const r=await w.recognize(zoneHi(S,...z));for(const x of numCands(r.data.text||''))reads.set(x,(reads.get(x)||0)+1)}
+      const okN=[...reads.keys()].filter(x=>{const q=parse(x);return q&&find(q).some(h=>h.id===id)});
+      const bad=[...reads.entries()].filter(([x,n])=>{const q=parse(x);return q&&q.kind==='num'&&!okN.includes(x)&&n>=2});
+      const exp=printed(o.no,o.sid).replace(/<[^>]+>/g,'');
+      ac.num=okN.length?{st:'ok',t:`Numéro imprimé conforme (${exp})`}:bad.length?{st:'ko',t:`Numéro imprimé lu « ${bad[0][0]} » au lieu de ${exp}`}:{st:'na',t:'Numéro imprimé illisible sur la photo'};
+      // 2) points de vie : doivent être ceux de la carte officielle
+      const c=(await fetchCard(id,lang).catch(()=>null))?.d,hp=+c?.hp||0;
+      if(hp){const seen=new Map();for(const z of [[.02,.095,.62,.92],[.025,.09,.70,.90],[.012,.115,.42,.99],[.012,.115,.42,.99,true]]){const r=await w.recognize(zoneHi(S,...z));for(const m of (r.data.text||'').matchAll(/(\d{2,3})/g)){const v=+m[1];if(v>=30&&v<=400&&v%10===0)seen.set(v,(seen.get(v)||0)+1)}}
+        const sure=[...seen.entries()].filter(([v,n])=>n>=2).sort((a,b)=>b[1]-a[1]);ac.hp=seen.has(hp)?{st:'ok',t:`Points de vie conformes (${hp})`}:sure.length?{st:'ko',t:`Points de vie lus ${sure[0][0]} au lieu de ${hp}`}:{st:'na',t:'Points de vie illisibles sur la photo'}}
+    }
+    // 3) dos : dessin et bleu du dos officiel (cartes françaises / anglaises) ; dos différent pour les japonaises
+    if(S.bcv&&(S.bconf??1)>=.8){const d=visDesc(S.bcv,0,0,S.bcv.width,S.bcv.height);let g=0;for(let i=0;i<63;i++)g+=d[i]*BACKREF[i];g/=16129;const h=backHue(S.bcv);
+      if(lang==='ja')ac.back=g>=.8?{st:'ko',t:'Dos international sur une carte japonaise : les cartes japonaises ont un dos différent'}:{st:'ok',t:'Dos différent du dos international, normal pour une carte japonaise'};
+      else ac.back=g<.6?{st:'ko',t:`Dessin du dos différent du dos officiel (${Math.round(g*100)} %)`}:h!=null&&(h<205||h>235)?{st:'ko',t:`Bleu du dos inhabituel (teinte ${Math.round(h)}°, normal ≈ 220°) : trop ${h>235?'violet':'clair / cyan'}`}:{st:'ok',t:'Dos conforme au dos officiel (dessin et bleu)'}}
+    else ac.back={st:'na',t:S.bcv?'Dos mal cadré : refais la photo du verso sur un fond clair':'Dos non photographié'};
+  }catch(e){console.error(e)}
+  S.ac=ac;authRefresh(S);
+}
+function authRefresh(S){const box=document.querySelector('.scanEt');if(box&&scanEtFor(box.dataset.seid)===S)box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null)}
+const AMAN=[['lum','Test de la lampe','Lampe du téléphone derrière la carte : une vraie laisse passer peu de lumière, régulière. Une fausse est souvent très translucide ou pas du tout.'],
+  ['poids','Poids','≈ 1,7–1,8 g pour une carte standard (balance au 0,01 g). Une fausse est souvent plus légère.'],
+  ['tranche','Tranche','Regarde le bord de près : les vraies cartes récentes ont une fine couche sombre au milieu de l\'épaisseur.'],
+  ['toucher','Toucher et brillance','Ni trop brillante ni « plastique », ni cireuse ; les reliefs et l\'holographie sont nets.'],
+  ['texte','Texte et symboles','Police, accents, symboles d\'énergie et logo d\'extension identiques à une carte sûre ; pas de faute d\'orthographe.']];
+function authHTML(S,compact){
+  if(!S)return '';const ac=S.ac||{},m=S.am||{},img=S.auth==null?null:S.auth>=.6?{st:'ok',t:`Illustration conforme (${Math.round(S.auth*100)} % de ressemblance)`}:{st:'ko',t:`Illustration peu ressemblante (${Math.round(S.auth*100)} %) : photo floue/reflet… ou contrefaçon`};
+  const auto=[img,ac.num,ac.hp,ac.back].filter(Boolean),ko=auto.filter(x=>x.st==='ko').length+AMAN.filter(([k])=>m[k]===2).length,ok=auto.filter(x=>x.st==='ok').length+AMAN.filter(([k])=>m[k]===1).length;
+  const strong=(ac.num?.st==='ko')+(ac.hp?.st==='ko')+(ac.back?.st==='ko')+(m.lum===2)+(m.poids===2),v=strong>=2||(strong&&ko>=3)?['no','🔴 Très probablement fausse : n\'achète pas']:ko?['mid','🟠 À vérifier avant d\'acheter']:['ok',`🟢 Aucun signe de contrefaçon (${ok} contrôle${ok>1?'s':''} conforme${ok>1?'s':''})`];
+  const ic=st=>st==='ok'?'✅':st==='ko'?'⚠️':'➖';
+  return `<div class="auth ${v[0]}"><div class="au-h"><b>🛡️ Vraie ou fausse ?</b><span>${S.ac?.busy?'Analyse en cours…':v[1]}</span></div>
+    <div class="au-l">${auto.map(x=>`<div class="${x.st}">${ic(x.st)} ${esc(x.t)}</div>`).join('')}${S.ac?.busy?'<div class="na">⏳ Lecture du numéro, des PV et du dos…</div>':''}</div>
+    ${compact?'':`<div class="au-m"><div class="small">Tests à faire à la main (30 s) : touche ✓ si c'est bon, ✗ si ça cloche.</div>${AMAN.map(([k,t,d])=>`<div class="au-r"><div><b>${t}</b><span>${d}</span></div><button data-am="${k}:1" class="${m[k]===1?'on':''}">✓</button><button data-am="${k}:2" class="${m[k]===2?'on ko':''}">✗</button></div>`).join('')}</div>`}
+    <div class="small">Ce contrôle repère les contrefaçons courantes ; aucune appli ne remplace une authentification par un professionnel pour une carte de grande valeur.</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(!b)return;const box=b.closest('.scanEt'),S=box&&scanEtFor(box.dataset.seid);if(!S)return;const [k,v]=b.dataset.am.split(':');S.am={...(S.am||{}),[k]:S.am?.[k]===+v?0:+v};authRefresh(S)});
 /* ---------- Scan d'une carte gradée : étiquette lue (société, note, certificat) + carte reconnue ---------- */
 const GWORDS=/(GEM\s*M(?:IN)?T|PRISTINE|PERFECT|BLACK\s*LABEL|MINT|NM[\s-]*MT|NEAR\s*MINT|NM|EX[\s-]*MT|EX|VG[\s-]*EX|VG|GOOD|FAIR|POOR|AUTHENTIC)\s*\+?\s*(10|[1-9](?:[.,]5)?)\b/i;
 function parseSlab(t){const T=String(t||'').toUpperCase().replace(/[|]/g,'I');
@@ -4142,7 +4195,7 @@ function slabSheet(){const S=SLAB;if(!S)return;const o=S.id&&byId.get(S.id),card
     ${o&&co&&n?`<div class="slabP">${gc?`<span>Cote ${esc(co)} ${esc(n.replace('.',','))}<b>${eur(gc.v)}</b><i>ton relevé du ${new Date(gc.t).toLocaleDateString('fr-FR')}</i></span><span class="mx">Reprise max · ${grRate} %<b>${eur(bidAt(gc.v,grRate))}</b><i>offre de départ ${eur(bidAt(gc.v,Math.max(10,grRate-5)))}</i></span>`:`<span>Cote ${esc(co)} ${esc(n.replace('.',','))}<b>à relever</b><i>touche le bouton ci-dessous</i></span><span>Prix brut (non gradée)<b>${raw!=null?eur(raw):'—'}</b><i>repère : une gradée vaut plus</i></span>`}</div>
       <button class="addInv" data-slabsales="1">💎 Voir les ventes ${esc(co)} ${esc(n.replace('.',','))} et noter la cote</button>
       ${st?`<button class="sec" data-slabadd="1" style="width:100%">📦 Ajouter à mon stock (${esc(co)} ${esc(n.replace('.',','))})</button>`:''}`:o?'<div class="small koc" style="margin-top:8px">Choisis la société et la note pour voir le prix.</div>':''}
-    ${authHTML(S)}
+    ${authHTML(S,true)}
     <button class="sec" data-slabagain="1" style="width:100%">📷 Scanner une autre carte gradée</button><button class="close" data-gclose="1">Fermer</button>`)}
 document.addEventListener('click',async e=>{
   if(!SLAB||!e.target.closest('#gIn'))return;
@@ -4333,7 +4386,7 @@ function camStepUI(){$('#cam').classList.toggle('slab',!!CAM.slab);$('[data-cams
   camMask();
   const v=CAM.step===1;$('#camSt').innerHTML=CAM.serie?'<b>Rachat en série</b>':`<b>${CAM.ann?'📸 Annonce '+(CAM.ann.q?CAM.ann.q+' ':'')+'· ':''}${v?'2/2 · Verso':'1/2 · Recto'}</b>`;
   if(CAM.ann&&!CAM.msg&&!v){$('#camTip').textContent=MAC?'Photo de la carte ici, ou 🖼️ Galerie pour une photo prise à l\'iPhone (zooms plus nets)':'Astuce : pour des zooms ultra nets, prends la photo avec l\'appareil photo de l\'iPhone puis 🖼️ Galerie';$('[data-camskip]').hidden=true;$('#camGhost').style.backgroundImage='';camMask();if($('#camHelp'))$('#camHelp').hidden=!MAC;return}
-  $('#camTip').textContent=CAM.msg||(CAM.serie?'Pose les cartes du vendeur une par une dans le cadre : chaque carte reconnue va dans le panier':v?'Retourne la carte : même cadrage pour le verso':MAC?'Tiens la carte face à la caméra du Mac, dans le cadre · ou 🖼️ Photo pour une photo de l\'iPhone':'Place la carte dans le cadre, à plat, sur un fond uni');
+  $('#camTip').textContent=CAM.msg||(CAM.serie?'Pose les cartes du vendeur une par une dans le cadre : chaque carte reconnue va dans le panier':v?'Retourne la carte. Verso sur un fond CLAIR (feuille blanche) : le bord bleu foncé ne se voit pas sur une table sombre':MAC?'Tiens la carte face à la caméra du Mac, dans le cadre · ou 🖼️ Photo pour une photo de l\'iPhone':'Place la carte dans le cadre, à plat, sur un fond uni');
   if($('#camHelp'))$('#camHelp').hidden=!MAC||CAM.serie;
   $('[data-camskip]').hidden=!v;$('#camGhost').style.backgroundImage=v&&CAM.shots[0]?`url(${CAM.shots[0].th})`:'';
 }
@@ -4470,7 +4523,7 @@ async function camShoot(file){
       if(!k){CAM.busy=false;return}
       R=rectifyAt(cv,k);const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);src.h=(dd(k[0],k[3])+dd(k[1],k[2]))/2/src.s;
       if(src.h<520)CAM.lowres=true}
-    const back=CAM.step===1,bad=src?null:R.err?'Carte non trouvée : cadre-la en entier sur un fond uni, puis réessaie':R.conf<.62?'Bords de la carte mal vus : mets-la entièrement dans le cadre, sur un fond sombre et uni':R.qual.sharp<8?'Photo floue : tiens le téléphone immobile et réessaie':R.qual.glare>(back?.015:.06)?'Reflet sur la carte : incline-la un peu ou éloigne la lumière':null;
+    const back=CAM.step===1,bad=src?null:R.err?'Carte non trouvée : cadre-la en entier sur un fond uni, puis réessaie':R.conf<.62?(back?'Bords du verso mal vus : pose la carte sur un fond clair et uni (feuille blanche)':'Bords de la carte mal vus : mets-la entièrement dans le cadre, sur un fond sombre et uni'):R.qual.sharp<8?'Photo floue : tiens le téléphone immobile et réessaie':R.qual.glare>(back?.015:.06)?'Reflet sur la carte : incline-la un peu ou éloigne la lumière':null;
     if(bad&&file&&CAM.step===0&&R.err&&!CAM.serie){camStop();SCAN_PENDING=null;toast('État non estimé : carte mal cadrée sur la photo. Identification seule.');scanFile(file);return}
     if(bad){CAM.msg=bad;camStepUI();navigator.vibrate?.([40,60,40]);setTimeout(()=>{if(CAM){CAM.msg=null;camStepUI();CAM.busy=false;CAM.ok=0}},1800);return}
     navigator.vibrate?.(30);
@@ -4487,7 +4540,7 @@ async function camFinish(){
   const [f,b]=CAM.shots,lowres=CAM.lowres,ann=CAM.ann;camStop();
   const wear={f:wearOf(f.img),b:b?wearOf(b.img,true):null};
   const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},zoom:{f:cornerZooms(f.img,wear.f),b:b?cornerZooms(b.img,wear.b):null},cth:{f:cenThumb(f.img,wear.f.center),b:b?cenThumb(b.img,wear.b.center):null},t:Date.now(),conf:Math.min(f.conf??1,b?.conf??1),lowres:!!lowres};
-  for(const k of ['f','b'])if(wear[k])delete wear[k].wpx;S.et=gradeReport(S)?.et;SCAN_PENDING=S;
+  for(const k of ['f','b'])if(wear[k])delete wear[k].wpx;S.et=gradeReport(S)?.et;SCAN_PENDING=S;S.fcv=f.cv;S.fsh=f.src&&f.k?{src:f.src,k:f.k}:null;S.bcv=b?.cv||null;S.bconf=b?.conf??null;
   LASTSHOTS={t:S.t,f,b,cen:{f:wear.f.center,b:wear.b?.center}};
   if(ann){SCAN_PENDING=null;annOpen(ann);return}
   const blob=await new Promise(r=>f.cv.toBlob(r,'image/jpeg',.92)),url=URL.createObjectURL(blob);
@@ -4495,7 +4548,7 @@ async function camFinish(){
   try{
     const r=await identifyCard(f.cv,t=>{$('#scanMsg')&&($('#scanMsg').textContent=t)}),lbl=o=>o.n+' · '+printed(o.no,o.sid).replace(/<[^>]+>/g,'');
     S.auth=r.s??null;S.rk=Object.fromEntries((r.rk||[]).slice(0,6).map(a=>[a.o.id,a.s]));
-    if(r.sure){gClose();showCard(r.o.id,null,`📷 Reconnue ${r.how==='vis'?'par l\'image':'par l\'image et le numéro'} (${Math.round(r.s*100)} %)`);toast('📷 '+lbl(r.o));return}
+    if(r.sure){gClose();if(!CLIENT)setTimeout(()=>authRun(S,r.o.id),600);showCard(r.o.id,null,`📷 Reconnue ${r.how==='vis'?'par l\'image':'par l\'image et le numéro'} (${Math.round(r.s*100)} %)`);toast('📷 '+lbl(r.o));return}
     if(r.rk?.length){
       gSheet(`<h2>📷 Laquelle est-ce ?</h2><div class="small">Plusieurs cartes se ressemblent : touche la bonne (classées par ressemblance avec ta photo).</div>
         <div class="bpick"><img src="${url}" alt="" class="bbig"><div class="balts">${r.rk.slice(0,4).map(a=>`<button class="balt" data-scanid="${esc(a.o.id)}">${imgTag(imgObj(a.o))}<span><b>${esc(a.o.n)}</b><br>${esc(printed(a.o.no,a.o.sid).replace(/<[^>]+>/g,''))} · ${esc(setOf(a.o.sid).n||a.o.sid)}<br><i>${a.s==null?'?':Math.max(0,Math.round(a.s*100))+' % de ressemblance'}</i></span></button>`).join('')}</div></div>
@@ -4526,8 +4579,7 @@ document.addEventListener('change',e=>{if(e.target.id==='camIn'&&e.target.files.
 document.addEventListener('paste',e=>{if(!CAM||$('#crop'))return;const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();camFiles(fs)}});
 /* Contour ajustable : la carte trouvée sur la photo, 4 coins à glisser (loupe sous le doigt) */
 // Photo de la galerie / capture d'écran : la carte peut être petite dans l'image → 2e passe recadrée autour d'elle
-function rectifyFile(cv){
-  const R=rectifyFile0(cv);if(R.err)return R;const g=borderGrow(cv,R.corners);return g?{...R,corners:g,grown:1}:R}
+function rectifyFile(cv){return rectifyFile0(cv)}
 function rectifyFile0(cv){
   let R=rectify(cv,false);if(R.err)return R;
   const xs=R.corners.map(p=>p[0]),ys=R.corners.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),h=y1-y0;
@@ -4540,7 +4592,8 @@ function rectifyFile0(cv){
 // Si, sur les 4 côtés, une bande unie de même épaisseur (1,5–6 % de la largeur) se termine par une marche nette, on élargit jusqu'au vrai bord.
 function borderGrow(cv,k){
   const sw=cv.width,sh=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data,dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const L=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=sw||y>=sh)return null;const i=(y*sw+x)*4;return d[i]*.299+d[i+1]*.587+d[i+2]*.114};
+  // luminance + bleu (le dos bleu marine sur une table sombre ne se distingue que par sa couleur)
+  const L=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=sw||y>=sh)return null;const i=(y*sw+x)*4;return d[i]*.299+d[i+1]*.587+d[i+2]*.114+1.5*(d[i+2]-(d[i]+d[i+1])/2)};
   const w=(dd(k[0],k[1])+dd(k[3],k[2]))/2,D=Math.round(w*.08),lo=Math.max(3,Math.round(w*.012)),hi=Math.round(w*.065),tol=Math.max(2,w*.012),cx=k.reduce((s,p)=>s+p[0],0)/4,cy=k.reduce((s,p)=>s+p[1],0)/4,lines=[],meds=[];
   for(let s=0;s<4;s++){const a=k[s],b=k[(s+1)%4],len=dd(a,b),u=[(b[0]-a[0])/len,(b[1]-a[1])/len];let n=[u[1],-u[0]];const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if((m[0]-cx)*n[0]+(m[1]-cy)*n[1]<0)n=[-n[0],-n[1]];
     const T=30,pts=[];
