@@ -46,10 +46,9 @@ with sync_playwright() as pw:
 
         pg.locator('#res .card [data-inv]').first.click(); pg.wait_for_timeout(300)
         pg.locator('[data-ranger]').first.click(); pg.wait_for_timeout(300)
-        pg.fill('#edCl', 'TEST'); pg.dispatch_event('#edCl', 'change'); pg.wait_for_timeout(200)
         pg.click('[data-eet="GD"]'); pg.wait_for_timeout(200)
         t = pg.locator('#invEd').inner_text()
-        ok(nm + ' stock rangement+état', 'TEST' in (pg.locator('#edCl').input_value()) and '75 %' in t, t.replace('\n',' ')[:300])
+        ok(nm + ' stock état (sans rangement)', '75 %' in t and pg.locator('#edCl').count() == 0 and 'Rangement' not in t, t.replace('\n',' ')[:300])
         pg.fill('#edPaid', '100'); pg.dispatch_event('#edPaid', 'change'); pg.wait_for_timeout(200)
         ok(nm + ' net Vinted', 'Net Vinted' in pg.locator('#invEd').inner_text())
         pg.click('#edAd'); pg.wait_for_timeout(200); ok(nm + ' annonce', 'Carte Pokémon' in pg.input_value('#adT'), pg.input_value('#adT')); pg.click('#adBack'); pg.wait_for_timeout(200)
@@ -64,7 +63,7 @@ with sync_playwright() as pw:
         u = pg.locator('#iList [data-undo]')
         if u.count(): u.first.click(); u.first.click(); pg.wait_for_timeout(200)
         pg.click('[data-im="stock"]'); pg.wait_for_timeout(200)
-        ok(nm + ' annulation vente', 'TEST' in pg.locator('#iList').inner_text(), pg.locator('#iList').inner_text().replace('\n', ' ')[:100])
+        ok(nm + ' annulation vente', 'Dracaufeu' in pg.locator('#iList').inner_text() and 'GD' in pg.locator('#iList').inner_text(), pg.locator('#iList').inner_text().replace('\n', ' ')[:100])
 
         pg.evaluate("document.querySelector('#nav button[data-t=bilan]').click()"); pg.wait_for_timeout(800)
         ok(nm + ' onglet bilan', 'Bénéfice' in pg.locator('#vBilan').inner_text())

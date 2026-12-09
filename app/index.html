@@ -1333,7 +1333,7 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
       <div class="fltP" id="iFltP">
         <div class="chips" id="iLang"></div>
         <div class="chips" id="iSt"></div>
-        <div class="srow"><select id="iCl"></select><select id="iSort"></select></div>
+        <div class="srow"><select id="iCl" hidden></select><select id="iSort"></select></div>
       </div>
       <div class="srow"><button class="sec" id="iAdd" style="flex:2;margin:0">＋ Ajouter une carte</button><button class="sec" id="iRef" style="flex:1;margin:0">↻ Prix</button><button class="sec usrOnly" id="iBak" style="flex:1;margin:0">💾 Sauvegarde</button><button class="sec" id="iCsv" style="flex:1;margin:0">⬇ Excel</button><button class="sec" id="iLab" style="flex:1;margin:0">🏷️ Étiquettes</button><button class="sec" id="iVit" style="flex:1;margin:0">🛍️ Vitrine</button></div>
     </div>
@@ -2538,8 +2538,8 @@ async function offlinePrep(btn){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#offPrep');if(b){b.disabled=true;offlinePrep(b).finally(()=>b.disabled=false)}});
 /* ---------- Accueil à blocs (idée PokéCardex) : tu choisis et tu ranges tes blocs ---------- */
-const HB_ALL={todo:'À faire aujourd\'hui',val:'Valeur du stock',ranger:'Cartes à ranger',deals:'Bonnes affaires du Marché',lot:'Panier de rachat en cours',series:'Séries en stock',dort:'Stock qui dort',mois:'Ventes du mois'};
-let HB=ls.get('homeB',['todo','val','ranger','deals','lot','series','dort']);
+const HB_ALL={todo:'À faire aujourd\'hui',val:'Valeur du stock',deals:'Bonnes affaires du Marché',lot:'Panier de rachat en cours',series:'Séries en stock',dort:'Stock qui dort',mois:'Ventes du mois'};
+let HB=ls.get('homeB',['todo','val','deals','lot','series','dort']).filter(k=>k!=='ranger');
 if(!HB.includes('todo')&&!ls.get('hbTodo',false)){HB.unshift('todo');ls.set('homeB',HB);ls.set('hbTodo',true)}
 const stockItems=()=>inv.filter(i=>i.st!=='vendu');
 function seriesStats(lang){
@@ -2718,7 +2718,7 @@ document.addEventListener('click',e=>{
   a.classList.add('done');a.textContent=USER?`✓ Dans ma collection (${invCount(st.c.id)})`:`✓ Ajoutée à mon stock (${invCount(st.c.id)} au total)`;
   toast(USER?`📚 ${st.c.name} ajoutée à ta collection`:`📦 ${st.c.name} ajoutée · ${invCount(st.c.id)} en stock`);
   if(!USER){const o=card.querySelector('.owned'),h=ownedHTML(st.c);if(o)o.outerHTML=h||'';else if(h)card.querySelector('.dec,.cpanel')?.insertAdjacentHTML('beforebegin',h)}
-  if(!card.querySelector('[data-ranger]'))a.insertAdjacentHTML('afterend',`<button class="sec" data-ranger="${esc(invKey(st.c.id,LANG,invFromState(st).lab))}" style="width:100%;margin-top:6px">${USER?'📒 Classeur · état · note':'📒 Ranger dans un classeur · état · prix payé'}</button>`);
+  if(!card.querySelector('[data-ranger]'))a.insertAdjacentHTML('afterend',`<button class="sec" data-ranger="${esc(invKey(st.c.id,LANG,invFromState(st).lab))}" style="width:100%;margin-top:6px">${USER?'📝 État · note':'📝 Prix d\'achat · état · gradée'}</button>`);
 });
 document.addEventListener('click',e=>{const r=e.target.closest('[data-ranger]');if(r)invEdit(r.dataset.ranger)});
 $('#cartToInv').addEventListener('click',()=>{
@@ -2761,7 +2761,8 @@ function invView(){
   if(isf.mode==='wish'||isf.mode==='stats')isf.mode='stock';if(isf.mode!=='sold')isf.fsel=false;
   const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
   if(USER&&!['stock','cl','series'].includes(isf.mode))isf.mode='stock';
-  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['cl','Classeurs'],['series','Séries']]:[['stock','En stock'],...(PUB_FULL?[['web',`Rachats clients${rqNew()?' ('+rqNew()+')':''}`]]:[]),['cl','Classeurs'],['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
+  if(isf.mode==='cl')isf.mode='stock';isf.cl='all';if(isf.sort==='r')isf.sort='t';
+  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['series','Séries']]:[['stock','En stock'],...(PUB_FULL?[['web',`Rachats clients${rqNew()?' ('+rqNew()+')':''}`]]:[]),['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
   const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';
   $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
@@ -2769,7 +2770,7 @@ function invView(){
   const cls=classeurs();if(isf.cl!=='all'&&isf.cl!=='none'&&!cls.includes(isf.cl))isf.cl='all';
   $('#iCl').innerHTML=`<option value="all">Tous les classeurs</option>${cls.map(c=>`<option ${isf.cl===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="none" ${isf.cl==='none'?'selected':''}>Pas encore rangées</option>`;
   $('#iCl').hidden=isf.mode==='sold'||isf.mode==='wish'||isf.mode==='contacts'||xm;$('#iSort').hidden=isf.mode==='contacts'||xm;
-  $('#iSort').innerHTML=(isf.mode==='sold'?[['t','Plus récentes'],['b','Bénéfice ↓'],['n','Nom']]:[['t','Récents'],['a','Achat le plus ancien'],['f','Mon avis ★'],['r','Rangement (classeur)'],['v','Valeur ↓'],['n','Nom'],['s','Série']]).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  $('#iSort').innerHTML=(isf.mode==='sold'?[['t','Plus récentes'],['b','Bénéfice ↓'],['n','Nom']]:[['t','Récents'],['a','Achat le plus ancien'],['v','Valeur ↓'],['n','Nom'],['s','Série']]).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   if(![...$('#iSort').options].some(o=>o.value===isf.sort))isf.sort='t';
   $('#iSort').value=isf.sort;invList();
 }
@@ -2806,7 +2807,7 @@ function invList(){try{fltUI()}catch(e){}
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="st">${pxTxt(i)}${mvTag(i)}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
-    <div class="ichips">${sleepTag(i)}${pubTag(i)}<span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}${i.cl?`<span class="ic">${esc(locTxt(i))}</span>`:'<span class="ic warn">à ranger</span>'}</div></div></button>
+    <div class="ichips">${sleepTag(i)}${pubTag(i)}<span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}</div></div></button>
     <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div>
     <div class="iact">${sleeps(i)&&askP(i)!=null?`<button data-lower="${esc(i.k)}">💶 Baisser à ${eur(Math.max(0.5,Math.round(askP(i)*(1-dropPct(i)/100)*10)/10))}</button>`:''}<button data-adq="${esc(i.k)}">📝 Annonce Vinted</button></div></div>`}).join('')
     +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'');
@@ -2870,35 +2871,29 @@ function invEdit(k){if(USER)return colEdit(k);edK=k;edSell=false;delete $('#invE
 function drawEd(){
   const i=inv.find(x=>x.k===edK);if(!i){$('#invSheet').hidden=true;return}
   const st=stOf(i),cls=classeurs(),mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null;
-  const occ=new Map();if(i.cl&&i.pg)for(const x of STK())if(x!==i&&x.cl===i.cl&&x.pg===i.pg&&x.cs)occ.set(x.cs,x);
-  const grid=i.cl?`<div class="bgrid">${[1,2,3,4,5,6,7,8,9].map(n=>{const o=occ.get(n);return `<button data-cs="${n}" class="${i.cs===n?'on':''} ${o?'full':''}" title="${o?esc(o.n):'libre'}">${o?`<span>${esc((o.fr||o.n).slice(0,10))}</span>`:n}</button>`}).join('')}</div>`:'';
   $('#invEd').innerHTML=`
   <div class="edh">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang},'ph1')}<div class="b">
     <div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
-  <div class="edsec">Statut</div><div class="chips wrap">${Object.entries(STATUS).map(([k,l])=>`<button data-est="${k}" class="${st===k?'on':''}">${l}</button>`).join('')}</div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
   ${DMG(i)?`<div class="note" style="color:var(--warn)">État ${esc(i.et)} : revente à ${sellPct(i.et)} % de la cote (${eur(i.price)} → ${eur(VP(i))}).</div>`:''}
-  <div class="edsec">Rangement (classeur)</div>
-  <div class="edg3"><input id="edCl" list="edCls" placeholder="Classeur (ex. A, JAP 1…)" value="${esc(i.cl||'')}" autocomplete="off"><datalist id="edCls">${cls.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  <input id="edPg" inputmode="numeric" placeholder="Page" value="${i.pg||''}"><button class="sec" id="edFree">Case libre</button></div>
-  ${grid}
-  <div class="edsec">Carte gradée</div>
-  ${i.gr?`<div class="edg3" style="grid-template-columns:1fr 80px 1fr"><select id="grCo">${GCOS.map(x=>`<option ${i.gr.co===x?'selected':''}>${x}</option>`).join('')}</select><input id="grN" inputmode="decimal" placeholder="Note" value="${esc(i.gr.n||'')}"><input id="grCert" placeholder="N° certificat" value="${esc(i.gr.cert||'')}"></div>
-  <div class="edg2"><label>Cote gradée (pièce)<div class="eu"><input id="grV" inputmode="decimal" placeholder="à saisir" value="${i.gr.v!=null?String(i.gr.v).replace('.',','):''}"><span>€</span></div></label><label>&nbsp;<button class="sec" id="grLinks" style="margin:0;height:44px">💎 Voir les ventes</button></label></div>
-  <button class="sec" id="grOff" style="margin-top:6px">Ce n'est pas une carte gradée</button>`
-  :`<button class="sec" id="grOn" style="margin-top:4px">💎 C'est une carte gradée (PSA, CGC, PCA…)</button>`}
   <div class="edsec">Prix</div>
   <div class="edg2"><label>Payé (pièce)<div class="eu"><input id="edPaid" inputmode="decimal" placeholder="—" value="${i.paid!=null?String(i.paid).replace('.',','):''}"><span>€</span></div></label>
   <label>Prix de vente affiché<div class="eu"><input id="edVp" inputmode="decimal" placeholder="${autoP(i)!=null?'auto '+String(autoP(i)).replace('.',','):'—'}" value="${i.vp!=null?String(i.vp).replace('.',','):''}"><span>€</span></div></label></div>
   ${(()=>{const v=saleP(i);if(!v)return '';const nv=netOf('Vinted',v),ne=netOf('eBay',v);const mv=i.paid!=null?nv-i.paid:null,me=i.paid!=null?ne-i.paid:null;
     return `<div class="netRow"><span>Net Vinted <b>${eur(nv)}</b>${mv!=null?` <i class="${mv>=0?'okc':'koc'}">(${mv>=0?'+':''}${eur(mv)})</i>`:''}</span><span ${useEbay?'':'hidden'}>Net eBay <b>${eur(ne)}</b>${me!=null?` <i class="${me>=0?'okc':'koc'}">(${me>=0?'+':''}${eur(me)})</i>`:''}</span></div>`})()}
   ${st==='vente'?`<label class="edl">En vente sur<select id="edPlat"><option value="">—</option>${(useEbay?['Vinted','eBay','Vinted + eBay']:['Vinted']).map(p=>`<option ${i.plat===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}
+  <div class="edsec">Carte gradée</div>
+  ${i.gr?`<div class="edg3" style="grid-template-columns:1fr 80px 1fr"><select id="grCo">${GCOS.map(x=>`<option ${i.gr.co===x?'selected':''}>${x}</option>`).join('')}</select><input id="grN" inputmode="decimal" placeholder="Note" value="${esc(i.gr.n||'')}"><input id="grCert" placeholder="N° certificat" value="${esc(i.gr.cert||'')}"></div>
+  <div class="edg2"><label>Cote gradée (pièce)<div class="eu"><input id="grV" inputmode="decimal" placeholder="à saisir" value="${i.gr.v!=null?String(i.gr.v).replace('.',','):''}"><span>€</span></div></label><label>&nbsp;<button class="sec" id="grLinks" style="margin:0;height:44px">💎 Voir les ventes</button></label></div>
+  <button class="sec" id="grOff" style="margin-top:6px">Ce n'est pas une carte gradée</button>`
+  :`<button class="sec" id="grOn" style="margin-top:4px">💎 C'est une carte gradée (PSA, CGC, PCA…)</button>`}
+  <div class="edsec">Statut</div><div class="chips wrap">${Object.entries(STATUS).map(([k,l])=>`<button data-est="${k}" class="${st===k?'on':''}">${l}</button>`).join('')}</div>
   <label class="edl">Acheté où ?<input id="edSrc" list="srcList" placeholder="brocante, boutique, live, particulier…" value="${esc(i.src||'')}" autocomplete="off"></label>
   <datalist id="srcList">${[...new Set(['Brocante','Boutique','Live','Particulier','Vinted','Cardmarket','Leboncoin',...inv.map(x=>x.src).filter(Boolean)])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-  <div class="edg2"><label>Acheté le<input id="edBd" type="date" value="${new Date(i.bd||i.t||Date.now()).toISOString().slice(0,10)}"></label><label>Mon avis<select id="edRate"><option value="">—</option>${[1,2,3,4,5].map(r=>`<option value="${r}"${i.rate==r?' selected':''}>${'★'.repeat(r)}</option>`).join('')}</select></label></div>
+  <label class="edl">Acheté le<input id="edBd" type="date" value="${new Date(i.bd||i.t||Date.now()).toISOString().slice(0,10)}"></label>
   <label class="edl">Note<input id="edNote" placeholder="ex. petit défaut au dos, toploader…" value="${esc(i.note||'')}"></label>
   ${edSell?sellForm(i):`<button class="addInv" id="edSellBtn">💶 Vendre${i.q>1?' (une partie ou tout)':''}</button>`}
   <button class="sec" id="edAd" style="width:100%;margin-top:8px">📝 Créer l'annonce ${useEbay?'Vinted / eBay':'Vinted'}</button>
@@ -3408,13 +3403,12 @@ document.addEventListener('click',e=>{
 function invTable(it){
   const th=(k,l,cls)=>`<th data-sort="${k}" class="${isf.sort===k?'on':''} ${cls||''}">${l}${isf.sort===k?' ↓':''}</th>`;
   let last='';
-  return `<table class="itab"><thead><tr><th></th>${th('n','Carte')}${th('e','État')}${th('r','Rangement')}${th('st','Statut')}${th('q','Qté','')}${th('p','Prix pièce','num')}${th('v','Valeur','num')}<th class="num">Payé</th><th class="num">Marge</th></tr></thead><tbody>`+
+  return `<table class="itab"><thead><tr><th></th>${th('n','Carte')}${th('e','État')}${th('st','Statut')}${th('q','Qté','')}${th('p','Prix pièce','num')}${th('v','Valeur','num')}<th class="num">Payé</th><th class="num">Marge</th></tr></thead><tbody>`+
   it.map(i=>{const val=i.price?VP(i)*i.q:null,mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null;
     let h='';if(isf.sort==='r'){const g=i.cl?`📒 ${i.cl}${i.pg?' · page '+i.pg:''}`:'Pas encore rangées';if(g!==last){h=`<tr class="gr"><td colspan="10">${esc(g)}</td></tr>`;last=g}}
     return h+`<tr data-k="${esc(i.k)}" class="ed"><td>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}</td>
     <td class="cc"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}<div class="sub"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span> ${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}</td>
     <td>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="sub">—</span>'}</td>
-    <td>${i.cl?`<span class="ic" title="${esc(locTxt(i))}">📒 ${esc(i.cl)}${i.pg?' · p'+i.pg:''}${i.cs?' · c'+i.cs:''}</span>`:'<span class="ic warn">à ranger</span>'}</td>
     <td><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${stOf(i)==='vente'&&(i.vp||i.plat)?`<div class="sub">${i.vp?eur(i.vp):''}${i.plat?' · '+esc(i.plat):''}</div>`:''}</td>
     <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
     <td class="num">${i.price?eur(VP(i)):'—'}${mvTag(i)?`<div>${mvTag(i)}</div>`:''}${DMG(i)&&i.price?`<div class="sub"><s>${eur(i.price)}</s> ${sellPct(i.et)} %</div>`:''}</td><td class="num val">${val?eur(val):'—'}</td>
