@@ -1389,6 +1389,42 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 .pptH em.pptFr{color:var(--warn);font-weight:700}
 :root[data-skin=ca] .pptH em.pptFr{color:var(--ca-mid)}
 :root[data-skin=ca][data-theme] .gcalc{background:var(--ca-soft);border:0}
+/* stock : cases modifiables directement + sélection multiple */
+.itab .ie{height:32px;border-radius:9px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:700 13px var(--num);padding:0 6px;max-width:100%}
+.itab select.ie{cursor:pointer;padding-right:2px}.itab .ies{min-width:118px}
+.itab input.ien{width:74px;text-align:right}
+.itab .ie:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(91,124,255,.25)}
+.itab input.ien::placeholder{color:var(--mut);font-weight:600;font-size:11px}
+.itab .ckc{width:26px;padding-right:0!important}.itab .isel{width:17px;height:17px;accent-color:var(--pri);cursor:pointer}
+.itab tr.sel td{background:rgba(91,124,255,.1)!important}
+.iselTop{display:flex;gap:8px;margin:0 0 8px}.iselTop .sec{flex:1;margin:0;height:38px;font-size:13px}
+.it.sel{outline:2px solid var(--pri);outline-offset:-2px}
+.iselBar{position:sticky;bottom:0;z-index:4;margin-top:10px;padding:12px 14px;border-radius:18px;background:var(--glass2);border:1px solid var(--line2);box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.ibh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ibg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ibg label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+.ibg select,.ibg input{height:38px;border-radius:11px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:700 14px var(--num);padding:0 8px;width:100%;box-sizing:border-box}
+.ibp{display:flex;gap:6px}.ibp select{flex:0 0 46%}.ibp .eu{flex:1;position:relative}.ibp .eu span{position:absolute;right:8px;top:10px;font-size:13px;color:var(--mut)}
+.iselBar .addInv{width:100%;margin-top:8px}
+@media (max-width:700px){.ibg{grid-template-columns:1fr 1fr}.ibg label:last-child{grid-column:1/-1}}
+:root[data-skin=ca][data-theme] .iselBar{background:var(--ca-card);border:0;box-shadow:0 -6px 30px rgba(20,24,40,.12)}
+:root[data-skin=ca][data-theme] .itab .ie,:root[data-skin=ca][data-theme] .ibg select,:root[data-skin=ca][data-theme] .ibg input{background:var(--ca-bg);border:1px solid transparent}
+:root[data-skin=ca] .itab input.ien,:root[data-skin=ca] .ibg input{font-family:var(--ca-mono);letter-spacing:-.03em}
+:root[data-skin=ca][data-theme] .itab tr.sel td{background:var(--ca-soft)!important}
+/* tableau Mac : tout tient en largeur */
+#vInv .itab .ies{min-width:0;width:108px;font-size:12px}
+#vInv .itab select[data-ie=et]{width:58px}
+#vInv .itab input.ien{width:60px}
+#vInv .itab td.cc{min-width:110px}
+#vInv .itab td{padding:6px 5px}#vInv .itab th{padding:10px 5px}
+#vInv .itab .qty button{width:22px;height:22px}
+@media (max-width:1250px){#vInv .itab .cv,#vInv .itab td.val{display:none}#vInv .itab td.cc{min-width:96px}}
+#vInv #iList{overflow-x:auto}
+#vInv .itab select.ie{-webkit-appearance:none;appearance:none;padding:0 15px 0 7px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%236B7085'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center}
+#vInv .itab select[data-ie=et]{width:52px}#vInv .itab .ies{width:112px}
+#vInv .itab input.ien::placeholder{font-style:italic;font-size:12px;font-weight:600}
+#vInv .itab select.ie{background-position:right 6px center!important;padding-right:18px!important;background-size:9px 6px!important}
+.ibg select{background-position:right 10px center!important;padding-right:26px!important}
 </style>
 </head>
 <body>
@@ -2925,6 +2961,7 @@ function invView(){
   if(![...$('#iSort').options].some(o=>o.value===isf.sort))isf.sort='t';
   $('#iSort').value=isf.sort;invList();
 }
+let invTotals=()=>{};
 function invList(){try{fltUI()}catch(e){}
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
@@ -2946,14 +2983,16 @@ function invList(){try{fltUI()}catch(e){}
   const unr=STK().filter(i=>!i.cl).length;
   const mvs=liveMoves(),up=mvs.filter(m=>m.to>m.from).length,dn=mvs.length-up;
   const full=STK().reduce((a,i)=>a+(VP(i)||0)*i.q,0);recVal(full);
-  $('#iTot').innerHTML=`<div class="hero"><span class="hk">Valeur de ton stock</span><span class="hv" data-to="${val}">${eur(val)}</span><span class="hp">${nb} carte${nb>1?'s':''} · ${it.length} différente${it.length>1?"s":""}${mvs.length?` · <em class="u">▲ ${up}</em> <em class="d">▼ ${dn}</em>`:''}</span>${valSpark()}</div>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}${false?``:''}`;
+  invTotals=()=>{const nb=it.reduce((a,i)=>a+i.q,0),val=it.reduce((a,i)=>a+(VP(i)||0)*i.q,0),wp=it.filter(i=>i.paid!=null),paid=wp.reduce((a,i)=>a+i.paid*i.q,0),pv=wp.reduce((a,i)=>a+(VP(i)||0)*i.q,0);
+  $('#iTot').innerHTML=`<div class="hero"><span class="hk">Valeur de ton stock</span><span class="hv" data-to="${val}">${eur(val)}</span><span class="hp">${nb} carte${nb>1?'s':''} · ${it.length} différente${it.length>1?"s":""}${mvs.length?` · <em class="u">▲ ${up}</em> <em class="d">▼ ${dn}</em>`:''}</span>${valSpark()}</div>${wp.length?`<span>Payé</span><b>${eur(paid)}</b><span>Marge potentielle</span><b class="${pv-paid>=0?'okc':'koc'}">${eur(pv-paid)}</b>`:''}`};invTotals();
   if(!STK().length){$('#iList').innerHTML=`<div class="msg">Ton stock est vide.<br>Cherche une carte puis touche <b>📦 Ajouter à mon stock</b>.</div>`;return}
   if(!it.length){$('#iList').innerHTML='<div class="msg">Aucune carte ne correspond.</div>';return}
+  for(const k of [...isel])if(!STK().some(x=>x.k===k))isel.delete(k);
   if(DESK){$('#iList').innerHTML=invTable(it);return}
   let last='';
-  $('#iList').innerHTML=it.slice(0,500).map(i=>{
+  $('#iList').innerHTML=`<div class="iselTop"><button class="sec" id="iSelT">${iselOn?'Terminer la sélection':'☑ Modifier plusieurs cartes'}</button>${iselOn?`<button class="sec" data-iselallm="1">Tout sélectionner (${Math.min(it.length,500)})</button>`:''}</div>`+it.slice(0,500).map(i=>{
     let h='';if(isf.sort==='r'){const g=i.cl?`📒 ${i.cl}${i.pg?' · page '+i.pg:''}`:'Pas encore rangées';if(g!==last){h=`<div class="grp">${esc(g)}</div>`;last=g}}
-    return h+`<div class="it" data-k="${esc(i.k)}">
+    return h+`<div class="it${isel.has(i.k)?' sel':''}" data-k="${esc(i.k)}">${iselOn?`<button class="fck${isel.has(i.k)?' on':''}" aria-label="Choisir">✓</button>`:''}
     <button class="lnk" data-edit="1">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
@@ -2961,8 +3000,9 @@ function invList(){try{fltUI()}catch(e){}
     <div class="ichips">${sleepTag(i)}${pubTag(i)}<span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}</div></div></button>
     <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div>
     <div class="iact">${sleeps(i)&&askP(i)!=null?`<button data-lower="${esc(i.k)}">💶 Baisser à ${eur(Math.max(0.5,Math.round(askP(i)*(1-dropPct(i)/100)*10)/10))}</button>`:''}<button data-adq="${esc(i.k)}">📝 Annonce Vinted</button></div></div>`}).join('')
-    +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'');
+    +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'')+iselBar();
 }
+document.addEventListener('click',e=>{if(e.target.closest('[data-iselallm]')){for(const i of lastInvIt.slice(0,500))isel.add(i.k);invList()}});
 function soldList(it){
   const cmp={t:(a,b)=>(b.d||b.t)-(a.d||a.t),b:(a,b)=>profit(b)-profit(a),n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')}[isf.sort]||((a,b)=>(b.d||b.t)-(a.d||a.t));
   it.sort(cmp);
@@ -2991,7 +3031,9 @@ $('#iAdd').addEventListener('click',()=>{setTab('recherche');padMode(true);input
 $('#iTot').addEventListener('click',e=>{if(e.target.closest('[data-unr]')){isf.cl='none';isf.st='all';invView()}});
 function delItem(i){inv=inv.filter(x=>x!==i);invDel[i.k]=Date.now();ls.set('invDel',invDel)}
 $('#iList').addEventListener('click',e=>{
+  if(e.target.closest('.ie,.isel,.iselBar'))return;
   const row=e.target.closest('[data-k]');if(!row)return;
+  if(iselOn&&!DESK&&isf.mode==='stock'&&!e.target.closest('[data-q]')){const k=row.dataset.k;isel.has(k)?isel.delete(k):isel.add(k);row.classList.toggle('sel',isel.has(k));row.querySelector('.fck')?.classList.toggle('on',isel.has(k));iselRefresh();return}
   const i=inv.find(x=>x.k===row.dataset.k);if(!i)return;
   const aq=e.target.closest('[data-adq]');if(aq){invEdit(aq.dataset.adq);adSheet(aq.dataset.adq);return}
   const ub=e.target.closest('[data-undo]');
@@ -3553,18 +3595,65 @@ document.addEventListener('click',e=>{
 // Mon stock en tableau (Mac)
 function invTable(it){
   const th=(k,l,cls)=>`<th data-sort="${k}" class="${isf.sort===k?'on':''} ${cls||''}">${l}${isf.sort===k?' ↓':''}</th>`;
-  let last='';
-  return `<table class="itab"><thead><tr><th></th>${th('n','Carte')}${th('e','État')}${th('st','Statut')}${th('q','Qté','')}${th('p','Prix pièce','num')}${th('v','Valeur','num')}<th class="num">Payé</th><th class="num">Marge</th></tr></thead><tbody>`+
-  it.map(i=>{const val=i.price?VP(i)*i.q:null,mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null;
-    let h='';if(isf.sort==='r'){const g=i.cl?`📒 ${i.cl}${i.pg?' · page '+i.pg:''}`:'Pas encore rangées';if(g!==last){h=`<tr class="gr"><td colspan="10">${esc(g)}</td></tr>`;last=g}}
-    return h+`<tr data-k="${esc(i.k)}" class="ed"><td>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}</td>
+  const allOn=it.length&&it.every(i=>isel.has(i.k));
+  return `<table class="itab"><thead><tr><th class="ckc"><input type="checkbox" class="isel" data-iselall="1" aria-label="Tout sélectionner" ${allOn?'checked':''}></th><th></th>${th('n','Carte')}${th('e','État')}${th('st','Statut')}${th('q','Qté','')}${th('p','Cote','num')}${th('v','Valeur','num cv')}<th class="num">Payé</th><th class="num">Vente</th><th class="num">Marge</th></tr></thead><tbody>`+
+  it.map(invRow).join('')+'</tbody></table>'+iselBar();
+}
+const ieNum=v=>v==null||isNaN(v)?'':(+v).toFixed(2).replace('.',',');
+function invRow(i){const val=i.price?VP(i)*i.q:null,mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null,st=stOf(i);
+  return `<tr data-k="${esc(i.k)}" class="ed${isel.has(i.k)?' sel':''}"><td class="ckc"><input type="checkbox" class="isel" data-isel="${esc(i.k)}" aria-label="Sélectionner ${esc(i.n)}" ${isel.has(i.k)?'checked':''}></td><td>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}</td>
     <td class="cc"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}<div class="sub"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span> ${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}</td>
-    <td>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="sub">—</span>'}</td>
-    <td><span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${stOf(i)==='vente'&&(i.vp||i.plat)?`<div class="sub">${i.vp?eur(i.vp):''}${i.plat?' · '+esc(i.plat):''}</div>`:''}</td>
+    <td>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:`<select class="ie" data-ie="et" aria-label="État">${['',...ETATS.map(x=>x[0])].map(k=>`<option value="${k}" ${(i.et||'')===k?'selected':''}>${k||'—'}</option>`).join('')}</select>`}</td>
+    <td><select class="ie ies s-${st}" data-ie="st" aria-label="Statut">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${st===k?'selected':''}>${l}</option>`).join('')}</select></td>
     <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
     <td class="num">${i.price?eur(VP(i)):'—'}${mvTag(i)?`<div>${mvTag(i)}</div>`:''}${DMG(i)&&i.price?`<div class="sub"><s>${eur(i.price)}</s> ${sellPct(i.et)} %</div>`:''}</td><td class="num val">${val?eur(val):'—'}</td>
-    <td class="num">${i.paid!=null?eur(i.paid):'—'}</td><td class="num ${mar==null?'':mar>=0?'okc':'koc'}">${mar==null?'—':eur(mar)}</td></tr>`}).join('')+'</tbody></table>';
-}
+    <td class="num"><input class="ie ien" data-ie="paid" inputmode="decimal" autocomplete="off" placeholder="—" value="${ieNum(i.paid)}" aria-label="Prix payé (pièce)"></td>
+    <td class="num"><input class="ie ien" data-ie="vp" inputmode="decimal" autocomplete="off" placeholder="${!i.gr&&autoP(i)!=null?ieNum(autoP(i)):'—'}" value="${ieNum(i.vp)}" aria-label="Prix de vente (vide = automatique)" title="Vide = prix automatique (${!i.gr&&autoP(i)!=null?ieNum(autoP(i))+' €':'—'})"></td>
+    <td class="num mar ${mar==null?'':mar>=0?'okc':'koc'}">${mar==null?'—':eur(mar)}</td></tr>`}
+/* ---------- Sélection de plusieurs cartes + modification en série (Mac et iPhone) ---------- */
+const isel=new Set();let iselOn=false;
+function iselBar(){if(!isel.size)return '';
+  return `<div class="iselBar" id="iselBar"><div class="ibh"><b>${isel.size} carte${isel.size>1?'s':''} sélectionnée${isel.size>1?'s':''}</b><button class="lnk2" data-iselnone="1">Tout désélectionner</button></div>
+  <div class="ibg"><label>État<select id="ibEt"><option value="">Ne pas changer</option>${ETATS.map(([k,l])=>`<option value="${k}">${k} · ${l}</option>`).join('')}<option value="-">Aucun</option></select></label>
+  <label>Statut<select id="ibSt"><option value="">Ne pas changer</option>${Object.entries(STATUS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+  <label>Payé<div class="ibp"><select id="ibPm"><option value="each">chacune</option><option value="lot">pour tout le lot</option></select><div class="eu"><input id="ibPaid" inputmode="decimal" autocomplete="off" placeholder="ne pas changer"><span>€</span></div></div></label></div>
+  <div class="small" id="ibHint">« Pour tout le lot » : le total est réparti entre les cartes selon leur cote (une carte qui vaut 2 fois plus reçoit 2 fois plus).</div>
+  <button class="addInv" id="ibGo">Appliquer à ${isel.size} carte${isel.size>1?'s':''}</button></div>`}
+function iselRefresh(){const b=$('#iselBar');const h=iselBar();if(b){if(h)b.outerHTML=h;else b.remove()}else if(h)$('#iList').insertAdjacentHTML('beforeend',h);
+  const all=$('#iList [data-iselall]');if(all){const ks=lastInvIt.map(i=>i.k);all.checked=ks.length&&ks.every(k=>isel.has(k))}}
+function iselApply(){const ks=[...isel].filter(k=>inv.some(x=>x.k===k&&x.st!=='vendu'));if(!ks.length)return;
+  const et=$('#ibEt').value,st=$('#ibSt').value,pv=parseEur($('#ibPaid').value),pm=$('#ibPm').value,its=ks.map(k=>inv.find(x=>x.k===k));
+  if(!et&&!st&&pv==null){toast('Choisis au moins un changement (état, statut ou prix payé)');return}
+  if(pv!=null&&pv<0){toast('Prix payé invalide');return}
+  let lotNo=0;
+  if(pv!=null&&pm==='lot'){const w=its.map(i=>(VP(i)||0)*i.q),tw=w.reduce((a,b)=>a+b,0),nq=its.reduce((a,i)=>a+i.q,0);
+    // répartition au prorata de la cote ; sans cote connue : à parts égales par exemplaire
+    let rest=Math.round(pv*100);its.forEach((i,n)=>{const part=n===its.length-1?rest:Math.round(pv*100*(tw>0?w[n]/tw:i.q/nq));rest-=part;i.paid=Math.round(part/i.q)/100});lotNo=1}
+  for(const i of its){if(et&&!i.gr)i.et=et==='-'?undefined:et;if(st)i.st=st;if(pv!=null&&pm!=='lot')i.paid=pv;i.u=Date.now()}
+  saveInv();isel.clear();iselOn=false;invList();
+  toast(`✓ ${its.length} carte${its.length>1?'s':''} modifiée${its.length>1?'s':''}${lotNo?` · ${eur(pv)} répartis selon la cote`:''}`)}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#ibGo')){iselApply();return}
+  if(e.target.closest('[data-iselnone]')){isel.clear();iselOn=false;invList();return}
+  if(e.target.closest('#iSelT')){iselOn=!iselOn;if(!iselOn)isel.clear();invList();return}
+});
+$('#iList').addEventListener('change',e=>{
+  const a=e.target.closest('[data-iselall]');if(a){for(const i of lastInvIt)a.checked?isel.add(i.k):isel.delete(i.k);document.querySelectorAll('#iList [data-isel]').forEach(c=>{c.checked=isel.has(c.dataset.isel);c.closest('tr')?.classList.toggle('sel',c.checked)});iselRefresh();return}
+  const c=e.target.closest('[data-isel]');if(c){c.checked?isel.add(c.dataset.isel):isel.delete(c.dataset.isel);c.closest('tr')?.classList.toggle('sel',c.checked);iselRefresh();return}
+  const f=e.target.closest('[data-ie]');if(!f)return;const row=f.closest('[data-k]'),i=row&&inv.find(x=>x.k===row.dataset.k);if(!i)return;
+  const k=f.dataset.ie,v=f.value;
+  if(k==='et')i.et=v||undefined;else if(k==='st')i.st=v;
+  else{const n=v.trim()===''?null:parseEur(v);if(v.trim()!==''&&(n==null||n<0)){toast('Prix invalide');f.value=ieNum(i[k]);return}i[k]=n}
+  touch(i);
+  // on ne redessine que la ligne (le curseur reste où il est) + les totaux
+  const foc=document.activeElement,fk=foc?.dataset?.ie,frow=foc?.closest?.('[data-k]')?.dataset.k;
+  if(row.tagName==='TR')row.outerHTML=invRow(i);invTotals();
+  if(fk&&frow){const n=$(`#iList [data-k="${CSS.escape(frow)}"] [data-ie="${fk}"]`);if(n&&document.activeElement!==n)n.focus()}
+  toast('✓ Enregistré');
+});
+// Entrée = valider et passer à la même case de la carte suivante (saisie rapide en série)
+$('#iList').addEventListener('keydown',e=>{const f=e.target.closest('input[data-ie]');if(!f||e.key!=='Enter')return;e.preventDefault();
+  const row=f.closest('[data-k]'),nx=row?.nextElementSibling?.querySelector(`[data-ie="${f.dataset.ie}"]`);f.blur();if(nx){nx.focus();nx.select?.()}});
 $('#iList').addEventListener('click',e=>{const t=e.target.closest('th[data-sort]');if(!t)return;isf.sort=t.dataset.sort;if([...$('#iSort').options].some(o=>o.value===isf.sort))$('#iSort').value=isf.sort;invList()});
 DESKQ.addEventListener('change',deskMode);
 deskMode();

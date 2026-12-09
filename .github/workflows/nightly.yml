@@ -75,6 +75,7 @@ jobs:
           APP_URL=http://localhost:8090/ python3 tests/e2e.py || (echo "Nouvel essai (réseau instable ?)" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/e2e.py)
           APP_URL=http://localhost:8090/ python3 tests/features.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/features.py)
           APP_URL=http://localhost:8090/ python3 tests/ppt.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/ppt.py)
+          APP_URL=http://localhost:8090/ python3 tests/stockedit.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/stockedit.py)
           APP_URL=http://localhost:8090/ AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1 python3 tests/audit.py
       - name: Alerte si quelque chose a échoué
         if: failure() && github.event_name != 'push'
