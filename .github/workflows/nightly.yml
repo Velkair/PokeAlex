@@ -23,11 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Récupère l'état de la nuit précédente (branche data)
         run: |
           if git fetch origin data --depth=1; then git worktree add -B data state FETCH_HEAD; else git worktree add --orphan -b data state; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Calcul (prix, tendances, stock)
@@ -35,7 +35,7 @@ jobs:
         env:
           STATE_DIR: state
           OUT_DIR: state/public
-          NTFY_TOPIC: pokealex-1d7f9a47787b
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # canal ntfy privé : secret GitHub (jamais écrit dans le dépôt public)
           STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
           STOCK_REPO: Velkair/pokealex-stock
           ONCE_PER_DAY: ${{ github.event_name == 'schedule' && '1' || '' }}
@@ -55,7 +55,7 @@ jobs:
           mkdir -p _site/data
           cp -r app/. _site/
           V="${GITHUB_SHA::7}-$(date -u +%m%d%H%M)"
-          sed -i "s/__APP_V__/$V/g" _site/index.html _site/sw.js
+          sed -i "s/__APP_V__/$V/g" _site/index.html _site/app.js _site/app.css _site/sw.js
           echo "{\"v\":\"$V\"}" > _site/version.json
           cp state/public/*.json state/public/*.bin _site/data/ 2>/dev/null || echo "pas encore de données"
           node scripts/fixnames.mjs _site/data
@@ -72,15 +72,22 @@ jobs:
         run: |
           cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
           sleep 1
-          APP_URL=http://localhost:8090/ python3 tests/e2e.py || (echo "Nouvel essai (réseau instable ?)" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/e2e.py)
-          APP_URL=http://localhost:8090/ python3 tests/features.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/features.py)
-          APP_URL=http://localhost:8090/ python3 tests/ppt.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/ppt.py)
-          APP_URL=http://localhost:8090/ python3 tests/stockedit.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/stockedit.py)
-          APP_URL=http://localhost:8090/ AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1 python3 tests/audit.py
+          export APP_URL=http://localhost:8090/
+          # chaque série de tests a jusqu'à 3 essais : un souci de réseau passager (TCGdex, Cardmarket…) ne bloque plus la mise en ligne
+          essai() { for n in 1 2 3; do "$@" && return 0; [ $n -lt 3 ] && echo "::warning::Essai $n en échec ($*) : nouvel essai dans 30 s" && sleep 30; done; echo "::error::Échec après 3 essais : $*"; return 1; }
+          essai python3 tests/e2e.py
+          essai python3 tests/features.py
+          essai python3 tests/ppt.py
+          essai python3 tests/stockedit.py
+          export AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1
+          essai python3 tests/audit.py
       - name: Alerte si quelque chose a échoué
         if: failure() && github.event_name != 'push'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          curl -s -H "Title: ⚠ PokéAlex : calcul de nuit en échec" -H "Priority: high" -H "Tags: warning" -d "Le calcul de nuit ou les tests ont échoué : les prix affichés sont ceux de la veille. Claude peut regarder le détail sur GitHub." https://ntfy.sh/pokealex-1d7f9a47787b
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          curl -s -H "Title: ⚠ PokéAlex : calcul de nuit en échec" -H "Priority: high" -H "Tags: warning" -d "Le calcul de nuit ou les tests ont échoué : les prix affichés sont ceux de la veille. Claude peut regarder le détail sur GitHub." "https://ntfy.sh/$NTFY_TOPIC"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -1,4 +1,4 @@
-const C='pokealex-__APP_V__',IMG='pokealex-img',SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
+const C='pokealex-__APP_V__',IMG='pokealex-img',SHELL=['./','index.html','app.css','app.js','manifest.webmanifest','icon-180.png','icon-512.png'];
 // Photos de cartes et bibliothèques (scan, QR) : gardées pour marcher sans réseau
 const KEEP=/^https:\/\/(assets\.tcgdex\.net|images\.scrydex\.com|limitlesstcg\.nyc3\.(cdn\.)?digitaloceanspaces\.com|images\.pokemontcg\.io|www\.pokemon-card\.com\/assets|cdn\.jsdelivr\.net)\//;
 const MAXIMG=1500;
