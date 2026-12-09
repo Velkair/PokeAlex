@@ -4335,7 +4335,8 @@ async function camStart(mode,ann){
   camUI();CAM={slab:mode==='slab',ann:ann||null,step:0,shots:[],ok:0,busy:false,t0:Date.now(),serie:mode==='serie'||mode==='col',col:mode==='col',added:[],empty:true};$('#camSer').hidden=true;$('#camSer').innerHTML='';if(CAM.serie)serieUI();$('#cam').hidden=false;document.body.classList.add('camOn');camStepUI();
   if(!navigator.mediaDevices?.getUserMedia){CAM.msg='Caméra indisponible ici : touche 🖼️ Galerie (photo ou capture d\'écran)';camStepUI();return}
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    clearTimeout(camsT);const live=CAMS&&CAMS.getVideoTracks().some(t=>t.readyState==='live');
+    const s=live?CAMS:await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});CAMS=s;
     if(!CAM){s.getTracks().forEach(t=>t.stop());return}
     CAM.stream=s;const v=$('#camV');v.srcObject=s;await v.play().catch(()=>{});CAM.timer=setInterval(camTick,250);
   }catch(e){CAM.msg=MAC?'Caméra non autorisée : touche 🖼️ Galerie, ou autorise la caméra dans Safari › Réglages pour ce site web':'Accès caméra refusé : touche 🖼️ Galerie (ou autorise la caméra dans Réglages › Safari)';camStepUI()}
@@ -4408,7 +4409,12 @@ document.addEventListener('click',async e=>{
 });
 function sameSide(a,b){const sa=sigOf(imgCv(a),0,0,RW,RH),sb=sigOf(imgCv(b),0,0,RW,RH);return sigSim(sa,sb)>.75}
 function imgCv(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').putImageData(img,0,0);return c}
-function camStop(){if(!CAM)return;clearInterval(CAM.timer);CAM.stream?.getTracks().forEach(t=>t.stop());$('#cam').hidden=true;document.body.classList.remove('camOn');CAM=null}
+// La caméra reste ouverte en arrière-plan entre deux scans (iPhone redemande l'autorisation à chaque ouverture) :
+// coupée après 3 min sans scan, ou dès que l'appli passe en arrière-plan.
+let CAMS=null,camsT=0;
+function camRelease(){clearTimeout(camsT);if(CAMS){CAMS.getTracks().forEach(t=>t.stop());CAMS=null}const v=$('#camV');if(v)v.srcObject=null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!CAM)camRelease()});
+function camStop(){if(!CAM)return;clearInterval(CAM.timer);if(CAM.stream){CAMS=CAM.stream;clearTimeout(camsT);camsT=setTimeout(()=>{if(!CAM)camRelease()},180000);try{$('#camV').pause()}catch(e){}}$('#cam').hidden=true;document.body.classList.remove('camOn');CAM=null}
 function camRegion(m){ // cadre de visée → pixels de la vidéo (vidéo en « cover »)
   const v=$('#camV'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
   const er=v.getBoundingClientRect(),fr=$('#camFr').getBoundingClientRect(),s=Math.max(er.width/vw,er.height/vh),ox=(er.width-vw*s)/2,oy=(er.height-vh*s)/2;
