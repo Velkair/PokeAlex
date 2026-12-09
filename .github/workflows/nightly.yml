@@ -73,6 +73,7 @@ jobs:
           cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
           sleep 1
           APP_URL=http://localhost:8090/ python3 tests/e2e.py || (echo "Nouvel essai (réseau instable ?)" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/e2e.py)
+          APP_URL=http://localhost:8090/ python3 tests/features.py || (echo "Nouvel essai" && sleep 20 && APP_URL=http://localhost:8090/ python3 tests/features.py)
       - name: Alerte si quelque chose a échoué
         if: failure() && github.event_name != 'push'
         run: |
