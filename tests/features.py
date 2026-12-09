@@ -1,6 +1,14 @@
 # Tests des outils du revendeur : À faire, clients, ventes, historique, carte gradée, grader ou pas, annonces en série.
 import os, base64, tempfile, time, sys
 from playwright.sync_api import sync_playwright
+# SKIN=classic|ca : force le style de l'appli dans tous les contextes de test
+_SK = __import__('os').environ.get('SKIN')
+if _SK:
+    from playwright.sync_api._generated import Browser as _B
+    _nc = _B.new_context
+    def _ncs(self, *a, **k):
+        c = _nc(self, *a, **k); c.add_init_script("localStorage.setItem('skin',JSON.stringify('%s'))" % _SK); return c
+    _B.new_context = _ncs
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
 px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 D = os.path.dirname(__file__)

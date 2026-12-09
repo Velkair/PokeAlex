@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700;800&amp;family=Manrope:wght@500;600;700;800&amp;family=JetBrains+Mono:wght@600;700;800&amp;display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -20,7 +20,9 @@ f();addEventListener('orientationchange',function(){setTimeout(f,300)});addEvent
 <title>PokéAlex</title>
 <script>/* Thème clair / sombre appliqué avant l'affichage (pas de flash) */
 (function(){var t='dark';try{t=JSON.parse(localStorage.getItem('theme'))||'dark'}catch(e){}
-var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;document.documentElement.dataset.theme=r})();</script>
+/* Style « C + A » : par défaut ; au premier passage on bascule aussi en clair (le style a été pensé en clair) */
+try{if(localStorage.getItem('skin')===null){localStorage.setItem('skin','"ca"');t='light';localStorage.setItem('theme','"light"')}}catch(e){}
+var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;document.documentElement.dataset.theme=r;var k='ca';try{k=JSON.parse(localStorage.getItem('skin'))||'ca'}catch(e){}document.documentElement.dataset.skin=k})();</script>
 <style>
 /* DESIGN 2 — « vitrine de nuit »
    Fond noir profond avec halos de couleur, surfaces en verre dépoli, chiffres arrondis (SF Rounded),
@@ -1252,6 +1254,121 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 #camOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #camQuad{fill:rgba(255,210,63,.08);stroke:#ffd23f;stroke-width:3;stroke-linejoin:round;opacity:0;transition:opacity .2s}
 #camQuad.ok{stroke:#2bd47a;fill:rgba(43,212,122,.12)}
+/* ===================== STYLE « C + A » (2026-12) =====================
+   Style par défaut. Réglages › Application › Style de l'appli → « Classique » remet l'ancien (html[data-skin=classic]).
+   Fond gris très clair, cartes blanches, indigo pour l'action, vert pour « tu peux acheter », prix en chasse fixe. */
+:root[data-skin=ca]{--ca-bg:#F3F4F8;--ca-card:#fff;--ca-ink:#1E2233;--ca-mut:#6B7085;--ca-line:#EEF0F5;--ca-line2:#E2E5EE;
+ --ca-pri:#4338CA;--ca-on:#fff;--ca-soft:#E8E9FB;--ca-softTx:#4338CA;--ca-ok:#16A34A;--ca-okbg:#DCFCE7;--ca-oktx:#15803D;
+ --ca-mid:#C2410C;--ca-midbg:#FFEDD5;--ca-ko:#B91C1C;--ca-kobg:#FEE2E2;--ca-key:#fff;--ca-sh:0 1px 2px rgba(20,24,40,.06);--ca-sh2:0 1px 2px rgba(20,24,40,.08),0 8px 24px rgba(20,24,40,.06);
+ --ca-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;--ca-ui:Manrope,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+:root[data-skin=ca]:not([data-theme=light]){--ca-bg:#111320;--ca-card:#1B1E2C;--ca-ink:#ECEEF6;--ca-mut:#9298AD;--ca-line:#262A3B;--ca-line2:#323750;
+ --ca-pri:#8B93FF;--ca-on:#111320;--ca-soft:rgba(139,147,255,.16);--ca-softTx:#AEB4FF;--ca-ok:#22C55E;--ca-okbg:rgba(34,197,94,.16);--ca-oktx:#4ADE80;
+ --ca-mid:#FDBA74;--ca-midbg:rgba(251,146,60,.16);--ca-ko:#FCA5A5;--ca-kobg:rgba(248,113,113,.16);--ca-key:#232737;--ca-sh:none;--ca-sh2:none}
+:root[data-skin=ca][data-theme]{--bg:var(--ca-bg);--ink:var(--ca-ink);--mut:var(--ca-mut);--line:var(--ca-line);--line2:var(--ca-line2);
+ --s1:var(--ca-card);--s2:var(--ca-card);--glass:var(--ca-card);--glass2:var(--ca-card);--inp:var(--ca-card);
+ --acc:var(--ca-pri);--acc2:var(--ca-pri);--pri:var(--ca-pri);--gold:var(--ca-pri);--link:var(--ca-pri);--ok:var(--ca-ok);--tGreen:var(--ca-oktx);
+ --grad:var(--ca-pri);--num:var(--ca-ui);--serif:var(--ca-ui);--splash:var(--ca-bg)}
+:root[data-skin=ca][data-theme=light]{--w:30,34,51;--s3:rgba(30,34,51,.06)}
+:root[data-skin=ca],:root[data-skin=ca] body{font-family:var(--ca-ui)}
+:root[data-skin=ca] body{background:var(--ca-bg)}
+:root[data-skin=ca][data-theme] body::before,:root[data-skin=ca][data-theme] body[data-lang]::before{background:none!important;display:none}
+:root[data-skin=ca] h1{font:800 26px/1.15 var(--ca-ui)!important;letter-spacing:-.02em!important}
+/* barre du haut */
+:root[data-skin=ca] .brand .lo b,:root[data-skin=ca] .brand .lo em,:root[data-skin=ca] .navBrand .lo b{color:var(--ca-pri)!important}
+:root[data-skin=ca] .themeBtn,:root[data-skin=ca] .clientBtn,:root[data-skin=ca] .basketBtn{background:var(--ca-card)!important;border:0!important;box-shadow:var(--ca-sh)!important;border-radius:50%!important}
+:root[data-skin=ca] .clientBtn{border-radius:18px!important}
+:root[data-skin=ca][data-theme] #disp{background:var(--ca-card)!important;border:0!important;border-radius:30px!important;box-shadow:var(--ca-sh2)!important;font-family:var(--ca-mono)!important;font-weight:800!important;letter-spacing:-.02em}
+:root[data-skin=ca] #disp .ph{color:var(--ca-line2)}
+:root[data-skin=ca][data-theme] .sq{background:var(--ca-card)!important;border:0!important;border-radius:50%!important;box-shadow:var(--ca-sh2)!important;color:var(--ca-ink)}
+:root[data-skin=ca][data-theme] #scanBtn{background:var(--ca-pri)!important;color:var(--ca-on)!important}
+/* accueil */
+:root[data-skin=ca] .eyb{color:var(--ca-softTx)!important;background:var(--ca-soft)!important;border:0!important;letter-spacing:1.2px}
+:root[data-skin=ca] .eyb i{background:var(--ca-pri)!important;box-shadow:none!important}
+:root[data-skin=ca] .hello .big.serif{font:800 30px/1.12 var(--ca-ui)!important;letter-spacing:-.03em!important}
+:root[data-skin=ca] .hello .big .c1,:root[data-skin=ca] .hello .big .c2{color:var(--ca-pri)!important}
+/* cartes et boîtes : blanc, coins 20, ombre très douce */
+:root[data-skin=ca][data-theme] .card,:root[data-skin=ca][data-theme] .it,:root[data-skin=ca][data-theme] .box,:root[data-skin=ca][data-theme] .tot,:root[data-skin=ca][data-theme] #side .panel,:root[data-skin=ca][data-theme] .welcome .w{background:var(--ca-card)!important;border:0!important;box-shadow:var(--ca-sh)!important;border-radius:20px}
+:root[data-skin=ca][data-theme] .card{background:var(--ca-card)!important}
+:root[data-skin=ca] .card .ch{background:none!important}
+:root[data-skin=ca] .it img,:root[data-skin=ca] .ph1{box-shadow:0 4px 12px rgba(20,24,40,.18)!important}
+:root[data-skin=ca] .it .p span{color:var(--ca-oktx)}
+/* bloc prix : ton max en gros chiffres fixes, prix par état sur une ligne, bandeau ACHÈTE */
+:root[data-skin=ca][data-theme] .dec{background:var(--ca-card)!important;border:1px solid var(--ca-line)!important;box-shadow:none!important}
+:root[data-skin=ca][data-theme] .dec .k{color:var(--ca-mut)!important;letter-spacing:.4px}
+:root[data-skin=ca][data-theme] .dec .bid{font-family:var(--ca-mono)!important;font-weight:800!important;color:var(--ca-ink)!important;text-shadow:none!important;letter-spacing:-.04em}
+:root[data-skin=ca][data-theme] .dec.c-faible .bid{color:var(--ca-mid)!important}
+:root[data-skin=ca] .dec .px{font-family:var(--ca-mono);font-weight:700}
+:root[data-skin=ca] .etRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+:root[data-skin=ca] .etRow span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;background:var(--ca-bg);color:var(--ca-ink);font:700 12.5px var(--ca-mono);white-space:nowrap}
+:root[data-skin=ca] .etRow span b{font:800 10px var(--ca-ui);color:var(--ca-mut)}
+:root[data-skin=ca] .etRow .tierN{grid-column:1/-1;font:700 12px var(--ca-ui);white-space:normal;padding:6px 10px;background:var(--ca-midbg);color:var(--ca-mid)}
+:root[data-skin=ca] .shop{background:var(--ca-bg);border:0;border-radius:16px;padding:8px 8px 8px 14px;margin-top:12px}
+:root[data-skin=ca] .shop label{color:var(--ca-ink)}
+:root[data-skin=ca] .shopIn{background:var(--ca-card);border:0;box-shadow:var(--ca-sh);font-family:var(--ca-mono)}
+:root[data-skin=ca] .shopIn:focus{box-shadow:0 0 0 3px var(--ca-soft)}
+:root[data-skin=ca] .dec:has(.shopV .v.ok) .shop{background:var(--ca-okbg)}
+:root[data-skin=ca] .dec:has(.shopV .v.ko) .shop{background:var(--ca-kobg)}
+:root[data-skin=ca] .shopV .v.ok{background:var(--ca-ok);color:#fff}
+:root[data-skin=ca] .shopV .v.mid{background:var(--ca-midbg);color:var(--ca-mid)}
+:root[data-skin=ca] .shopV .v.ko{background:var(--ca-kobg);color:var(--ca-ko)}
+:root[data-skin=ca] .shopV .v b{font-weight:800}
+/* boutons et pastilles */
+:root[data-skin=ca][data-theme] .keys .go,:root[data-skin=ca][data-theme] #padMin #openPad,:root[data-skin=ca][data-theme] .addInv,:root[data-skin=ca][data-theme] .box button.primary,:root[data-skin=ca][data-theme] #iAdd,:root[data-skin=ca][data-theme] #gIn .primary,:root[data-skin=ca][data-theme] .pbtn .primary{background:var(--ca-pri)!important;color:var(--ca-on)!important;border:0!important;box-shadow:none!important}
+:root[data-skin=ca][data-theme] .chips button,:root[data-skin=ca][data-theme] .seg3 button{background:var(--ca-card);border:0;box-shadow:var(--ca-sh);color:var(--ca-ink)}
+:root[data-skin=ca][data-theme] .chips button.on,:root[data-skin=ca][data-theme] .catBtn.on,:root[data-skin=ca][data-theme] .wlbtn.on,:root[data-skin=ca][data-theme] .seg3 button.on{background:var(--ca-ink)!important;color:var(--ca-bg)!important;border-color:transparent!important;box-shadow:none!important}
+:root[data-skin=ca][data-theme] .ets button.on{background:var(--ca-soft)!important;border:2px solid var(--ca-pri)!important;color:var(--ca-pri)!important;box-shadow:none!important}
+:root[data-skin=ca][data-theme] .clientBtn.on{background:var(--ca-pri)!important;color:var(--ca-on)!important}
+:root[data-skin=ca] .btns a{background:var(--ca-soft)!important;border-color:transparent!important;color:var(--ca-softTx)!important}
+/* pavé numérique */
+:root[data-skin=ca][data-theme] #pad{background:var(--ca-bg)!important;border:0!important;box-shadow:0 -1px 0 var(--ca-line),0 -10px 30px rgba(20,24,40,.06)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-skin=ca][data-theme] .keys button:not(.go){background:var(--ca-key)!important;border:0!important;box-shadow:var(--ca-sh2)!important;color:var(--ca-ink)}
+:root[data-skin=ca][data-theme] .keys button{font:700 22px var(--ca-mono)!important;border-radius:14px!important}
+:root[data-skin=ca][data-theme] .keys .go{font:800 20px var(--ca-ui)!important}
+:root[data-skin=ca][data-theme] .keys button[data-k="/"]{color:var(--ca-pri)!important;background:var(--ca-soft)!important}
+:root[data-skin=ca][data-theme] .pre button{background:var(--ca-card)!important;border:0!important;color:var(--ca-ink)!important;box-shadow:var(--ca-sh)!important;font-family:var(--ca-mono)!important}
+/* barre du bas */
+:root[data-skin=ca][data-theme] #nav{background:var(--ca-card)!important;border:0!important;box-shadow:0 -1px 0 var(--ca-line),0 -8px 24px rgba(20,24,40,.05)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-skin=ca][data-theme] #nav button.on,:root[data-skin=ca][data-theme] #nav>button.on{background:var(--ca-soft)!important;color:var(--ca-softTx)!important;box-shadow:none!important}
+/* stock : valeur en grand, sans halo */
+:root[data-skin=ca] #iTot .hero{background:none!important}
+:root[data-skin=ca] #iTot .hk{color:var(--ca-mut)!important}
+:root[data-skin=ca] #iTot .hv{font-family:var(--ca-mono)!important;letter-spacing:-.04em!important;font-size:40px!important}
+:root[data-skin=ca] #iTot .hp{background:var(--ca-soft)!important;color:var(--ca-softTx)!important}
+:root[data-skin=ca] #iTot .hp .u{color:var(--ca-oktx)!important}:root[data-skin=ca] #iTot .hp .d{color:var(--ca-ko)!important}
+/* fenêtres */
+:root[data-skin=ca] .sheet .in{background:var(--ca-bg)!important}
+:root[data-skin=ca][data-theme=light] .sheet{background:rgba(20,24,40,.35)}
+/* écran de démarrage */
+:root[data-skin=ca] #splash{background:var(--ca-bg)!important}
+:root[data-skin=ca] .sp-stars{display:none}
+:root[data-skin=ca] .sp-ring.r1,:root[data-skin=ca] .sp-ring.r2{border-color:var(--ca-line2)}
+:root[data-skin=ca] .sp-rot i{background:var(--ca-card);border-color:var(--ca-line2)}
+:root[data-skin=ca] .sp-core{background:var(--ca-soft);border-color:var(--ca-line2)}
+:root[data-skin=ca] .sp-arc{border-top-color:var(--ca-pri);border-right-color:var(--ca-pri)}
+:root[data-skin=ca] .sp-name{color:var(--ca-ink)!important}
+:root[data-skin=ca] .sp-tag,:root[data-skin=ca] .sp-steps li{color:var(--ca-mut)}
+:root[data-skin=ca] .sp-steps li.now,:root[data-skin=ca] .sp-steps li.ok{color:var(--ca-ink)}
+:root[data-skin=ca] .sp-bar{background:var(--ca-line2)}:root[data-skin=ca] .sp-bar span{background:var(--ca-pri)!important}
+:root[data-skin=ca] .sp-msg{background:var(--ca-card);border-color:var(--ca-line2);color:var(--ca-ink)}
+/* chiffres : tous alignés ; chasse fixe réservée aux prix et au numéro tapé */
+:root[data-skin=ca] body{font-variant-numeric:tabular-nums}
+:root[data-skin=ca] #bgfx{display:none}
+:root[data-skin=ca] .it .p b,:root[data-skin=ca] .it .p span,:root[data-skin=ca] .tot b,:root[data-skin=ca] .kpis b,:root[data-skin=ca] #bTot .hv,:root[data-skin=ca] #bTot .tiles b,:root[data-skin=ca] .netRow b,:root[data-skin=ca] .vers button b{font-family:var(--ca-mono)!important;letter-spacing:-.03em}
+:root[data-skin=ca] .keys button.del{font:600 22px var(--ca-ui)!important}
+:root[data-skin=ca] #bTot .hero{background:none!important}
+:root[data-skin=ca] #bTot .hk{color:var(--ca-mut)!important}
+:root[data-skin=ca] #bTot .hp{background:var(--ca-soft)!important;color:var(--ca-softTx)!important}
+:root[data-skin=ca][data-theme] #bTot .tiles div{background:var(--ca-bg)!important;border:0!important}
+:root[data-skin=ca][data-theme] .kpis div{background:var(--ca-bg);border:0}
+/* boutons secondaires : blancs, sans bordure */
+:root[data-skin=ca][data-theme] .resTop button,:root[data-skin=ca][data-theme] .catBtn,:root[data-skin=ca][data-theme] button.sec,:root[data-skin=ca][data-theme] .homeRow button{background:var(--ca-card);border:0;box-shadow:var(--ca-sh);color:var(--ca-ink);border-radius:23px}
+/* bloc prix : tient sur une ligne sur iPhone */
+:root[data-skin=ca] .dec .nums{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:flex-end;gap:8px}
+:root[data-skin=ca][data-theme] .dec .bid{font-size:clamp(30px,9.6vw,44px)!important;letter-spacing:-.06em;white-space:nowrap}
+:root[data-skin=ca] .dec .nums .r{text-align:right;flex:none}
+:root[data-skin=ca] .dec .px{font-size:17px;letter-spacing:-.05em;white-space:nowrap}
+:root[data-skin=ca] .etRow span{font-size:11px;letter-spacing:-.06em}
+@media (min-width:900px){:root[data-skin=ca][data-theme] .dec .bid{font-size:56px!important}:root[data-skin=ca] .dec .px{font-size:24px!important}:root[data-skin=ca] .etRow span{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -1480,6 +1597,7 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
       <div class="box">
         <b>Apparence</b>
         <div class="chips" id="themeChips"><button data-theme-set="auto">Automatique</button><button data-theme-set="light">☀️ Clair</button><button data-theme-set="dark">🌙 Sombre</button></div>
+        <div class="small" style="margin:12px 0 6px;font-weight:700">Style de l'appli</div><div class="chips" id="skinChips"><button data-skin-set="ca">Nouveau</button><button data-skin-set="classic">Classique</button></div>
         <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
         <label class="chk" style="margin-top:12px"><input type="checkbox" id="seaOn"> Effets de saison <span class="sub" id="seaName"></span></label>
         <div class="edsec" style="margin-top:16px">Hors ligne</div><div class="small">Avant un salon ou une brocante sans réseau : télécharge les 3 bases de cartes, les prix de la nuit, le lecteur de numéros et les photos de ton stock.</div>
@@ -5670,6 +5788,11 @@ function applyTheme(){
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',b.dataset.themeSet===theme));
 }
 LIGHTQ.addEventListener('change',applyTheme);
+/* Style de l'appli : « Nouveau » (C + A) ou « Classique » */
+let skin=ls.get('skin','ca')==='classic'?'classic':'ca';
+function applySkin(){document.documentElement.dataset.skin=skin;document.querySelectorAll('[data-skin-set]').forEach(b=>b.classList.toggle('on',b.dataset.skinSet===skin))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-skin-set]');if(!b)return;skin=b.dataset.skinSet==='classic'?'classic':'ca';ls.set('skin',skin);applySkin();toast(skin==='ca'?'✓ Nouveau style':'✓ Style classique')});
+applySkin();
 document.addEventListener('click',e=>{
   const set=e.target.closest('[data-theme-set]'),tog=e.target.closest('[data-theme-toggle]');
   if(!set&&!tog)return;
@@ -5825,7 +5948,7 @@ setTimeout(async()=>{if(!location.hash.startsWith('#col='))return;try{const d=JS
 /* Réglages de l'appli publique */
 function userSettings(){
   const el=$('#userSet');if(!el)return;
-  el.innerHTML=`<div class="box"><b>Apparence</b><div class="seg3">${[['auto','Auto'],['light','☀︎ Clair'],['dark','☾ Sombre']].map(([k,l])=>`<button data-theme-set="${k}" class="${(ls.get('theme','dark')||'dark')===k?'on':''}">${l}</button>`).join('')}</div>
+  el.innerHTML=`<div class="box"><b>Apparence</b><div class="seg3">${[['auto','Auto'],['light','☀︎ Clair'],['dark','☾ Sombre']].map(([k,l])=>`<button data-theme-set="${k}" class="${(ls.get('theme','dark')||'dark')===k?'on':''}">${l}</button>`).join('')}</div><div class="seg3" style="margin-top:8px">${[['ca','Nouveau style'],['classic','Classique']].map(([k,l])=>`<button data-skin-set="${k}" class="${skin===k?'on':''}">${l}</button>`).join('')}</div>
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="seaOnU"${ls.get('season',true)?' checked':''}> Effets de saison</label></div>
   ${LITE?'':`<div class="box"><b>Ma collection</b><div class="small">${inv.reduce((a,i)=>a+i.q,0)} cartes enregistrées sur cet appareil.</div><button class="sec" data-bak="1" style="width:100%;margin-top:8px">💾 Sauvegarder ou transférer</button>
   <button class="sec" id="offPrep" style="width:100%;margin-top:8px">📴 Préparer le mode hors ligne</button></div>`}

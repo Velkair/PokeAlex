@@ -2,6 +2,14 @@
 # sur iPhone et Mac, Chrome et Safari (WebKit), et relève toute erreur JavaScript ou écran cassé.
 import json, os, re, sys, time
 from playwright.sync_api import sync_playwright
+# SKIN=classic|ca : force le style de l'appli dans tous les contextes de test
+_SK = __import__('os').environ.get('SKIN')
+if _SK:
+    from playwright.sync_api._generated import Browser as _B
+    _nc = _B.new_context
+    def _ncs(self, *a, **k):
+        c = _nc(self, *a, **k); c.add_init_script("localStorage.setItem('skin',JSON.stringify('%s'))" % _SK); return c
+    _B.new_context = _ncs
 
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
 px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
