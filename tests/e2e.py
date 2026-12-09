@@ -232,6 +232,7 @@ with sync_playwright() as pw:
         if admin: c.add_init_script("localStorage.setItem('pubFull','true')")
         c.route('https://ntfy.sh/**', ntfy)
         c.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=404, body=''))
+        c.route('**/data/pro.json*', lambda r: r.fulfill(status=404, body=''))  # en ligne : pas les vrais réglages publiés, ceux du test
         p = c.new_page(); e = []; p.on('pageerror', lambda x: e.append(str(x)))
         return c, p, e
     def boot(p):
