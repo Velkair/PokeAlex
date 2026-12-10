@@ -139,7 +139,7 @@ with sync_playwright() as p:
   pg.evaluate("document.querySelector('.hbTodo')?.click()");pg.wait_for_timeout(400)
   pg.click('[data-annser]');pg.wait_for_timeout(300)
   pg.evaluate("[...document.querySelectorAll('.asL input')].forEach((x,i)=>x.checked=i<2)");pg.click('#asGo');pg.wait_for_timeout(600)
-  ok('série : viseur annonce',"Annonce" in pg.locator('#camSt').inner_text())
+  ok('série : viseur annonce',"📸" in pg.locator('#camSt').inner_text() and '1/2' in pg.locator('#camSt').inner_text())
   for n in range(2):
     pg.set_input_files('#camIn',[d+'/f.jpg',d+'/b.jpg'])
     for _ in range(2):

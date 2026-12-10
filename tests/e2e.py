@@ -352,7 +352,7 @@ with sync_playwright() as pw:
             pg.locator('#res .card [data-inv]').first.click(); pg.wait_for_timeout(300)
             pg.locator('[data-ranger]').first.click(); pg.wait_for_timeout(300)
             pg.click('#edAd'); pg.wait_for_timeout(200); pg.click('[data-adph]'); pg.wait_for_timeout(600)
-            ok(u + ' annonce : viseur en mode annonce', 'Annonce' in pg.locator('#camSt').inner_text())
+            ok(u + ' annonce : viseur en mode annonce', '📸' in pg.locator('#camSt').inner_text() and 'Recto' in pg.locator('#camSt').inner_text())
             pg.set_input_files('#camIn', [d + '/f.jpg', d + '/b.jpg'])
             for _ in range(2):
                 try: pg.wait_for_selector('#crop', timeout=15000); pg.click('#crop [data-cro]'); pg.wait_for_timeout(1200)
@@ -360,9 +360,9 @@ with sync_playwright() as pw:
             try: pg.wait_for_selector('.annG img', timeout=30000); pg.wait_for_timeout(400)
             except Exception: pass
             sz = pg.evaluate("Promise.all([...document.querySelectorAll('.annG img')].map(i=>i.decode().then(()=>i.naturalWidth+'x'+i.naturalHeight)))")
-            ok(u + ' annonce : 3 photos 1080×1350 (recto, coins, verso)', sz == ['1080x1350'] * 3, sz)
+            ok(u + ' annonce : 4 photos 1080×1350 (recto, verso, coins recto, coins verso)', sz == ['1080x1350'] * 4, sz)
             pg.uncheck('#annCen'); pg.wait_for_timeout(800)
-            ok(u + ' annonce : option centrage', pg.locator('.annG img').count() == 3 and not pg.is_checked('#annCen'))
+            ok(u + ' annonce : option centrage', pg.locator('.annG img').count() == 4 and not pg.is_checked('#annCen'))
             pg.click('#annAd'); pg.wait_for_timeout(300); ok(u + ' annonce : retour au texte', pg.locator('#adT').count() == 1)
             pg.evaluate("document.getElementById('invSheet').hidden=true")
         if nm == 'iphone':

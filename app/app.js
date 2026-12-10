@@ -1177,7 +1177,8 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-inv]');if(!a)return;
   try{flyToStock(a.closest('.card')?.querySelector('.ph1'))}catch(_){}
   const card=a.closest('.card'),st=card&&CS.get(card.dataset.id);if(!st)return;
-  invAdd(invFromState(st));
+  const nx=invFromState(st);invAdd(nx);
+  if(!CLIENT&&LASTSHOTS&&SCANET&&SCANET.t===LASTSHOTS.t&&SCANET.ids.includes(nx.id)){const L=LASTSHOTS,k=invKey(nx.id,nx.lang,nx.lab);if(!hasPh(inv.find(x=>x.k===k)))setTimeout(()=>{try{phSave(k,annWarp(L.f),L.b?annWarp(L.b):null,L.cen).then(()=>toast('📸 Photos recto + verso gardées pour Vinted'))}catch(e){}},300)}
   a.classList.add('done');a.textContent=USER?`✓ Dans ma collection (${invCount(st.c.id)})`:`✓ Ajoutée à mon stock (${invCount(st.c.id)} au total)`;
   toast(USER?`📚 ${st.c.name} ajoutée à ta collection`:`📦 ${st.c.name} ajoutée · ${invCount(st.c.id)} en stock`);
   if(!USER){const o=card.querySelector('.owned'),h=ownedHTML(st.c);if(o)o.outerHTML=h||'';else if(h)card.querySelector('.dec,.cpanel')?.insertAdjacentHTML('beforebegin',h)}
@@ -1241,7 +1242,7 @@ let invTotals=()=>{};
 function invList(){try{fltUI()}catch(e){}
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
-  $('#iMv').innerHTML=USER?'':(isf.mode!=='stock'?'':movesBar())+(!sync.on&&inv.length?'<button class="syncWarn" data-gosync="1">⚠ Ton stock n\'est enregistré que sur cet appareil. Active la synchronisation (sauvegarde + iPhone ↔ Mac) ›</button>':'');
+  $('#iMv').innerHTML=USER?'':(isf.mode!=='stock'?'':movesBar()+phBanner())+(!sync.on&&inv.length?'<button class="syncWarn" data-gosync="1">⚠ Ton stock n\'est enregistré que sur cet appareil. Active la synchronisation (sauvegarde + iPhone ↔ Mac) ›</button>':'');
   if(isf.mode==='web')return rqList();
   if(isf.mode==='reg')return regList();
   if(isf.mode==='stats')return statsList();
@@ -1273,7 +1274,7 @@ function invList(){try{fltUI()}catch(e){}
     <div class="b"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="st">${pxTxt(i)}${mvTag(i)}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
-    <div class="ichips">${sleepTag(i)}${pubTag(i)}<span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}</div></div></button>
+    <div class="ichips">${sleepTag(i)}${pubTag(i)}<span class="ic s-${stOf(i)}">${STATUS[stOf(i)]}</span>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:''}${needPh(i)?'<span class="ic phMiss">📸 à photographier</span>':''}</div></div></button>
     <div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div>
     <div class="iact">${sleeps(i)&&askP(i)!=null?`<button data-lower="${esc(i.k)}">💶 Baisser à ${eur(Math.max(0.5,Math.round(askP(i)*(1-dropPct(i)/100)*10)/10))}</button>`:''}<button data-adq="${esc(i.k)}">📝 Annonce Vinted</button></div></div>`}).join('')
     +(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'')+iselBar();
@@ -1345,6 +1346,8 @@ function drawEd(){
     <div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
+  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">📸 Photos Vinted prêtes <i>recto, verso et coins · ${ago(i.ph.t)}</i></div><div class="srow"><button class="addInv" data-phdir="${esc(i.k)}" style="flex:2">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phshoot="${esc(i.k)}">↺ Refaire les photos</button>`
+    :`<div class="edPhT">📸 Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'recto + verso pour l\'annonce'}</i></div><button class="addInv" data-phshoot="${esc(i.k)}">📸 Prendre recto + verso</button>`}</div>`}
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
   ${DMG(i)?`<div class="note" style="color:var(--warn)">État ${esc(i.et)} : revente à ${sellPct(i.et)} % de la cote (${eur(i.price)} → ${eur(VP(i))}).</div>`:''}
@@ -1391,7 +1394,7 @@ $('#invEd').addEventListener('change',e=>{if(['sQ','sPl'].includes(e.target.id))
 $('#invEd').addEventListener('click',e=>{
   const i=inv.find(x=>x.k===edK);if(!i)return;const t=e.target;
   const q=t.closest('[data-eq]');if(q){const n=i.q+ +q.dataset.eq;if(n<1){toast('Pour retirer la carte : bouton Supprimer');return}i.q=n;touch(i);drawEd();return}
-  const s=t.closest('[data-est]');if(s){i.st=s.dataset.est;touch(i);drawEd();return}
+  const s=t.closest('[data-est]');if(s){if(s.dataset.est==='vente'&&!phGate(i,1)){$('#invSheet').hidden=true;return}i.st=s.dataset.est;touch(i);drawEd();return}
   const et=t.closest('[data-eet]');if(et){i.et=i.et===et.dataset.eet?undefined:et.dataset.eet;touch(i);drawEd();return}
   const cs=t.closest('[data-cs]');if(cs){const n=+cs.dataset.cs;if(!i.pg)i.pg=1;i.cs=i.cs===n?undefined:n;touch(i);drawEd();return}
   if(t.closest('#edFree')){const cl=$('#edCl').value.trim()||classeurs()[0]||'A';i.cl=cl;ls.set('lastCl',cl);Object.assign(i,nextSlot(cl,i));touch(i);drawEd();toast(`📒 ${locTxt(i)}`);return}
@@ -1925,7 +1928,7 @@ function invTable(it){
 const ieNum=v=>v==null||isNaN(v)?'':(+v).toFixed(2).replace('.',',');
 function invRow(i){const val=i.price?VP(i)*i.q:null,mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null,st=stOf(i);
   return `<tr data-k="${esc(i.k)}" class="ed${isel.has(i.k)?' sel':''}"><td class="ckc"><input type="checkbox" class="isel" data-isel="${esc(i.k)}" aria-label="Sélectionner ${esc(i.n)}" ${isel.has(i.k)?'checked':''}></td><td>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}</td>
-    <td class="cc"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}<div class="sub"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span> ${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}</td>
+    <td class="cc"><div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}<div class="sub"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span> ${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>${i.note?`<div class="sub">📝 ${esc(i.note)}</div>`:''}${needPh(i)?'<span class="phMiss">📸 à photographier</span>':''}</td>
     <td>${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:`<select class="ie" data-ie="et" aria-label="État">${['',...ETATS.map(x=>x[0])].map(k=>`<option value="${k}" ${(i.et||'')===k?'selected':''}>${k||'—'}</option>`).join('')}</select>`}</td>
     <td><select class="ie ies s-${st}" data-ie="st" aria-label="Statut">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${st===k?'selected':''}>${l}</option>`).join('')}</select></td>
     <td><div class="qty"><button data-q="-1" aria-label="Retirer un exemplaire">−</button><b>${i.q}</b><button data-q="1" aria-label="Ajouter un exemplaire">+</button></div></td>
@@ -1952,7 +1955,8 @@ function iselApply(){const ks=[...isel].filter(k=>inv.some(x=>x.k===k&&x.st!=='v
   if(pv!=null&&pm==='lot'){const w=its.map(i=>(VP(i)||0)*i.q),tw=w.reduce((a,b)=>a+b,0),nq=its.reduce((a,i)=>a+i.q,0);
     // répartition au prorata de la cote ; sans cote connue : à parts égales par exemplaire
     let rest=Math.round(pv*100);its.forEach((i,n)=>{const part=n===its.length-1?rest:Math.round(pv*100*(tw>0?w[n]/tw:i.q/nq)),u=Math.max(0,Math.round(part/i.q));rest-=u*i.q;i.paid=u/100});lotNo=1}
-  for(const i of its){if(et&&!i.gr)i.et=et==='-'?undefined:et;if(st)i.st=st;if(pv!=null&&pm!=='lot')i.paid=pv;i.u=Date.now()}
+  let noPh=0;for(const i of its){if(et&&!i.gr)i.et=et==='-'?undefined:et;if(st){if(st==='vente'&&phReq()&&needPh(i))noPh++;else i.st=st}if(pv!=null&&pm!=='lot')i.paid=pv;i.u=Date.now()}
+  if(noPh)setTimeout(()=>toast(`📸 ${noPh} carte${noPh>1?'s':''} sans photos laissée${noPh>1?'s':''} hors vente : lance la séance photo`),1600);
   saveInv();isel.clear();iselOn=false;invList();
   toast(`✓ ${its.length} carte${its.length>1?'s':''} modifiée${its.length>1?'s':''}${lotNo?` · ${eur(pv)} répartis selon la cote`:''}`)}
 document.addEventListener('click',e=>{
@@ -1965,6 +1969,7 @@ $('#iList').addEventListener('change',e=>{
   const c=e.target.closest('[data-isel]');if(c){c.checked?isel.add(c.dataset.isel):isel.delete(c.dataset.isel);c.closest('tr')?.classList.toggle('sel',c.checked);iselRefresh();return}
   const f=e.target.closest('[data-ie]');if(!f)return;const row=f.closest('[data-k]'),i=row&&inv.find(x=>x.k===row.dataset.k);if(!i)return;
   const k=f.dataset.ie,v=f.value;
+  if(k==='st'&&v==='vente'&&!phGate(i,1)){f.value=stOf(i);return}
   if(k==='et')i.et=v||undefined;else if(k==='st')i.st=v;
   else{const n=v.trim()===''?null:parseEur(v);if(v.trim()!==''&&(n==null||n<0)){toast('Prix invalide');f.value=ieNum(i[k]);return}i[k]=n}
   touch(i);
@@ -2682,7 +2687,7 @@ function scanEtHTML(id,price){
   const zl=(a,k)=>a?a.map((u,i)=>{const c=G?.C.find(x=>x.k===k&&x.i===i);return `<figure><img src="${u}" alt=""><figcaption class="${c?(c.g>=9?'hi':c.g>=7?'mid':'lo'):''}">${c?c.g:'–'}</figcaption></figure>`}).join(''):'';
   return `<div class="scanEt gr" data-seid="${esc(id)}" data-px="${price??''}">
     <div class="gr-top"><div class="gr-ring" style="--p:${G?G.g*10:0}"><b>${G?String(G.g).replace('.',','):'?'}</b><span>/10</span></div>
-      <div class="gr-h"><span class="se-k">🔍 NOTE DE GRADATION ESTIMÉE</span>${G?`<b class="gr-psa">≈ PSA ${G.psa}</b>`:''}
+      <div class="gr-h"><span class="se-k">🔍 NOTE DE GRADATION ESTIMÉE</span>${G?`<b class="gr-psa">≈ ${esc(grCo())} ${grNote(G)}</b>`:''}
       <span class="se-t">État pour le rachat : <b>${et||'?'}</b> ${et?ETAT_TXT[et]:''}${S.man?' · choisi par toi':''}</span>${offer}
       ${G?`<span class="gr-conf">Fiabilité <i><b style="width:${Math.round(G.conf*100)}%"></b></i> ${Math.round(G.conf*100)} %</span>`:''}</div></div>
     ${G?`<div class="gr-subs">${bar('Centrage',G.cen,[G.cf?.lr!=null?'recto '+cr(G.cf):'',G.cb?.lr!=null?'verso '+cr(G.cb):''].filter(Boolean).join(' · '))}${bar('Coins',G.cor)}${bar('Bords',G.edg)}${bar('Surface',G.sur,'déclarée')}</div>`:''}
@@ -2704,7 +2709,9 @@ document.addEventListener('click',e=>{
 });
 
 /* ====================== Outils du revendeur (scan gradée, grader ou pas, À faire, ventes, annonces en série, clients) ====================== */
-const GRC0={cost:25,x10:2.5,x9:1.2,x8:.8};let GRC={...GRC0,...ls.get('grc',{})};
+// société de gradation visée (Collect Aura par défaut : ~9,90 € la carte + envoi) — réglable dans « Grader cette carte ? »
+const GRC0={co:'Collect Aura',cost:15,x10:2.5,x9:1.2,x8:.8};let GRC={...GRC0,...ls.get('grc',{})};
+const grCo=()=>GRC.co||'Collect Aura',grNote=G=>grCo()==='PSA'?String(G.psa):String(G.g).replace('.',',');
 let GCOTE=ls.get('gcote',{}); // cote gradée réelle notée par le créateur : "id|lang|co|n" → {v,t,nb}
 const gKey=(id,lang,co,n)=>[id,lang||'fr',co||'',String(n||'').replace(',','.')].join('|');
 const gCote=(id,lang,co,n)=>GCOTE[gKey(id,lang,co,n)]||null;
@@ -2716,19 +2723,20 @@ function gradeProbs(g,conf){const p=g>=9.5?[.45,.45,.1]:g>=9?[.2,.55,.25]:g>=8.5
   if(conf<.6){const m=[.15,.4,.45];return p.map((x,i)=>Math.round((x*.6+m[i]*.4)*100)/100)}return p}
 function gradeWorth(S,price,id,lang){
   const G=gradeReport(S);if(!G||!(price>0))return '';
-  const [p10,p9,p8]=gradeProbs(G.g,G.conf),c10=gCote(id,lang,'PSA','10'),c9=gCote(id,lang,'PSA','9'),c8=gCote(id,lang,'PSA','8');
+  const [p10,p9,p8]=gradeProbs(G.g,G.conf),co=grCo(),c10=gCote(id,lang,co,'10'),c9=gCote(id,lang,co,'9'),c8=gCote(id,lang,co,'8');
   const v10=c10?.v??price*GRC.x10,v9=c9?.v??price*GRC.x9,v8=c8?.v??price*GRC.x8,net=v=>netOf('Vinted',v)??v;
   const et=S.man||G.et,raw=net(Math.round(price*sellPct(et))/100);
   const ev=p10*net(v10)+p9*net(v9)+p8*net(v8)-GRC.cost,gain=Math.round(ev-raw),ok=gain>=Math.max(15,raw*.15);
   const real=[c10,c9,c8].some(Boolean);
   return `<div class="gw ${ok?'ok':gain>0?'mid':'no'}"><div class="gw-h"><b>💎 Grader cette carte ?</b><span>${ok?'✅ À grader':gain>0?'🤔 Limite':'❌ Pas rentable'}</span></div>
     <div class="gw-r"><span>Vendue brute (${esc(et||'NM')})<b>${eur(raw)}</b></span><span>Gradée, en moyenne<b>${eur(Math.round(ev))}</b></span><span>Différence<b class="${gain>0?'okc':'koc'}">${gain>0?'+':''}${eur(gain)}</b></span></div>
-    <div class="small">Chances estimées : PSA 10 <b>${Math.round(p10*100)} %</b> · PSA 9 <b>${Math.round(p9*100)} %</b> · 8 ou moins <b>${Math.round(p8*100)} %</b>. Coût de gradation ${eur(GRC.cost)} (envoi et assurance compris), frais de vente déduits.
-    ${real?'Cotes gradées : tes relevés de ventes réelles.':`Cotes gradées estimées (PSA 10 ≈ ×${String(GRC.x10).replace('.',',')}, PSA 9 ≈ ×${String(GRC.x9).replace('.',',')} du prix brut) : touche « 💎 Prix des cartes gradées » et enregistre la vraie cote pour un calcul exact.`}
+    <div class="small">Chances estimées chez ${esc(co)} : 10 <b>${Math.round(p10*100)} %</b> · 9 <b>${Math.round(p9*100)} %</b> · 8 ou moins <b>${Math.round(p8*100)} %</b>. Coût de gradation ${eur(GRC.cost)} (envoi et assurance compris), frais de vente déduits.
+    ${real?'Cotes gradées : tes relevés de ventes réelles.':`Cotes gradées estimées (10 ≈ ×${String(GRC.x10).replace('.',',')}, 9 ≈ ×${String(GRC.x9).replace('.',',')} du prix brut) : touche « 💎 Prix des cartes gradées » et enregistre la vraie cote pour un calcul exact.`}
     ${G.conf<.6?' Photos peu fiables : refais-les pour affiner.':''}</div>
-    <details class="gw-s"><summary>Régler le calcul</summary><div class="edg2"><label>Coût par carte<div class="eu"><input data-grc="cost" inputmode="decimal" value="${String(GRC.cost).replace('.',',')}"><span>€</span></div></label><label>PSA 10 = brut ×<input data-grc="x10" inputmode="decimal" value="${String(GRC.x10).replace('.',',')}"></label><label>PSA 9 = brut ×<input data-grc="x9" inputmode="decimal" value="${String(GRC.x9).replace('.',',')}"></label><label>PSA 8 = brut ×<input data-grc="x8" inputmode="decimal" value="${String(GRC.x8).replace('.',',')}"></label></div></details></div>`;
+    <details class="gw-s"><summary>Régler le calcul</summary><div class="edg2"><label>Société<select data-grco>${GCOS.filter(x=>x!=='Autre').map(x=>`<option ${x===co?'selected':''}>${x}</option>`).join('')}</select></label><label>Coût par carte<div class="eu"><input data-grc="cost" inputmode="decimal" value="${String(GRC.cost).replace('.',',')}"><span>€</span></div></label><label>Note 10 = brut ×<input data-grc="x10" inputmode="decimal" value="${String(GRC.x10).replace('.',',')}"></label><label>Note 9 = brut ×<input data-grc="x9" inputmode="decimal" value="${String(GRC.x9).replace('.',',')}"></label><label>Note 8 = brut ×<input data-grc="x8" inputmode="decimal" value="${String(GRC.x8).replace('.',',')}"></label></div></details></div>`;
 }
-document.addEventListener('change',e=>{const k=e.target.dataset?.grc;if(!k)return;const v=parseEur(e.target.value);if(v==null||v<0)return;GRC={...GRC,[k]:v};ls.set('grc',GRC);const box=e.target.closest('.scanEt');if(box)setTimeout(()=>{if(box.isConnected)box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null)},0);toast('✓ Calcul mis à jour')});
+document.addEventListener('change',e=>{if(e.target.matches?.('[data-grco]')){GRC={...GRC,co:e.target.value};ls.set('grc',GRC);const box=e.target.closest('.scanEt');if(box)box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null);return}
+  const k=e.target.dataset?.grc;if(!k)return;const v=parseEur(e.target.value);if(v==null||v<0)return;GRC={...GRC,[k]:v};ls.set('grc',GRC);const box=e.target.closest('.scanEt');if(box)setTimeout(()=>{if(box.isConnected)box.outerHTML=scanEtHTML(box.dataset.seid,box.dataset.px?+box.dataset.px:null)},0);toast('✓ Calcul mis à jour')});
 /* ---------- Contrôle d'authenticité (ressemblance avec l'image officielle) ---------- */
 // ---------- Contrôle d'authenticité : plusieurs indices mesurés sur les photos + tests physiques guidés ----------
 const BACKREF=new Int8Array([33, -30, -11, -52, -32, -11, 7, -36, -29, 3, -26, 28, 12, 10, -19, 32, -22, 24, 28, -6, -4, -12, 0, -10, 11, 1, 0, -9, -5, 6, -4, 0, 0, -19, -12, 3, -3, 9, 4, -15, 5, 3, -4, 19, 6, -4, 5, -14, -17, 16, -3, -11, -8, -2, 2, 6, -7, -1, -1, -5, -4, 4, 13, -11, 10, -8, 25, -8, 31, -23, -43, 36, 17, -45, -77, -5, -13, 33, 25, 3, -20]); // empreinte du dos officiel (international)
@@ -2844,7 +2852,7 @@ function shAdvance(k){const i=inv.find(x=>x.k===k);if(!i)return;const nx=shNext(
 document.addEventListener('click',e=>{const b=e.target.closest('[data-shnext]');if(!b)return;e.preventDefault();e.stopPropagation();shAdvance(b.dataset.shnext);if($('#gIn')?.dataset.todo)todoSheet();else if(tab==='inv')invList();},true);
 /* ---------- Publication des annonces ---------- */
 const pubTag=i=>{const t=i.pub?.v||i.pub?.e;if(!t||i.st==='vendu')return '';return `<span class="ic s-vente">🟢 en ligne ${Math.max(0,Math.floor((Date.now()-t)/DAY))} j</span>`};
-function setPub(k,on){const i=inv.find(x=>x.k===k);if(!i)return;i.pub={...(i.pub||{}),v:on?Date.now():null};if(on&&stOf(i)==='stock')i.st='vente';i.lw=on?Date.now():i.lw;i.u=Date.now();saveInv()}
+function setPub(k,on){const i=inv.find(x=>x.k===k);if(!i)return;if(on&&!phGate(i,1))return false;i.pub={...(i.pub||{}),v:on?Date.now():null};if(on&&stOf(i)==='stock')i.st='vente';i.lw=on?Date.now():i.lw;i.u=Date.now();saveInv()}
 /* ---------- Clients qui cherchent une carte (liste d'attente) ---------- */
 const cliAlive=()=>wish.filter(w=>w.cli&&!w.cli.done&&!(invDel[w.k]&&invDel[w.k]>=(w.u||w.t||0)));
 const cliReady=()=>cliAlive().filter(w=>STK().some(i=>i.id===w.id&&(i.lang||'fr')===(w.lang||'fr')&&stOf(i)!=='garde'));
@@ -2887,7 +2895,7 @@ function todoSheet(){
     <button class="close" data-gclose="1">Fermer</button>`);$('#gIn').dataset.todo=1;
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-tdmv]')){gClose();openMoves();}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tdsell]');if(!b)return;const i=inv.find(x=>x.k===b.dataset.tdsell);if(!i)return;i.st='vente';i.lw=Date.now();i.u=Date.now();saveInv();toast('🏷️ En vente à '+eur(saleP(i)));todoSheet()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tdsell]');if(!b)return;const i=inv.find(x=>x.k===b.dataset.tdsell);if(!i)return;if(!phGate(i,1))return;i.st='vente';i.lw=Date.now();i.u=Date.now();saveInv();toast('🏷️ En vente à '+eur(saleP(i)));todoSheet()});
 /* ---------- Annonces en série ---------- */
 let ANNQ=null;
 function annSel(){const L=STK().filter(i=>stOf(i)!=='garde'&&!i.gr&&!i.pub?.v).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
@@ -2899,8 +2907,8 @@ function annNext(){if(!ANNQ)return;const k=ANNQ.keys[ANNQ.i],i=inv.find(x=>x.k==
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-annser]')){annSel();return}
   if(e.target.closest('#asGo')){const ks=[...document.querySelectorAll('.asL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}ANNQ={keys:ks,i:0};annNext();return}
-  const pb=e.target.closest('[data-annpub]');if(pb&&pb.closest('#invEd')){setPub(pb.dataset.annpub,true);toast('🟢 Publiée sur Vinted');adSheet(pb.dataset.annpub);return}
-  if(pb){setPub(pb.dataset.annpub,true);toast('🟢 Publiée sur Vinted');if(ANNQ){ANNQ.i++;if(ANNQ.i>=ANNQ.keys.length){ANNQ=null;gClose();toast('✓ Toutes les annonces sont prêtes');todoSheet()}else annNext()}else annDraw();return}
+  const pb=e.target.closest('[data-annpub]');if(pb&&pb.closest('#invEd')){if(setPub(pb.dataset.annpub,true)===false)return;toast('🟢 Publiée sur Vinted');adSheet(pb.dataset.annpub);return}
+  if(pb){if(setPub(pb.dataset.annpub,true)===false)return;toast('🟢 Publiée sur Vinted');if(ANNQ){ANNQ.i++;if(ANNQ.i>=ANNQ.keys.length){ANNQ=null;gClose();toast('✓ Toutes les annonces sont prêtes');todoSheet()}else annNext()}else annDraw();return}
   if(e.target.closest('[data-annskip]')){if(ANNQ){ANNQ.i++;if(ANNQ.i>=ANNQ.keys.length){ANNQ=null;gClose();todoSheet()}else annNext()}return}
   if(e.target.closest('[data-anncopy]')){const i=inv.find(x=>x.k===ANN?.info?.k);if(!i)return;const a=adText(i,'vinted');try{await navigator.clipboard.writeText(a.title+'\n\n'+a.body);toast('📋 Titre + description copiés · prix '+(a.p?eur(a.p):'—'))}catch(_){toast('Copie impossible')}return}
   const up=e.target.closest('[data-unpub]');if(up){setPub(up.dataset.unpub,false);toast('Annonce marquée hors ligne');if(!$('#invSheet').hidden&&$('#invEd').dataset.ad)adSheet(up.dataset.unpub);return}
@@ -2935,24 +2943,6 @@ function annWm(x,W,H,info){if(!ANNOPT.wm)return;x.save();x.font=annFont(600,24);
 function annCover(A,info,face){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');annBg(x,W,H);
   const w=Math.min(W-150,(H-190)*A.W/A.H),h=w*A.H/A.W;annCard(x,A,(W-w)/2,(H-h)/2-18,w);
   x.font=annFont(700,22);x.fillStyle='rgba(255,255,255,.7)';x.textAlign='left';x.fillText(face,40,52);annWm(x,W,H,info);return c}
-function annBoard(F,B,info,cen){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');annBg(x,W,H);
-  x.textAlign='left';x.fillStyle='#fff';x.font=annFont(800,38);let t=info.n||'Carte Pokémon';while(x.measureText(t).width>W-300&&t.length>4)t=t.slice(0,-2)+'…';x.fillText(t,40,68);
-  x.font=annFont(600,24);x.fillStyle='rgba(255,255,255,.65)';x.fillText([info.no,info.sn,info.et?'État '+info.et:''].filter(Boolean).join(' · '),40,104);
-  x.textAlign='right';x.font=annFont(700,20);x.fillStyle='#40d68c';x.fillText('ZOOM DES COINS',W-40,68);x.fillStyle='rgba(255,255,255,.5)';x.font=annFont(500,20);x.fillText('photos non retouchées',W-40,98);
-  // les deux faces
-  const faces=[[F,'RECTO'],[B,'VERSO']].filter(a=>a[0]),cw=faces.length===2?325:360,cy=140,ch=cw*RH/RW;
-  faces.forEach(([A,l],i)=>{const X=faces.length===2?(i?W/2+50:W/2-50-cw):(W-cw)/2;annCard(x,A,X,cy,cw);x.textAlign='center';x.font=annFont(700,20);x.fillStyle='rgba(255,255,255,.75)';x.fillText(l,X+cw/2,cy+ch+34)});
-  // les coins : un rang par face
-  const z=228,g=(W-80-4*z)/3,lab=['↖ haut gauche','↗ haut droit','↘ bas droit','↙ bas gauche'];let y=cy+ch+64;
-  for(const [A,l] of faces){x.textAlign='left';x.font=annFont(700,20);x.fillStyle='rgba(255,255,255,.75)';x.fillText('COINS · '+l,40,y);y+=14;
-    const s=Math.round(A.W*.13)+A.m;
-    [[0,0],[A.c.width-s,0],[A.c.width-s,A.c.height-s],[0,A.c.height-s]].forEach(([sx,sy],i)=>{const X=40+i*(z+g);x.save();annRR(x,X,y,z,z,16);x.clip();x.imageSmoothingQuality='high';x.drawImage(A.c,sx,sy,s,s,X,y,z,z);x.restore();
-      x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;annRR(x,X,y,z,z,16);x.stroke();
-      x.font=annFont(600,17);const tw=x.measureText(lab[i]).width+16;x.fillStyle='rgba(0,0,0,.62)';annRR(x,X+8,y+z-34,tw,26,13);x.fill();x.fillStyle='#fff';x.textAlign='left';x.fillText(lab[i],X+16,y+z-15)});
-    y+=z+40}
-  if(ANNOPT.cen&&cen){const f=cen.f,b=cen.b,txt=[f&&f.lr!=null&&!f.ex?`recto ${Math.max(f.lr,100-f.lr)}/${Math.min(f.lr,100-f.lr)}`:'',b&&b.lr!=null?`verso ${Math.max(b.lr,100-b.lr)}/${Math.min(b.lr,100-b.lr)}`:''].filter(Boolean).join(' · ');
-    if(txt){x.textAlign='center';x.font=annFont(600,22);x.fillStyle='rgba(255,255,255,.8)';x.fillText('Centrage gauche/droite mesuré : '+txt,W/2,Math.min(y-6,H-70))}}
-  annWm(x,W,H,info);return c}
 const annBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
 async function annOpen(info){
   const L=LASTSHOTS;if(!L?.f){toast('Prends d\'abord la photo du recto');return}
@@ -2963,16 +2953,17 @@ async function annOpen(info){
   }catch(e){console.error(e);gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">Impossible de préparer les images : reprends les photos.</div><button class="close" data-gclose="1">Fermer</button>`)}
 }
 async function annDraw(){
-  const A=ANN;if(!A)return;const cs=[annCover(A.F,A.info,'RECTO'),annBoard(A.F,A.B,A.info,A.cen),...(A.B?[annCover(A.B,A.info,'VERSO')]:[])];
+  const A=ANN;if(!A)return;const cs=[annCover(A.F,A.info,'RECTO'),...(A.B?[annCover(A.B,A.info,'VERSO')]:[]),annCorners(A.F,A.info,'recto',A.cen?.f),...(A.B?[annCorners(A.B,A.info,'verso',A.cen?.b)]:[])],lbs=['Recto','Verso','Coins du recto','Coins du verso'].filter((_,n)=>A.B||n%2===0);
   const bl=await Promise.all(cs.map(annBlob)),base=(A.info.n||'carte').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-'+String(A.info.no||'').replace(/[^\w]+/g,'-');
-  const nm=['1-recto','2-coins','3-verso'];A.files=bl.map((b,i)=>new File([b],`${base}-${nm[i]}.jpg`,{type:'image/jpeg'}));(A.urls||[]).forEach(u=>URL.revokeObjectURL(u));A.urls=bl.map(b=>URL.createObjectURL(b));
+  const nm=lbs.map((l,n)=>`${n+1}-`+l.toLowerCase().replace(/ du /,'-'));A.files=bl.map((b,i)=>new File([b],`${base}-${nm[i]}.jpg`,{type:'image/jpeg'}));(A.urls||[]).forEach(u=>URL.revokeObjectURL(u));A.urls=bl.map(b=>URL.createObjectURL(b));
   const share=!!(navigator.canShare&&navigator.canShare({files:A.files}));
-  gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">${A.files.length} photos au lieu de 16 : la 1<sup>re</sup> sert de couverture, la 2<sup>e</sup> montre les 8 coins de près.</div>
-    <div class="annG">${A.urls.map((u,i)=>`<a href="${u}" download="${A.files[i].name}" class="annT"><img src="${u}" alt=""><span>${['Couverture · recto','Planche des coins','Verso'][i]}</span></a>`).join('')}</div>
+  gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">${A.files.length} photos prêtes pour Vinted : recto en couverture, verso, puis les coins de chaque face.${canDir()?' Glisse une photo vers ton bureau ou dans Vinted, ou crée le dossier complet.':''}</div>
+    <div class="annG">${A.urls.map((u,i)=>`<a href="${u}" download="${A.files[i].name}" class="annT" draggable="true" data-n="${i}"><img src="${u}" alt="" draggable="false"><span>${lbs[i]}</span></a>`).join('')}</div>
+    <button class="addInv" id="annDir">📁 ${canDir()?'Créer le dossier de la carte':/iPhone|iPad|Android/.test(navigator.userAgent)?'Enregistrer les photos':'Télécharger le dossier de la carte'}</button>${canDir()?'<button class="lnk" id="annDirPick">Choisir un autre emplacement pour les dossiers</button>':''}
     ${A.low?'<div class="small" style="color:var(--warn,#e8a33a)">⚠️ Image peu détaillée : pour des zooms nets, prends la photo avec l\'appareil photo de l\'iPhone (à 20 cm, sans zoom) puis 🖼️ Galerie.</div>':''}
     <label class="annO"><input type="checkbox" id="annCen" ${ANNOPT.cen?'checked':''}> Afficher le centrage mesuré</label>
     <label class="annO"><input type="checkbox" id="annWm" ${ANNOPT.wm?'checked':''}> Filigrane ${esc(brand.name||'PokéAlex')} (anti-copie)</label>
-    ${share?`<button class="addInv" id="annShare">📥 Enregistrer dans Photos / partager</button>`:`<button class="addInv" id="annDl">📥 Télécharger les ${A.files.length} photos</button>`}
+    ${share?`<button class="sec" id="annShare" style="width:100%">📤 Partager les photos</button>`:''}
     ${A.info.k?`<button class="sec" data-anncopy="1" style="width:100%">📋 Copier titre + description</button>`:''}
     ${A.info.k&&!inv.find(x=>x.k===A.info.k)?.pub?.v?`<button class="addInv" data-annpub="${esc(A.info.k)}" style="width:100%">✓ Publiée sur Vinted${ANNQ?(ANNQ.i+1<ANNQ.keys.length?` · carte suivante (${ANNQ.i+2}/${ANNQ.keys.length})`:' · terminer'):''}</button>`:''}
     ${ANNQ?`<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>`:A.info.k?`<button class="sec" id="annAd" style="width:100%">📝 Revenir à l'annonce</button>`:''}<button class="close" data-gclose="1">Fermer</button>`);
@@ -2985,6 +2976,114 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#annDl')){ANN.files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=ANN.urls[i];a.download=f.name;document.body.appendChild(a);a.click();a.remove()},i*350));toast('📥 Téléchargement des photos');return}
   if(e.target.closest('#annAd')){const k=ANN.info.k;gClose();$('#invSheet').hidden=false;adSheet(k);return}
 });
+/* ---------- Photos du stock : recto + verso gardés pour chaque carte (sur l'appareil + dépôt privé, pour le Mac et l'iPhone) ---------- */
+const phReq=()=>ls.get('phReq',true); // photos recto + verso obligatoires avant la mise en vente
+const PHC=new Map(),phKey=k=>'ph|'+k,phPath=(k,s)=>'photos/'+k.replace(/[^\w.-]+/g,'_')+'-'+s+'.jpg';
+const hasPh=i=>!!i?.ph?.t,needPh=i=>!!i&&!i.gr&&!hasPh(i)&&stOf(i)!=='garde';
+async function phJpeg(A,maxH=1500){const s=Math.min(1,maxH/A.c.height),c=document.createElement('canvas');c.width=Math.round(A.c.width*s);c.height=Math.round(A.c.height*s);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(A.c,0,0,c.width,c.height);
+  return {blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),W:Math.round(A.W*s),H:Math.round(A.H*s),m:Math.round(A.m*s)}}
+async function phSave(k,F,B,cen){
+  const f=await phJpeg(F),b=B?await phJpeg(B):null,rec={t:Date.now(),f,b,cen:cen||null};
+  await idbPutK('kv',phKey(k),rec);PHC.set(k,rec);
+  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,cen:rec.cen};touch(i)}
+  phUp(k,rec).catch(e=>console.warn('photos non envoyées',e));return rec}
+async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=await idbGetK('kv',phKey(k));
+  if(!r){const i=inv.find(x=>x.k===k);if(i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null)}
+  if(r)PHC.set(k,r);return r}
+const blob64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
+async function phUp(k,rec){if(USER||!sync.on||!sync.token)return;
+  for(const s of ['f','b']){const x=rec[s];if(!x)continue;const p=phPath(k,s);let sha;const h=await ghApi(p);if(h.ok)sha=(await h.json()).sha;
+    await ghApi(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Photo '+(s==='f'?'recto':'verso')+' · '+k,content:await blob64(x.blob),...(sha?{sha}:{})})})}}
+async function phDown(k,ph){const rec={t:ph.t,cen:ph.cen||null};
+  for(const s of ['f','b']){const d=ph[s];if(!d)continue;const r=await ghApi(phPath(k,s),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return null;rec[s]={blob:await r.blob(),W:d[0],H:d[1],m:d[2]}}
+  await idbPutK('kv',phKey(k),rec);return rec}
+async function phA(x){if(!x)return null;const bm=await createImageBitmap(x.blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close?.();return {c,W:x.W,H:x.H,m:x.m,hs:x.H}}
+const phInfo=i=>({n:i.fr||i.n,no:i.pr||i.no,sn:i.sn||i.sid,lang:i.lang,et:i.et,k:i.k});
+async function phOpen(k){const i=inv.find(x=>x.k===k);if(!i)return;
+  gSheet(`<h2>📸 Photos Vinted</h2><div class="spin"></div>`);
+  const r=await phGet(k);if(!r){gSheet(`<h2>📸 Photos Vinted</h2><div class="msg">Photos introuvables sur cet appareil${i.ph?' (elles n\'ont pas encore été envoyées par l\'autre appareil)':''}.</div><button class="addInv" data-phshoot="${esc(k)}">📸 Reprendre recto + verso</button><button class="close" data-gclose="1">Fermer</button>`);return}
+  ANN={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),cen:r.cen};annDraw()}
+// Obligation : pas de mise en vente sans le recto et le verso
+function phGate(i,go){if(!phReq()||!needPh(i))return true;
+  gSheet(`<h2>📸 Photos obligatoires</h2><div class="small">Avant de mettre <b>${esc(i.fr||i.n)}</b> (${esc(i.pr||i.no)}) en vente, prends le recto et le verso : les photos Vinted et le dossier seront prêts tout seuls.</div>
+    <button class="addInv" data-phshoot="${esc(i.k)}" data-phthen="${go?'vente':''}">📸 Prendre recto + verso</button><button class="close" data-gclose="1">Plus tard</button>`);return false}
+// Séance photo : toutes les cartes sans photos, à la suite (recto, verso, carte suivante)
+let PHS=null;
+const phTodo=()=>STK().filter(needPh).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
+function phSeance(keys){PHS={keys:keys||phTodo().map(i=>i.k),i:0,n:0};if(!PHS.keys.length){PHS=null;toast('✓ Toutes tes cartes ont leurs photos');return}phNext()}
+function phNext(){if(!PHS)return;const k=PHS.keys[PHS.i],i=inv.find(x=>x.k===k);
+  if(!i){const n=PHS.n;PHS=null;gClose();toast(`✓ Séance terminée : ${n} carte${n>1?'s':''} photographiée${n>1?'s':''}`);if(tab==='inv')invList();return}
+  camStart(null,{...phInfo(i),q:`${PHS.i+1}/${PHS.keys.length}`,seance:1})}
+function phBanner(){const n=phTodo().length;return n?`<button class="phBan" data-phseance="1"><span><b>📸 ${n} carte${n>1?'s':''} à photographier</b><i>Recto + verso, à la suite : les photos Vinted se préparent toutes seules</i></span><em>Séance photo ›</em></button>`:''}
+// Après le recto + verso d'une carte du stock : photos gardées, puis carte suivante (séance) ou photos d'annonce
+async function phAfterShots(ann,f,b,cen){
+  try{const F=annWarp(f),B=b?annWarp(b):null;await phSave(ann.k,F,B,cen);
+    if(ann.then==='vente'){const i=inv.find(x=>x.k===ann.k);if(i&&stOf(i)!=='vente'){i.st='vente';i.lw=Date.now();touch(i)}}
+    if(ann.seance&&PHS){PHS.n++;PHS.i++;toast(`✓ ${ann.n} : photos enregistrées`);setTimeout(phNext,500);return}
+    ANN={info:ann,F,B,cen,low:Math.min(F.hs,B?.hs??1e9)<700};annDraw();if(tab==='inv')invList()}
+  catch(e){console.error(e);toast('Photos non enregistrées : reprends-les')}}
+/* --- Dossier photos : un dossier au nom de la carte avec les photos + le texte de l'annonce --- */
+const fsName=s=>String(s||'').replace(/[\/\\:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim().slice(0,80)||'Carte';
+function crc32(u){let t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+async function zipFiles(files,dir){ // ZIP sans compression (les JPEG le sont déjà) ; Safari sur Mac le transforme tout seul en dossier
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const data=new Uint8Array(await f.arrayBuffer()),name=enc.encode((dir?dir+'/':'')+f.name),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(c.buffer,name);off+=30+name.length+data.length}
+  const cs=cen.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+const canDir=()=>!!window.showDirectoryPicker&&!/iPhone|iPad|Android/.test(navigator.userAgent);
+async function phDirSave(name,files,pick){
+  let dir=pick?null:await idbGetK('kv','phDir');
+  if(dir){try{if((await dir.queryPermission({mode:'readwrite'}))!=='granted'&&(await dir.requestPermission({mode:'readwrite'}))!=='granted')dir=null}catch(e){dir=null}}
+  if(!dir){dir=await showDirectoryPicker({id:'pokealex-vinted',mode:'readwrite',startIn:'desktop'});idbPutK('kv','phDir',dir)}
+  const sub=await dir.getDirectoryHandle(name,{create:true});
+  for(const f of files){const h=await sub.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f);await w.close()}
+  return dir.name}
+function annTxt(info){const i=info.k&&inv.find(x=>x.k===info.k);if(!i||typeof adText!=='function')return null;try{const a=adText(i,'vinted');return new File([`${a.title}\n\n${a.body}\n\nPrix : ${a.p?eur(a.p):'—'}\n`],'annonce.txt',{type:'text/plain'})}catch(e){return null}}
+async function phFolder(pick){const A=ANN;if(!A?.files)return;
+  const name=fsName(`${A.info.n||'Carte'} ${String(A.info.no||'').replace(/\//g,'-')}${A.info.sn?' ('+A.info.sn+')':''}`),txt=annTxt(A.info),files=[...A.files,...(txt?[txt]:[])];
+  try{
+    if(canDir()){const where=await phDirSave(name,files,pick);toast(`📁 Dossier « ${name} » créé dans « ${where} »`);return}
+    if(navigator.canShare&&/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare({files:A.files})){await navigator.share({files:A.files,title:name});toast('📸 Photos prêtes');return}
+    const z=await zipFiles(files,name),u=URL.createObjectURL(z),a=document.createElement('a');a.href=u;a.download=name+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+    toast(`📁 Dossier « ${name} » dans Téléchargements`)}
+  catch(e){if(e?.name!=='AbortError'){console.error(e);toast('Dossier non créé : réessaie')}}}
+async function phFolderK(k){const i=inv.find(x=>x.k===k);if(!i)return;const r=await phGet(k);if(!r){toast('Pas encore de photos pour cette carte');return}
+  ANN={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),cen:r.cen};await annDraw();await phFolder()}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-phshoot]');if(s){const i=inv.find(x=>x.k===s.dataset.phshoot);if(!i)return;gClose();$('#invSheet').hidden=true;camStart(null,{...phInfo(i),then:s.dataset.phthen||''});return}
+  const o=e.target.closest('[data-phopen]');if(o){$('#invSheet').hidden=true;phOpen(o.dataset.phopen);return}
+  const d=e.target.closest('[data-phdir]');if(d){phFolderK(d.dataset.phdir);return}
+  if(e.target.closest('[data-phseance]')){phSeance();return}
+  if(e.target.closest('#annDir')){phFolder();return}
+  if(e.target.closest('#annDirPick')){phFolder(true);return}
+});
+// Glisser une photo vers le bureau (Chrome : le fichier garde son nom ; Safari : la photo est enregistrée)
+document.addEventListener('dragstart',e=>{const a=e.target.closest?.('.annT');if(!a||!ANN?.files)return;const n=+a.dataset.n,f=ANN.files[n],u=ANN.urls?.[n];if(!f||!u)return;
+  try{e.dataTransfer.setData('DownloadURL',`image/jpeg:${f.name}:${u}`);e.dataTransfer.setData('text/uri-list',u)}catch(_){}});
+// Planche des coins d'une face : la carte au centre, ses 4 coins en médaillon (zoom ×2,5 environ, pas plus : on voit le coin ET le bord)
+function annCorners(A,info,face,cen){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');annBg(x,W,H);
+  x.textAlign='center';x.fillStyle='#fff';x.font=annFont(800,34);let t=info.n||'Carte Pokémon';while(x.measureText(t).width>W-120&&t.length>4)t=t.slice(0,-2)+'…';x.fillText(t,W/2,68);
+  const ct=ANNOPT.cen&&cen&&cen.lr!=null&&!cen.ex?`centrage ${Math.max(cen.lr,100-cen.lr)}/${Math.min(cen.lr,100-cen.lr)}`:'';
+  x.font=annFont(600,22);x.fillStyle='rgba(255,255,255,.62)';x.fillText([`Coins du ${face}`,info.no,info.et?'État '+info.et:'',ct].filter(Boolean).join(' · '),W/2,104);
+  const z=272,pad=40,top=146,bot=H-70-z,cw=420,ch=cw*A.H/A.W,cx=(W-cw)/2,cy=top+z*.5+(bot+z*.5-top-z*.5-ch)/2;
+  annCard(x,A,cx,cy,cw);
+  const s=Math.round(A.W*.25),o=Math.round(s*.16),mx=A.c.width-s,my=A.c.height-s,cl=(v,m)=>Math.max(0,Math.min(m,v));
+  const src=[[A.m-o,A.m-o],[A.m+A.W-s+o,A.m-o],[A.m+A.W-s+o,A.m+A.H-s+o],[A.m-o,A.m+A.H-s+o]].map(([a,b])=>[cl(a,mx),cl(b,my)]);
+  const pos=[[pad,top],[W-pad-z,top],[W-pad-z,bot],[pad,bot]],cc=[[cx,cy],[cx+cw,cy],[cx+cw,cy+ch],[cx,cy+ch]],near=[[pad+z,top+z],[W-pad-z,top+z],[W-pad-z,bot],[pad+z,bot]];
+  const lab=['Haut gauche','Haut droit','Bas droit','Bas gauche'];
+  pos.forEach(([X,Y],i)=>{ // trait fin du médaillon vers le coin de la carte
+    x.save();x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=2;x.setLineDash([6,6]);x.beginPath();x.moveTo(near[i][0],near[i][1]);x.lineTo(cc[i][0],cc[i][1]);x.stroke();x.restore();
+    x.beginPath();x.arc(cc[i][0],cc[i][1],7,0,7);x.fillStyle='#f2c45a';x.fill();
+    x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=24;x.shadowOffsetY=8;annRR(x,X,Y,z,z,26);x.fillStyle='#000';x.fill();x.restore();
+    x.save();annRR(x,X,Y,z,z,26);x.clip();x.imageSmoothingQuality='high';x.drawImage(A.c,src[i][0],src[i][1],s,s,X,Y,z,z);x.restore();
+    x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=3;annRR(x,X,Y,z,z,26);x.stroke();
+    x.font=annFont(700,18);const tw=x.measureText(lab[i]).width+22,ly=i<2?Y+z+12:Y-40;x.fillStyle='rgba(255,255,255,.1)';annRR(x,X+(z-tw)/2,ly,tw,30,15);x.fill();x.fillStyle='rgba(255,255,255,.85)';x.textAlign='center';x.fillText(lab[i],X+z/2,ly+21)});
+  annWm(x,W,H,info);return c}
 /* --- viseur caméra --- */
 function camUI(){
   if($('#cam'))return;
@@ -3006,7 +3105,7 @@ const MAC=matchMedia('(pointer:fine)').matches&&!/iPhone|iPad|Android/.test(navi
 function camStepUI(){$('#cam').classList.toggle('slab',!!CAM.slab);$('[data-camslab]')?.classList.toggle('on',!!CAM.slab);if($('[data-camslab]'))$('[data-camslab]').hidden=!!(CAM.serie||CAM.ann);
   if(CAM.slab){$('#camSt').innerHTML='<b>💎 Carte gradée</b>';$('#camTip').textContent=CAM.msg||'Photographie le boîtier entier, étiquette bien lisible, sans reflet · ou 🖼️ Galerie';$('[data-camskip]').hidden=true;$('#camGhost').style.backgroundImage='';$('#camQuad')?.setAttribute('points','');if($('#camHelp'))$('#camHelp').hidden=!MAC;return}
   camMask();
-  const v=CAM.step===1;$('#camSt').innerHTML=CAM.serie?'<b>Rachat en série</b>':`<b>${CAM.ann?'📸 Annonce '+(CAM.ann.q?CAM.ann.q+' ':'')+'· ':''}${v?'2/2 · Verso':'1/2 · Recto'}</b>`;
+  const v=CAM.step===1;$('#camSt').innerHTML=CAM.serie?'<b>Rachat en série</b>':`<b>${CAM.ann?'📸 '+(CAM.ann.q?CAM.ann.q+' · ':'')+esc(CAM.ann.n||'')+' '+esc(CAM.ann.no||'')+' · ':''}${v?'Verso':'Recto'}</b>`;
   if(CAM.ann&&!CAM.msg&&!v){$('#camTip').textContent=MAC?'Photo de la carte ici, ou 🖼️ Galerie pour une photo prise à l\'iPhone (zooms plus nets)':'Astuce : pour des zooms ultra nets, prends la photo avec l\'appareil photo de l\'iPhone puis 🖼️ Galerie';$('[data-camskip]').hidden=true;$('#camGhost').style.backgroundImage='';camMask();if($('#camHelp'))$('#camHelp').hidden=!MAC;return}
   $('#camTip').textContent=CAM.msg||(CAM.serie?'Pose les cartes du vendeur une par une dans le cadre : chaque carte reconnue va dans le panier':v?'Retourne la carte. Verso sur un fond CLAIR (feuille blanche) : le bord bleu foncé ne se voit pas sur une table sombre':MAC?'Tiens la carte face à la caméra du Mac, dans le cadre · ou 🖼️ Photo pour une photo de l\'iPhone':'Place la carte dans le cadre, à plat, sur un fond uni');
   if($('#camHelp'))$('#camHelp').hidden=!MAC||CAM.serie;
@@ -3165,7 +3264,7 @@ async function camFinish(){
   const S={wear,ans:{},th:{f:markThumb(f.img,wear.f),b:b?markThumb(b.img,wear.b):null},zoom:{f:cornerZooms(f.img,wear.f),b:b?cornerZooms(b.img,wear.b):null},cth:{f:cenThumb(f.img,wear.f.center),b:b?cenThumb(b.img,wear.b.center):null},t:Date.now(),conf:Math.min(f.conf??1,b?.conf??1),lowres:!!lowres};
   for(const k of ['f','b'])if(wear[k])delete wear[k].wpx;S.et=gradeReport(S)?.et;SCAN_PENDING=S;S.fcv=f.cv;S.fsh=f.src&&f.k?{src:f.src,k:f.k}:null;S.bcv=b?.cv||null;S.bconf=b?.conf??null;
   LASTSHOTS={t:S.t,f,b,cen:{f:wear.f.center,b:wear.b?.center}};
-  if(ann){SCAN_PENDING=null;annOpen(ann);return}
+  if(ann){SCAN_PENDING=null;if(ann.k){gSheet(`<h2>📸 Photos</h2><div class="spin"></div><div class="small">Préparation en haute définition…</div>`);await new Promise(r=>setTimeout(r,40));return phAfterShots(ann,f,b,LASTSHOTS.cen)}annOpen(ann);return}
   const blob=await new Promise(r=>f.cv.toBlob(r,'image/jpeg',.92)),url=URL.createObjectURL(blob);
   gSheet(`<h2>🔍 Reconnaissance…</h2><img src="${url}" class="scanImg" alt=""><div class="spin"></div><div class="small" id="scanMsg">Comparaison avec toutes les cartes…</div>`);
   try{
@@ -3181,7 +3280,7 @@ async function camFinish(){
 }
 document.addEventListener('click',e=>{
   if(!CAM)return;
-  if(e.target.closest('[data-camx]')){camStop();return}
+  if(e.target.closest('[data-camx]')){camStop();if(PHS){const n=PHS.n;PHS=null;toast(`Séance photo en pause : ${n} carte${n>1?'s':''} faite${n>1?'s':''}`);if(tab==='inv')invList()}return}
   if(e.target.closest('[data-camslab]')){if(CAM.busy)return;CAM.slab=!CAM.slab;CAM.step=0;CAM.shots=[];CAM.ok=0;CAM.msg=null;camStepUI();return}
   if(e.target.closest('[data-camshot]')){camShoot();return}
   if(e.target.closest('[data-camskip]')){if(!CAM.shooting&&CAM.shots[0]&&CAM.step===1)camFinish();return}
@@ -3646,10 +3745,12 @@ function saleUI(){
   <label class="chk"><input type="checkbox" id="srOn" ${saleRule.on?'checked':''}> Ne jamais vendre sous le prix payé + une marge minimum (frais Vinted compris)</label>
   <label class="edl">Marge minimum<div class="eu"><input id="srMm" inputmode="decimal" value="${saleRule.mm}"><span>%</span></div></label>
   <div class="small">Ex. carte payée 10 € avec ${saleRule.mm} % : prix de vente d'au moins ${eur(floorP({paid:10})??10)}.</div>
-  ${man?`<button class="sec" id="srReset" style="width:100%">Remettre les ${man} prix saisis à la main en automatique</button>`:''}`;
+  ${man?`<button class="sec" id="srReset" style="width:100%">Remettre les ${man} prix saisis à la main en automatique</button>`:''}
+  <label class="chk"><input type="checkbox" id="phReqOn" ${phReq()?'checked':''}> 📸 Photos recto + verso obligatoires avant de mettre une carte en vente</label>`;
 }
 document.addEventListener('change',e=>{
   if(e.target.id==='srOn'){saleRule.on=e.target.checked;ls.set('saleRule',saleRule);saleUI()}
+  if(e.target.id==='phReqOn'){ls.set('phReq',e.target.checked);saleUI();if(tab==='inv')invList()}
   if(e.target.id==='srMm'){const v=parseEur(e.target.value);if(v!=null&&v>=0&&v<500){saleRule.mm=v;ls.set('saleRule',saleRule)}saleUI()}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('#srReset');if(!b)return;
