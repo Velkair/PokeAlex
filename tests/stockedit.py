@@ -46,7 +46,7 @@ with sync_playwright() as p:
             ok('mac barre de sélection', '2 cartes' in pg.locator('#iselBar').inner_text())
             pg.select_option('#ibEt', 'PL'); pg.select_option('#ibSt', 'vente'); pg.fill('#ibPaid', '3'); pg.click('#ibGo'); pg.wait_for_timeout(400)
             ok('mac état en série', all(get(k, 'et') == 'PL' for k in ks), [get(k, 'et') for k in ks])
-            ok('mac statut en série (sans photos : reste hors vente)', all(get(k, 'st') != 'vente' for k in ks), [get(k, 'st') for k in ks])
+            ok('mac statut en série (sans photos : reste hors vente)', all((get(k, 'st') == 'vente') == bool(get(k, 'ph') or get(k, 'gr')) for k in ks), [(get(k, 'st'), bool(get(k, 'gr'))) for k in ks])
             ok('mac payé chacune', all(get(k, 'paid') == 3 for k in ks), [get(k, 'paid') for k in ks])
             ok('mac sélection vidée', pg.locator('#iselBar').count() == 0)
             # lot réparti selon la cote
