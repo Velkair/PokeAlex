@@ -2272,8 +2272,9 @@ function numCands(txt){
     // 2) préfixe lettres (TG, GG, SV…), même mal lu (7G → TG)
     for(const p of PRE){
       const fixP=x=>{const head=x.slice(0,p.length).toUpperCase().split('').map((c,i)=>c===p[i]?c:(L[c]===p[i]?p[i]:c)).join('');return head===p?p+dig(x.slice(p.length)).replace(/\D/g,''):null};
-      const A=fixP(a),B=fixP(b);if(A&&B&&/\d/.test(A)&&/\d/.test(B))mk(A,B);
+      let A=fixP(a);for(let k=1;!A&&k<=2&&k<a.length-p.length;k++)A=fixP(a.slice(k));const B=fixP(b);if(A&&B&&/\d/.test(A)&&/\d/.test(B))mk(A,B);
       if(A&&!B&&/^\d{2,3}/.test(dig(b)))mk(A,dig(b).replace(/\D/g,''));
+      if(A&&!B&&b.length>p.length&&/^\d{2}/.test(dig(b.slice(p.length))))mk(A,p+dig(b.slice(p.length)).replace(/\D/g,''));
     }
     for(const x of alts)if(/^\D{0,4}\d{1,3}\/\D{0,4}\d{2,3}$/.test(x)&&!/^0+\//.test(x))out.push(x);
   }
@@ -2599,22 +2600,23 @@ function wearOf(img,back){
   return {meas,corners:C.map(([a,b])=>b?a/b:0),edges:E.map(([a,b])=>b?a/b:0),center:centerOf(img,back),wpx};
 }
 function centerOf(img,back){
-  const d=img.data,dist=(i,c)=>Math.abs(d[i]-c[0])+Math.abs(d[i+1]-c[1])+Math.abs(d[i+2]-c[2]);
-  // couleur de bordure de chaque côté = médiane sur toute la longueur (un éclat blanc ne la fausse pas)
-  const refC=s=>{const v=[[],[],[]];for(let k=0;k<25;k++){const f=.22+k*.56/24;for(let j=6;j<11;j++){const [x,y]=s===0?[Math.round(f*RW),j]:s===1?[RW-1-j,Math.round(f*RH)]:s===2?[Math.round(f*RW),RH-1-j]:[j,Math.round(f*RH)],i=(y*RW+x)*4;for(let o=0;o<3;o++)v[o].push(d[i+o])}}return v.map(a=>a.sort((x,y)=>x-y)[a.length>>1])};
-  const side=s=>{const ws=[],c=refC(s);for(let k=0;k<25;k++){const f=.22+k*.56/24;
-      const pt=j=>s===0?[Math.round(f*RW),j]:s===1?[RW-1-j,Math.round(f*RH)]:s===2?[Math.round(f*RW),RH-1-j]:[j,Math.round(f*RH)];
-      const ix=j=>{const [x,y]=pt(j);return (y*RW+x)*4};
-      // on part de 8 px du bord : le blanchiment du bord ne doit pas passer pour la fin de la bordure
-      let run=0,w=null;for(let j=8;j<RW*.16;j++){if(dist(ix(j),c)>50){if(++run>=3){w=j-2;break}}else run=0}
-      if(w!=null)ws.push(w)}
-    if(ws.length<15)return null;ws.sort((a,b)=>a-b);const m=ws[ws.length>>1],mad=ws.map(v=>Math.abs(v-m)).sort((a,b)=>a-b)[ws.length>>1];
-    return mad<=3&&(back?m>=8&&m<=RW*.12:m>=12&&m<=45)?m:null};
+  // Largeur de chaque bordure = position de la transition bordure → intérieur la plus nette, ligne par ligne (41 lignes par côté).
+  // Un reflet blanchit la bordure ET l'intérieur : la transition y devient faible, ces lignes sont écartées au lieu de fausser la mesure.
+  const d=img.data,J=Math.round(RW*(back?.13:.1)),N=41;
+  const side=s=>{const L=[];
+    for(let k=0;k<N;k++){const f=.15+k*.7/(N-1),P=[];
+      for(let j=0;j<=J+3;j++){let r=0,g=0,b=0;for(const o of [-1,0,1]){const x=s===0||s===2?Math.min(RW-1,Math.max(0,Math.round(f*RW)+o)):s===1?RW-1-j:j,y=s===1||s===3?Math.min(RH-1,Math.max(0,Math.round(f*RH)+o)):s===0?j:RH-1-j,i=(y*RW+x)*4;r+=d[i];g+=d[i+1];b+=d[i+2]}P.push([r/3,g/3,b/3])}
+      let bj=-1,be=0;for(let j=7;j<=J;j++){let e=0;for(let c=0;c<3;c++)e+=Math.abs((P[j-1][c]+P[j-2][c]+P[j-3][c])-(P[j][c]+P[j+1][c]+P[j+2][c]))/3;if(e>be){be=e;bj=j}}
+      L.push({j:bj,e:be})}
+    const es=L.map(a=>a.e).sort((a,b)=>a-b),G=L.filter(a=>a.e>=Math.max(40,es[es.length>>1]*.6));if(G.length<12)return null;
+    const js=G.map(a=>a.j).sort((a,b)=>a-b),m=js[js.length>>1],mad=js.map(v=>Math.abs(v-m)).sort((a,b)=>a-b)[js.length>>1];if(mad>3)return null;
+    const inl=G.filter(a=>Math.abs(a.j-m)<=Math.max(2,2*mad)),w=inl.reduce((t,a)=>t+a.j,0)/inl.length;
+    return (back?w>=8&&w<=RW*.12:w>=10&&w<=50)?w:null};
   const t=side(0),r=side(1),b=side(2),l=side(3);
   // une bordure trop fine pour être mesurée en face d'une large = carte très décentrée
   let ex=false;const pair=(a,z)=>a!=null&&z!=null?Math.round(a/(a+z)*100):!back?null:a!=null&&a>RW*.07?(ex=true,96):z!=null&&z>RW*.07?(ex=true,4):null;
-  const lr=pair(l,r),tb=pair(t,b);
-  return lr==null&&tb==null?null:{lr,tb,w:{t,r,b,l},ex};
+  const lr=pair(l,r),tb=pair(t,b),R1=v=>v==null?null:Math.round(v);
+  return lr==null&&tb==null?null:{lr,tb,w:{t:R1(t),r:R1(r),b:R1(b),l:R1(l)},ex};
 }
 /* ---------- Note de gradation (façon PSA / Holodex) : centrage, coins, bords, surface → note sur 10 ---------- */
 // Centrage : barème des grandes sociétés de gradation (recto 55/45 pour un 10, verso 75/25)
@@ -3159,7 +3161,7 @@ async function identifyCard(bmp,msg){
     const C=(P.tw.length>1?P.tw:P.F.filter(a=>a.f>=P.f1-.12)).slice(0,6);
     msg&&msg('Lecture du numéro…');
     try{const w=await tessWorker(),all=new Set();
-      for(const z of [[.885,.95,0,.42],[.87,.94,.5,1],[.85,.92,0,.5],[.84,.95],[.87,.99]]){const r=await w.recognize(scanCanvas(bmp,...z));for(const x of numCands(r.data.text||''))all.add(x);
+      for(const z of [[.885,.95,0,.42],[.93,.985,0,.5],[.87,.94,.5,1],[.85,.92,0,.5],[.84,.95],[.87,.99]]){const r=await w.recognize(scanCanvas(bmp,...z));for(const x of numCands(r.data.text||''))all.add(x);
         const ids=new Set([...all].flatMap(x=>{const q=parse(x);return q?find(q).map(o=>o.id):[]})),hit=C.filter(a=>ids.has(a.o.id));
         if(hit.length===1&&hit[0].f>=.35)return {o:hit[0].o,s:hit[0].s,f:hit[0].f,sure:true,rk:C,how:'vis+num'}}}catch(e){}
     return {o:C[0].o,s:C[0].s,f:C[0].f,sure:false,rk:C.slice(0,4)}}
@@ -3167,11 +3169,16 @@ async function identifyCard(bmp,msg){
   // 2) plusieurs fiches avec la même illustration, ou image pas assez nette : le numéro imprimé départage
   msg&&msg('Lecture du numéro…');
   const w=await tessWorker(),all=new Map();
-  const Z=[[.885,.95,0,.42],[.85,.92,0,.5],[.87,.94,.5,1],[.8,.88,0,.5],[.84,.95],[.8,.92],[.87,.99],[.82,1,0,1,true],[.76,.88]];
+  const Z=[[.885,.95,0,.42],[.93,.985,0,.5],[.85,.92,0,.5],[.87,.94,.5,1],[.8,.88,0,.5],[.84,.95],[.8,.92],[.87,.99],[.82,1,0,1,true],[.76,.88]];
   let ok=[];
   for(const z of Z){const r=await w.recognize(scanCanvas(bmp,...z));for(const x of numCands(r.data.text||''))all.set(x,(all.get(x)||0)+1);
     ok=[...all.keys()].filter(x=>{const q=parse(x);return q&&find(q).length});if(ok.length)break}
   if(!ok.length)ok=fuzzyNums([...all.keys()]);
+  if(P?.A&&ok.length){const cs0=[...new Map(ok.flatMap(x=>find(parse(x))).map(o=>[o.id,o])).values()].slice(0,30);
+    msg&&msg('Vérification de la carte…');
+    const F=(await fineRank(P.A,cs0.map(o=>({o,s:null})))).sort((a,b)=>b.f-a.f),t=F[0],g=t?t.f-(F.find(a=>a.f<t.f-.015)?.f??0):0,tw=t?F.filter(a=>a.f>=t.f-.015):[];
+    if(t&&t.f>=.35&&g>=.12&&tw.length===1)return {o:t.o,s:null,f:t.f,sure:true,rk:F.slice(0,4),how:'num+vis'};
+    if(t&&t.f>=.25)return {o:t.o,s:null,f:t.f,sure:false,rk:F.filter(a=>a.f>=t.f-.12).slice(0,4)}}
   if(V&&V.s1>=.6){const nums=new Set(ok.flatMap(x=>find(parse(x)).map(o=>o.id))),hit=V.rk.filter(a=>a.s>=V.s1-.08&&nums.has(a.o.id));
     if(hit.length===1)return {o:hit[0].o,s:hit[0].s,sure:true,rk:V.rk,how:'vis+num'};
     if(V.s1>=.68&&!ok.length&&V.gap>=.08&&new Set(V.twins.map(a=>a.o.n)).size===1)return {o:V.rk[0].o,s:V.s1,sure:false,rk:V.twins.slice(0,4)};
@@ -3327,7 +3334,12 @@ async function slabShoot(file){let cv;
   else{const v=$('#camV');if(!v.videoWidth)return;cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext('2d').drawImage(v,0,0);$('#cam').classList.add('flash');setTimeout(()=>$('#cam')?.classList.remove('flash'),250)}
   let g=null;try{const s1=Math.min(1,1400/Math.max(cv.width,cv.height)),c1=document.createElement('canvas');c1.width=Math.round(cv.width*s1);c1.height=Math.round(cv.height*s1);c1.getContext('2d').drawImage(cv,0,0,c1.width,c1.height);
     const q=quadOf2(c1.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c1.width,c1.height).data,c1.width,c1.height,{l:[.01,.47],r:[.53,.99],t:[.01,.47],b:[.53,.99]},.3);
-    if(q&&q.ar>=.5&&q.ar<=.8){const Q=q.q.map(([x,y])=>[x/s1,y/s1]);if(q.ar<.67){const P=(u,v)=>{const a=[Q[0][0]+(Q[1][0]-Q[0][0])*u,Q[0][1]+(Q[1][1]-Q[0][1])*u],b=[Q[3][0]+(Q[2][0]-Q[3][0])*u,Q[3][1]+(Q[2][1]-Q[3][1])*u];return [a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v]};g=[P(.115,.30),P(.885,.30),P(.885,.955),P(.115,.955)]}else g=Q}}catch(e){}
+    if(q&&q.ar>=1.6&&q.ar<=4.5){const L=q.q.map(([x,y])=>[x/s1,y/s1]),lw=(L[1][0]-L[0][0]+L[2][0]-L[3][0])/2,cx=(L[0][0]+L[1][0]+L[2][0]+L[3][0])/4,lb=(L[2][1]+L[3][1])/2;
+      if(lb<cv.height*.5){const w=lw*.9,h=w*88/63,t=lb+lw*.12,k0=[[cx-w/2,t],[cx+w/2,t],[cx+w/2,t+h],[cx-w/2,t+h]];
+        try{const R=rectifyAt(cv,k0),c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0);
+          const P=await visPick(c2),o=P?.F?.[0];if(o&&o.f>=.1){const a=await alignQuad(cv,k0,o.o);if(a&&a.f>=.4)g=a.k}}catch(e){console.warn(e)}
+        if(!g)g=k0}}
+    else if(q&&q.ar>=.5&&q.ar<=.8){const Q=q.q.map(([x,y])=>[x/s1,y/s1]);if(q.ar<.67){const P=(u,v)=>{const a=[Q[0][0]+(Q[1][0]-Q[0][0])*u,Q[0][1]+(Q[1][1]-Q[0][1])*u],b=[Q[3][0]+(Q[2][0]-Q[3][0])*u,Q[3][1]+(Q[2][1]-Q[3][1])*u];return [a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v]};g=[P(.115,.30),P(.885,.30),P(.885,.955),P(.115,.955)]}else g=Q}}catch(e){}
   const k=await cropUI(cv,g,'Carte dans le boîtier',!g,'Place les 4 coins sur la carte elle-même (pas sur le boîtier) : l\'étiquette au-dessus sera lue automatiquement');
   if(!k||!CAM)return;await slabFinish(cv,k)}
 async function camFiles(fs){fs=[...fs].filter(f=>/^image\//.test(f.type)||!f.type);if(!fs.length||!CAM)return;
@@ -3406,7 +3418,7 @@ function cropUI(cv,k0,lbl,unsure,hint){return new Promise(done=>{
   root.addEventListener('click',e=>{if(e.target.closest('[data-crx]'))end(null);else if(e.target.closest('[data-crr]')){K=(k0||def()).map(p=>[...p]);draw()}else if(e.target.closest('[data-cro]'))ok()});
   document.addEventListener('keydown',kd,true);addEventListener('resize',fit);requestAnimationFrame(fit);
 })}
-window.__scanDbg={visPick,fineRank,gradMap,rectifyFile0,borderGrow,gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
+window.__scanDbg={alignQuad,rectifyAt,slabRead,tessWorker,scanCanvas,numCands,fuzzyNums,parse,find,visPick,fineRank,gradMap,rectifyFile0,borderGrow,gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
   const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};return quadScore(px,c,S,arW)},rectify,rectifyFile,cardBox,quadOf2,refineQuad,gradOf,sideLine,bgModel,wearOf,gradeOf,quality,identifyCard,loadDB,photos,imgObj,cellSigs,rankCands,sigOf,get byId(){return byId},get DB(){return DB},get CAM(){return CAM},get SCANET(){return SCANET}};
 
 /* ---------- Liste de recherche : cartes voulues + prix cible (alerte ntfy la nuit) ---------- */
@@ -5042,16 +5054,30 @@ const fineOf=(A,B)=>.45*zncc(A,B,.1,.52,.08,.92)+.2*zncc(A,B,.55,.86,.05,.95)+.1
 function refGrad(o){if(FINEC.has(o.id))return FINEC.get(o.id);
   const p=(async()=>{for(const u of photos({...imgObj(o),lang:o.lang||LANG})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})();FINEC.set(o.id,p);return p}
 async function fineRank(A,cands){const r=await Promise.all(cands.map(async a=>{const B=await refGrad(a.o);return B?{...a,f:fineOf(A,B)}:null}));return r.filter(Boolean)}
+// Calage du contour par l'image : on déplace les 4 coins jusqu'à ce que la photo redressée coïncide avec l'image officielle
+// (carte dans un boîtier : les bords se perdent dans le plastique, mais l'illustration, elle, ne ment pas)
+async function alignQuad(cv,k,o,full){
+  const B=await refGrad(o);if(!B)return null;const sw=cv.width,sh=cv.height;full=full||cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
+  const W2=FW*2,H2=FH*2,tmp=document.createElement('canvas');tmp.width=W2;tmp.height=H2;const tx=tmp.getContext('2d');
+  const sc=q=>{tx.putImageData(warp(full,sw,sh,homog([[0,0],[W2,0],[W2,H2],[0,H2]],q),W2,H2),0,0);return fineOf(gradMap(tmp),B)};
+  let best=sc(k);const w=Math.hypot(k[1][0]-k[0][0],k[1][1]-k[0][1]);
+  for(const st of [.06,.03,.015,.008]){const d=w*st;for(let it=0;it<12;it++){let imp=false;
+    const c=[(k[0][0]+k[2][0])/2,(k[0][1]+k[2][1])/2],mv=[];
+    for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]])mv.push(k.map(p=>[p[0]+dx,p[1]+dy]));
+    for(const f of [1+st,1-st])mv.push(k.map(p=>[c[0]+(p[0]-c[0])*f,c[1]+(p[1]-c[1])*f]));
+    if(st<.05)for(let i=0;i<4;i++)for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]])mv.push(k.map((p,j)=>j===i?[p[0]+dx,p[1]+dy]:p));
+    for(const m of mv){const v=sc(m);if(v>best+.002){best=v;k=m;imp=true}}if(!imp)break}}
+  return {k,f:best}}
 // Reconnaissance par l'image : empreinte (tout l'index) puis vérification fine des meilleures candidates
 async function visPick(cv,msg){
   const V=await visFind(cv);if(!V)return null;
   const A=gradMap(cv);msg&&msg('Vérification de la carte…');
   let F=await fineRank(A,V.all.slice(0,12));F.sort((a,b)=>b.f-a.f);
   if(!F[0]||F[0].f<.5){msg&&msg('Comparaison approfondie…');F=F.concat(await fineRank(A,V.all.slice(12,40)));F.sort((a,b)=>b.f-a.f)}
-  const t=F[0];if(!t)return {V,F,f1:-1,sure:false,tw:[]};
+  const t=F[0];if(!t)return {V,A,F,f1:-1,sure:false,tw:[]};
   // réimpressions identiques (même image, même cadre) : impossible à départager à l'œil, seul le numéro le peut
-  const tw=F.filter(a=>a.f>=t.f-.015),oth=F.find(a=>a.f<t.f-.015),gap=t.f-(oth?.f??0);
-  return {V,F,f1:t.f,gap,tw,sure:t.f>=.5&&gap>=.15&&tw.length===1}}
+  const isTw=a=>a.f>=t.f-.015||(a.o.n===t.o.n&&a.f>=t.f-.1),tw=F.filter(isTw),oth=F.find(a=>!isTw(a)),gap=t.f-(oth?.f??0);
+  return {V,A,F,f1:t.f,gap,tw,sure:t.f>=.5&&gap>=.15&&tw.length===1}}
 function sigOf(src,sx,sy,sw,sh){
   sx+=sw*.08;sy+=sh*.1;sw*=.84;sh*=.42;
   const c=document.createElement('canvas');c.width=SIGW;c.height=SIGH;const x=c.getContext('2d',{willReadFrequently:true});
@@ -5146,12 +5172,27 @@ const cb=await createImageBitmap(bmp,Math.round(x0),Math.round(y0),Math.max(8,Ma
       {const t=document.createElement('canvas'),r=Math.min(1,180/cb.height);t.width=Math.round(cb.width*r);t.height=Math.round(cb.height*r);t.getContext('2d').drawImage(cb,0,0,t.width,t.height);cell.th=t.toDataURL('image/jpeg',.7)}
       const cs=cellSigs(cb);cell.cs=cs;
       // 1) par l'image (instantané) : la case recadrée sur la carte est comparée à tout l'index, puis vérifiée en détail
-      let P=null;try{const vc=document.createElement('canvas');vc.width=RW;vc.height=RH;vc.getContext('2d').drawImage(bmp,tb[0],tb[1],tb[2]-tb[0],tb[3]-tb[1],0,0,RW,RH);P=await visPick(vc)}catch(e){console.warn(e)}
+      // chaque carte est détourée dans sa case (contour exact, perspective corrigée) : plusieurs cadrages essayés, on garde le plus ressemblant
+      let P=null;try{const g0=[G.x[cx]*W,G.y[cy]*H,G.x[cx+1]*W,G.y[cy+1]*H],vars=[];
+        for(const [m,pr] of [[.08,false],[.04,false],[.12,true],[.12,false],[.18,true],[.04,true],[.08,true],[.18,false]]){
+          const ex=(g0[2]-g0[0])*m,ey=(g0[3]-g0[1])*m,X=Math.max(0,g0[0]-ex),Y=Math.max(0,g0[1]-ey),X1=Math.min(W,g0[2]+ex),Y1=Math.min(H,g0[3]+ey),c=document.createElement('canvas');c.width=Math.round(X1-X);c.height=Math.round(Y1-Y);c.getContext('2d').drawImage(bmp,X,Y,c.width,c.height,0,0,c.width,c.height);
+          const R=rectify(c,pr);if(R.err||R.conf<.35)continue;const vc=document.createElement('canvas');vc.width=RW;vc.height=RH;vc.getContext('2d').putImageData(R.img,0,0);
+          const Q=await visPick(vc);if(Q){vars.push({c,R,Q});if(!P||Q.f1>P.f1)P=Q}if(P?.sure)break}
+        // pochette brillante : contour imprécis. L'empreinte a souvent trouvé la carte : on cale le contour sur son image officielle
+        if(!P?.sure&&vars.length){binDraw(`Case ${k+1} sur 9 : vérification approfondie…`);const tried=new Set();let A=null;
+          for(const v of vars.sort((a,b)=>b.Q.V.s1-a.Q.V.s1)){const o=v.Q.V.all[0]?.o;if(!o||tried.has(o.id))continue;tried.add(o.id);
+            const a=await alignQuad(v.c,v.R.corners,o);if(a&&(!A||a.f>A.f))A={o,f:a.f};if(A?.f>=.5||tried.size>=2)break}
+          if(A&&A.f>(P?.f1??-1)&&A.f>=.35){const alt=(P?.F||[]).filter(a=>a.o.id!==A.o.id).slice(0,3),
+              same=vars.flatMap(v=>v.Q.V.all.slice(0,12)).filter(a=>a.o.n===A.o.n&&a.o.id!==A.o.id); // réimpression du même nom : seul le numéro départage
+            const sm=same.filter((a,i,z)=>z.findIndex(b=>b.o.id===a.o.id)===i).slice(0,3).map(a=>({o:a.o,s:null,f:A.f-.05}));
+            P={F:[{o:A.o,s:null,f:A.f},...sm,...alt.filter(a=>!sm.some(b=>b.o.id===a.o.id))],f1:A.f,tw:[A],sure:A.f>=.5&&!same.length}}}
+        if(!P?.sure){const vc=document.createElement('canvas');vc.width=RW;vc.height=RH;vc.getContext('2d').drawImage(bmp,tb[0],tb[1],tb[2]-tb[0],tb[3]-tb[1],0,0,RW,RH);const Q=await visPick(vc);if(Q&&(!P||Q.f1>P.f1))P=Q}
+      }catch(e){console.warn(e)}
       const pAlts=P?P.F.slice(0,4).map(a=>({o:a.o,s:a.f})):[];
       if(P?.sure){const t=P.F[0];cell.alts=pAlts;cell.o=t.o;cell.sim=t.f;cell.st='ok';cell.sel=true;cell.q='image';continue}
       binDraw(`Case ${k+1} sur 9 : lecture du numéro…`);
       const all=new Map();let ranked=[];
-      const Z=[[.885,.95,0,.42],[.88,.96,0,.42,true],[.84,.95],[.8,.92],[.87,.94,.5,1],[.87,.99],[.76,.88],[.82,1,0,1,true],[.9,.98],[.86,.94,0,.6],[.88,.97,0,.55,true],[.72,.84],[.78,.9,0,.6,true],[.92,1,0,.6],[.85,.96,.4,1],[.7,.82,0,1,true]];
+      const Z=[[.885,.95,0,.42],[.93,.985,0,.5],[.88,.96,0,.42,true],[.84,.95],[.87,.94,.5,1],[.87,.99]];
       for(let zi=0;zi<Z.length;zi++){
         const r=await w.recognize(scanCanvas(cb,...Z[zi]));
         for(const x of numCands(r.data.text||''))all.set(x,(all.get(x)||0)+1);

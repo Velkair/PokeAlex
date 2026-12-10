@@ -68,4 +68,21 @@
     const R2 = { cells: res.length, sure: res.filter(r => r.st === 'ok').length, sureOk: res.filter(r => r.st === 'ok' && r.ok).length, sureWrong: res.filter(r => r.st === 'ok' && !r.ok).length, ok1: res.filter(r => r.ok).length, inAlts: res.filter(r => r.ok || r.inAlts).length, ko: res.filter(r => r.st === 'ko').length, sPerPage: Math.round(ms / pages / 1000), bad: res.filter(r => !r.ok).map(r => [r.id, r.n, r.st, r.got, r.same, r.inAlts].join(' | ')) };
     window.__BB = R2; return R2
   };
+  // Centrage : mesure sur l'image officielle (référence) puis sur une « photo » de la même carte redressée par l'appli
+  window.__cenBench = async ({ n = 80, s0 = 999, opt = {} } = {}) => {
+    await S.loadDB(); const X = await S.loadVis(); seed = 4321;
+    let s = s0; const r2 = () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296 };
+    const out = []; let tries = 0;
+    while (out.length < n && tries < n * 4) { tries++;
+      const id = X.ids[Math.floor(r2() * X.ids.length)], o = S.byId.get(id); let img = null;
+      for (const u of S.photos({ ...S.imgObj(o), lang: 'fr' }, true)) { try { img = await load(u); break } catch (e) { } } if (!img) continue;
+      const c0 = document.createElement('canvas'); c0.width = 630; c0.height = 880; c0.getContext('2d').drawImage(img, 0, 0, 630, 880);
+      const ref = S.wearOf(c0.getContext('2d').getImageData(0, 0, 630, 880), false).center; if (!ref || ref.lr == null) continue;
+      const c = rect(await synth(img, opt)); const got = c ? S.wearOf(c.getContext('2d').getImageData(0, 0, 630, 880), false).center : null;
+      out.push({ id, ref: ref.lr, got: got?.lr ?? null, d: got?.lr != null ? Math.abs(got.lr - ref.lr) : null });
+    }
+    const m = out.filter(r => r.d != null), ds = m.map(r => r.d).sort((a, b) => a - b);
+    window.__CB = { n: out.length, mesurees: m.length, ecartMedian: ds[ds.length >> 1], ecart90: ds[Math.floor(ds.length * .9)], plusDe5: ds.filter(v => v > 5).length, pires: m.sort((a, b) => b.d - a.d).slice(0, 6).map(r => `${r.id} réf ${r.ref} photo ${r.got}`) };
+    return window.__CB
+  };
 })();
