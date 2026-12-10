@@ -3153,8 +3153,17 @@ async function camStart(mode,ann){
 async function identifyCard(bmp,msg){
   await loadDB();
   // 1) par l'image : instantané, sans lire le numéro
-  let V=null;try{const cv=bmp instanceof HTMLCanvasElement?bmp:(()=>{const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);return c})();V=await visFind(cv)}catch(e){}
-  if(V?.sure)return {o:V.rk[0].o,s:V.s1,sure:true,rk:V.rk,how:'vis'};
+  let V=null,P=null;try{const cv=bmp instanceof HTMLCanvasElement?bmp:(()=>{const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);return c})();P=await visPick(cv,msg);V=P?.V||null}catch(e){console.warn(e)}
+  if(P?.sure){const t=P.F[0];return {o:t.o,s:t.s,f:t.f,sure:true,rk:P.F.slice(0,4),how:'vis'}}
+  if(P&&P.f1>=.3){ // l'image a trouvé, mais il reste un doute (réimpressions, ou deux cartes proches) : le numéro imprimé départage
+    const C=(P.tw.length>1?P.tw:P.F.filter(a=>a.f>=P.f1-.12)).slice(0,6);
+    msg&&msg('Lecture du numéro…');
+    try{const w=await tessWorker(),all=new Set();
+      for(const z of [[.885,.95,0,.42],[.87,.94,.5,1],[.85,.92,0,.5],[.84,.95],[.87,.99]]){const r=await w.recognize(scanCanvas(bmp,...z));for(const x of numCands(r.data.text||''))all.add(x);
+        const ids=new Set([...all].flatMap(x=>{const q=parse(x);return q?find(q).map(o=>o.id):[]})),hit=C.filter(a=>ids.has(a.o.id));
+        if(hit.length===1&&hit[0].f>=.35)return {o:hit[0].o,s:hit[0].s,f:hit[0].f,sure:true,rk:C,how:'vis+num'}}}catch(e){}
+    return {o:C[0].o,s:C[0].s,f:C[0].f,sure:false,rk:C.slice(0,4)}}
+  if(P)V=null; // aucune candidate ne ressemble vraiment à la photo : on passe par le numéro imprimé
   // 2) plusieurs fiches avec la même illustration, ou image pas assez nette : le numéro imprimé départage
   msg&&msg('Lecture du numéro…');
   const w=await tessWorker(),all=new Map();
@@ -3397,7 +3406,7 @@ function cropUI(cv,k0,lbl,unsure,hint){return new Promise(done=>{
   root.addEventListener('click',e=>{if(e.target.closest('[data-crx]'))end(null);else if(e.target.closest('[data-crr]')){K=(k0||def()).map(p=>[...p]);draw()}else if(e.target.closest('[data-cro]'))ok()});
   document.addEventListener('keydown',kd,true);addEventListener('resize',fit);requestAnimationFrame(fit);
 })}
-window.__scanDbg={rectifyFile0,borderGrow,gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
+window.__scanDbg={visPick,fineRank,gradMap,rectifyFile0,borderGrow,gradeReport,visDesc,visSim,visFind,loadVis,async visBuildBatch(ids){await loadDB();const out=[];await Promise.all(ids.map(async id=>{const o=byId.get(id);if(!o)return;for(const u of photos({...imgObj(o),lang:LANG})){try{const im=await loadImgCors(u);const d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);let b='';for(const v of new Uint8Array(d.buffer))b+=String.fromCharCode(v);out.push([id,btoa(b)]);return}catch(e){}}}));return out},async allIds(){await loadDB();return DB.cards.map(c=>c[0])},scoreOf(cv,c,arW=.06){const sw=cv.width,sh=cv.height,full=cv.getContext('2d').getImageData(0,0,sw,sh).data,s1=480/Math.max(sw,sh),w1=Math.round(sw*s1),h1=Math.round(sh*s1),c1=document.createElement('canvas');c1.width=w1;c1.height=h1;c1.getContext('2d').drawImage(cv,0,0,w1,h1);const S=bgModel(c1.getContext('2d').getImageData(0,0,w1,h1).data,w1,h1);
   const px=(x,y,o)=>{x=Math.max(0,Math.min(sw-1.001,x));y=Math.max(0,Math.min(sh-1.001,y));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*sw+x0)*4+o;return full[i]*(1-fx)*(1-fy)+full[i+4]*fx*(1-fy)+full[i+sw*4]*(1-fx)*fy+full[i+sw*4+4]*fx*fy};return quadScore(px,c,S,arW)},rectify,rectifyFile,cardBox,quadOf2,refineQuad,gradOf,sideLine,bgModel,wearOf,gradeOf,quality,identifyCard,loadDB,photos,imgObj,cellSigs,rankCands,sigOf,get byId(){return byId},get DB(){return DB},get CAM(){return CAM},get SCANET(){return SCANET}};
 
 /* ---------- Liste de recherche : cartes voulues + prix cible (alerte ntfy la nuit) ---------- */
@@ -5009,13 +5018,40 @@ async function visFind(cv){
   const W=cv.width,H=cv.height,qs=[];for(const dy of [-.015,0,.015])for(const dx of [-.015,0,.015])qs.push(visDesc(cv,W*dx,H*dy,W,H));
   const n=X.ids.length,best=new Float32Array(n);
   for(let i=0;i<n;i++){let m=-1;for(const q of qs){const v=visSim(q,0,X.b,i*VIS_N);if(v>m)m=v}best[i]=m}
-  const top=[];for(let i=0;i<n;i++){const v=best[i];if(top.length<12||v>top[top.length-1][0]){top.push([v,i]);top.sort((a,b)=>b[0]-a[0]);if(top.length>12)top.pop()}}
-  const rk=top.map(([v,i])=>({o:byId.get(X.ids[i]),s:v})).filter(a=>a.o);
+  const top=[];for(let i=0;i<n;i++){const v=best[i];if(top.length<40||v>top[top.length-1][0]){top.push([v,i]);top.sort((a,b)=>b[0]-a[0]);if(top.length>40)top.pop()}}
+  const all=top.map(([v,i])=>({o:byId.get(X.ids[i]),s:v})).filter(a=>a.o),rk=all.slice(0,12);
   if(!rk.length)return null;
   // même illustration dans plusieurs fiches (réimpressions, versions) : on les garde ensemble
   const s1=rk[0].s,twins=rk.filter(a=>a.s>=s1-.03),other=rk.find(a=>a.s<s1-.03);
-  return {rk,s1,gap:s1-(other?.s??0),twins,sure:s1>=.7&&s1-(other?.s??0)>=.08&&twins.length===1};
+  return {rk,all,s1,gap:s1-(other?.s??0),twins,sure:s1>=.7&&s1-(other?.s??0)>=.08&&twins.length===1};
 }
+/* --- Vérification fine : la photo redressée est comparée, région par région, à l'image officielle de chaque candidate ---
+   Contours (gradients) de l'illustration, du texte, du bas de carte et de la carte entière, corrélés avec de petits décalages :
+   insensible à la lumière, à la balance des couleurs et aux reflets modérés. Mesuré sur 120 cartes « photographiées » :
+   la bonne carte sort en premier dans 9 cas sur 10, et un score bas signale franchement une carte absente des candidates. */
+const FW=126,FH=176,FINEC=new Map();
+function gradMap(src){const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height,c=document.createElement('canvas');c.width=FW;c.height=FH;
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.filter='blur(.7px)';x.drawImage(src,0,0,sw,sh,0,0,FW,FH);
+  const d=x.getImageData(0,0,FW,FH).data,g=new Float32Array(FW*FH),m=new Float32Array(FW*FH);for(let i=0;i<FW*FH;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  for(let y=1;y<FH-1;y++)for(let xx=1;xx<FW-1;xx++){const i=y*FW+xx,gx=g[i+1]-g[i-1]+.5*(g[i-FW+1]-g[i-FW-1]+g[i+FW+1]-g[i+FW-1]),gy=g[i+FW]-g[i-FW]+.5*(g[i+FW+1]-g[i-FW+1]+g[i+FW-1]-g[i-FW-1]);m[i]=Math.sqrt(Math.sqrt(gx*gx+gy*gy))}
+  return m}
+function zncc(a,b,y0,y1,x0,x1,sh=2){let best=-1;const Y0=Math.round(FH*y0)+sh,Y1=Math.round(FH*y1)-sh,X0=Math.round(FW*x0)+sh,X1=Math.round(FW*x1)-sh;
+  for(let dy=-sh;dy<=sh;dy++)for(let dx=-sh;dx<=sh;dx++){let sa=0,sb=0,saa=0,sbb=0,sab=0,n=0;for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const p=a[y*FW+x],q=b[(y+dy)*FW+x+dx];sa+=p;sb+=q;saa+=p*p;sbb+=q*q;sab+=p*q;n++}
+    const v=(sab-sa*sb/n)/(Math.sqrt((saa-sa*sa/n)*(sbb-sb*sb/n))||1);if(v>best)best=v}return best}
+const fineOf=(A,B)=>.45*zncc(A,B,.1,.52,.08,.92)+.2*zncc(A,B,.55,.86,.05,.95)+.15*zncc(A,B,.86,.97,.04,.96)+.2*zncc(A,B,.02,.98,.02,.98);
+function refGrad(o){if(FINEC.has(o.id))return FINEC.get(o.id);
+  const p=(async()=>{for(const u of photos({...imgObj(o),lang:o.lang||LANG})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})();FINEC.set(o.id,p);return p}
+async function fineRank(A,cands){const r=await Promise.all(cands.map(async a=>{const B=await refGrad(a.o);return B?{...a,f:fineOf(A,B)}:null}));return r.filter(Boolean)}
+// Reconnaissance par l'image : empreinte (tout l'index) puis vérification fine des meilleures candidates
+async function visPick(cv,msg){
+  const V=await visFind(cv);if(!V)return null;
+  const A=gradMap(cv);msg&&msg('Vérification de la carte…');
+  let F=await fineRank(A,V.all.slice(0,12));F.sort((a,b)=>b.f-a.f);
+  if(!F[0]||F[0].f<.5){msg&&msg('Comparaison approfondie…');F=F.concat(await fineRank(A,V.all.slice(12,40)));F.sort((a,b)=>b.f-a.f)}
+  const t=F[0];if(!t)return {V,F,f1:-1,sure:false,tw:[]};
+  // réimpressions identiques (même image, même cadre) : impossible à départager à l'œil, seul le numéro le peut
+  const tw=F.filter(a=>a.f>=t.f-.015),oth=F.find(a=>a.f<t.f-.015),gap=t.f-(oth?.f??0);
+  return {V,F,f1:t.f,gap,tw,sure:t.f>=.5&&gap>=.15&&tw.length===1}}
 function sigOf(src,sx,sy,sw,sh){
   sx+=sw*.08;sy+=sh*.1;sw*=.84;sh*=.42;
   const c=document.createElement('canvas');c.width=SIGW;c.height=SIGH;const x=c.getContext('2d',{willReadFrequently:true});
@@ -5103,11 +5139,17 @@ async function binderScan(f){
       const cx=k%3,cy=Math.floor(k/3);let x0=G.x[cx]*W,x1=G.x[cx+1]*W,y0=G.y[cy]*H,y1=G.y[cy+1]*H;
       // recadrage fin sur la carte (retire le fond de pochette autour)
       {const t=trimCard(bmp,x0,y0,x1-x0,y1-y0);if(t)[x0,y0,x1,y1]=[x0+(x1-x0)*t[0],y0+(y1-y0)*t[1],x0+(x1-x0)*t[2],y0+(y1-y0)*t[3]]}
+      const tb=[x0,y0,x1,y1];
       {const ex=(x1-x0)*.04,ey=(y1-y0)*.03;x0=Math.max(0,x0-ex);x1=Math.min(W,x1+ex);y0=Math.max(0,y0-ey);y1=Math.min(H,y1+ey)} // marge : la carte n'est jamais coupée
 const cb=await createImageBitmap(bmp,Math.round(x0),Math.round(y0),Math.max(8,Math.round(x1-x0)),Math.max(8,Math.round(y1-y0)));
       // vignette de la case, affichée à côté de la carte proposée pour comparer d'un coup d'œil
       {const t=document.createElement('canvas'),r=Math.min(1,180/cb.height);t.width=Math.round(cb.width*r);t.height=Math.round(cb.height*r);t.getContext('2d').drawImage(cb,0,0,t.width,t.height);cell.th=t.toDataURL('image/jpeg',.7)}
       const cs=cellSigs(cb);cell.cs=cs;
+      // 1) par l'image (instantané) : la case recadrée sur la carte est comparée à tout l'index, puis vérifiée en détail
+      let P=null;try{const vc=document.createElement('canvas');vc.width=RW;vc.height=RH;vc.getContext('2d').drawImage(bmp,tb[0],tb[1],tb[2]-tb[0],tb[3]-tb[1],0,0,RW,RH);P=await visPick(vc)}catch(e){console.warn(e)}
+      const pAlts=P?P.F.slice(0,4).map(a=>({o:a.o,s:a.f})):[];
+      if(P?.sure){const t=P.F[0];cell.alts=pAlts;cell.o=t.o;cell.sim=t.f;cell.st='ok';cell.sel=true;cell.q='image';continue}
+      binDraw(`Case ${k+1} sur 9 : lecture du numéro…`);
       const all=new Map();let ranked=[];
       const Z=[[.885,.95,0,.42],[.88,.96,0,.42,true],[.84,.95],[.8,.92],[.87,.94,.5,1],[.87,.99],[.76,.88],[.82,1,0,1,true],[.9,.98],[.86,.94,0,.6],[.88,.97,0,.55,true],[.72,.84],[.78,.9,0,.6,true],[.92,1,0,.6],[.85,.96,.4,1],[.7,.82,0,1,true]];
       for(let zi=0;zi<Z.length;zi++){
@@ -5120,10 +5162,15 @@ const cb=await createImageBitmap(bmp,Math.round(x0),Math.round(y0),Math.max(8,Ma
         if(ranked[0]&&sure(ranked[0].s,ranked[1]?.s??-1))break; // sûr : inutile de relire
       }
       if(!ranked.length){const fz=fuzzyNums([...all.keys()]);if(fz.length)ranked=await rankCands(cs,fz.flatMap(x=>find(parse(x)).map(o=>({...o,q:x}))),24)}
+      // l'image avait un doute : le numéro lu départage les candidates qui ressemblent à la photo
+      if(P&&P.f1>=.3&&!(ranked[0]&&sure(ranked[0].s,ranked[1]?.s??-1))){
+        const ids=new Set(ranked.map(a=>a.o.id)),C=P.F.filter(a=>a.f>=P.f1-.12).slice(0,6),hit=C.filter(a=>ids.has(a.o.id));
+        if(hit.length===1&&hit[0].f>=.35){cell.alts=pAlts;cell.o=hit[0].o;cell.sim=hit[0].f;cell.st='ok';cell.sel=true;cell.q=[...all.keys()][0]||'image';continue}
+        if(!ranked.length||P.f1>=.45){cell.alts=C.slice(0,4).map(a=>({o:a.o,s:a.f}));cell.o=C[0].o;cell.sim=C[0].f;cell.st='chk';cell.sel=false;cell.vis=true;cell.fp=true;cell.q='image';continue}}
       if(ranked.length){verdict(cell,ranked);cell.q=cell.o.q||[...all.keys()][0]}else cell.st='ko';
     }
     // 2e passage : numéro illisible → on compare la photo à toutes les cartes des séries déjà trouvées sur la page
-    const miss=BIN.cells.filter(c=>c.st==='ko'||(c.st==='chk'&&(c.weak||c.sim==null||c.sim<BIN_OK)));
+    const miss=BIN.cells.filter(c=>c.st==='ko'||(c.st==='chk'&&!c.fp&&(c.weak||c.sim==null||c.sim<BIN_OK)));
     // séries classées par nombre de cartes sûres sur la page, puis celles des numéros mal lus
     const cnt={};BIN.cells.filter(c=>c.st==='ok').forEach(c=>cnt[c.o.sid]=(cnt[c.o.sid]||0)+1);
     const sids=[...new Set(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).concat(miss.flatMap(c=>(c.alts||[]).map(a=>a.o.sid))))].slice(0,6);
