@@ -1426,3 +1426,13 @@ button.lnk{display:block;margin:8px auto 0;background:none;border:0;color:var(--
 @media (min-width:700px){.annG{grid-template-columns:repeat(4,1fr)}}
 .ichips .phMiss{margin-top:0}
 #gIn .annO,.gsheet .annO{justify-content:flex-start;text-align:left}#gIn .annO input,.gsheet .annO input{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0}
+/* Stock : 3 onglets + « Plus » (Séries, Scellé, Contacts) */
+#iMode{display:flex!important;flex-wrap:wrap!important;gap:6px!important;overflow:visible!important}
+#iMode>button{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap}
+#iMode .imMore span{font-size:.8em;opacity:.7;margin-left:2px}
+#iMode .imMenu{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+#iMode .imMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}
+#iMode .imMenu button:hover{background:var(--s2)}#iMode .imMenu button.on{background:var(--s3)}
+#iMode .imMenu b{font-size:13.5px;white-space:nowrap}#iMode .imMenu i{font-style:normal;font-size:11.5px;color:var(--mut);line-height:1.25}
+@media (max-width:420px){#iMode .imMenu{grid-template-columns:1fr}#iMode .imMenu button{flex-direction:row;align-items:baseline;gap:8px}}
+@media (min-width:1024px){#iMode .imMenu{grid-template-columns:1fr}#iMode .imMenu button{flex-direction:row;align-items:baseline;gap:8px}}

@@ -1221,12 +1221,18 @@ function nextSlot(cl,skip){
   const used=new Set(STK().filter(i=>i.cl===cl&&i!==skip&&i.pg&&i.cs).map(i=>(i.pg-1)*9+(i.cs-1)));
   let n=0;while(used.has(n))n++;return{pg:Math.floor(n/9)+1,cs:n%9+1};
 }
+let imOpen=false;
 function invView(){
   if(isf.mode==='wish'||isf.mode==='stats')isf.mode='stock';if(isf.mode!=='sold')isf.fsel=false;
   const L2=[['all','Toutes'],...Object.entries(LANGS).map(([k,x])=>[k,x.flag+' '+x.code])];
   if(USER&&!['stock','cl','series'].includes(isf.mode))isf.mode='stock';
   if(isf.mode==='cl')isf.mode='stock';isf.cl='all';if(isf.sort==='r')isf.sort='t';
-  $('#iMode').innerHTML=(USER?[['stock','Mes cartes'],['series','Séries']]:[['stock','En stock'],...(PUB_FULL?[['web',`Rachats clients${rqNew()?' ('+rqNew()+')':''}`]]:[]),['series','Séries'],['scelle','Scellé'],['sold','Ventes'],['reg','Achats'],['contacts','Contacts']]).map(([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`).join('');
+  // 3 onglets principaux (+ rachats clients s'ils sont ouverts) ; le reste dans « Plus »
+  const imB=([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`;
+  if(USER)$('#iMode').innerHTML=[['stock','Mes cartes'],['series','Séries']].map(imB).join('');
+  else{const main=[['stock','Stock'],...(PUB_FULL?[['web',`Rachats${rqNew()?' ('+rqNew()+')':''}`]]:[]),['sold','Ventes'],['reg','Achats']],more=[['series','📚 Séries','Tes cartes rangées par série'],['scelle','📦 Scellé','Boosters, coffrets, displays'],['contacts','👥 Contacts','Acheteurs et vendeurs']],cur=more.find(m=>m[0]===isf.mode);
+    $('#iMode').innerHTML=main.map(imB).join('')+`<button data-imore="1" class="imMore${cur?' on':''}" aria-expanded="${imOpen}">${cur?cur[1].replace(/^\S+ /,''):'Plus'} <span aria-hidden="true">${imOpen?'▴':'▾'}</span></button>`
+      +(imOpen?`<div class="imMenu">${more.map(([k,l,d])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}"><b>${l}</b><i>${d}</i></button>`).join('')}</div>`:'')}
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
   const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';
   $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
@@ -1298,7 +1304,7 @@ function soldList(it){
     <div class="iact">${shNext(i)?`<button data-shnext="${esc(i.k)}">${shNext(i)[1]}</button>`:''}<button data-fac="${esc(i.k)}">🧾 Facture${i.fac?' '+esc(i.fac):''}</button><button data-chist="${esc(i.k)}">📜 Historique</button></div></div>`).join('')+(isf.fsel?`<div class="fselBar"><button class="addInv" id="fselGo" ${fsel.size?'':'disabled'}>🧾 Créer la facture (${fsel.size} vente${fsel.size>1?'s':''})</button></div>`:'');
 }
 const profit=i=>((i.sp||0)-(i.paid||0))*i.q-(i.fee||0);
-$('#iMode').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;isf.mode=b.dataset.im;isf.sort='t';invView()});
+$('#iMode').addEventListener('click',e=>{if(e.target.closest('[data-imore]')){imOpen=!imOpen;invView();return}const b=e.target.closest('[data-im]');if(!b)return;imOpen=false;isf.mode=b.dataset.im;isf.sort='t';invView()});
 $('#iLang').addEventListener('click',e=>{const b=e.target.closest('[data-il]');if(!b)return;isf.lang=b.dataset.il;invView()});
 $('#iSt').addEventListener('click',e=>{const b=e.target.closest('[data-is]');if(!b)return;isf.st=b.dataset.is;invView()});
 $('#iCl').addEventListener('change',e=>{isf.cl=e.target.value;if(isf.cl!=='all'&&isf.cl!=='none')isf.sort='r';invView()});
