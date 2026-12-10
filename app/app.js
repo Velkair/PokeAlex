@@ -1248,7 +1248,7 @@ let invTotals=()=>{};
 function invList(){try{fltUI()}catch(e){}
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
-  $('#iMv').innerHTML=USER?'':(isf.mode!=='stock'?'':movesBar()+phBanner())+(!sync.on&&inv.length?'<button class="syncWarn" data-gosync="1">⚠ Ton stock n\'est enregistré que sur cet appareil. Active la synchronisation (sauvegarde + iPhone ↔ Mac) ›</button>':'');
+  $('#iMv').innerHTML=USER||isf.mode!=='stock'?'':stockTodo();
   if(isf.mode==='web')return rqList();
   if(isf.mode==='reg')return regList();
   if(isf.mode==='stats')return statsList();
@@ -1344,6 +1344,11 @@ $('#iList').addEventListener('click',e=>{
 /* Fiche d'une carte du stock : quantité, statut, état, rangement, prix, vente */
 let edK=null,edSell=false;
 function invEdit(k){if(USER)return colEdit(k);edK=k;edSell=false;delete $('#invEd').dataset.ad;drawEd();$('#invSheet').hidden=false}
+// Frise des étapes de vente : où en est la carte, et un bouton pour l'étape suivante
+function saleSteps(i){if(i.st==='vendu'||stOf(i)==='garde')return '';
+  const S=[['📦','En stock',true,''],...(i.gr?[]:[['📸','Photos',hasPh(i),`data-phshoot="${esc(i.k)}"`]]),['🏷️','En vente',stOf(i)==='vente',`data-est="vente"`],['🟢','Publiée',!!i.pub?.v,`data-annpub="${esc(i.k)}"`],['💶','Vendue',false,'data-edsell="1"']];
+  const cur=S.findIndex(x=>!x[2]);
+  return `<div class="steps" role="list">${S.map(([ic,l,ok,a],n)=>`<button role="listitem" class="stp${ok?' ok':''}${n===cur?' cur':''}" ${n===cur?a:'disabled'} ${n===cur?`aria-label="Étape suivante : ${l}"`:''}><span class="sd">${ok?'✓':ic}</span><span class="sl">${l}</span></button>`).join('')}</div>${cur>=0?`<div class="stNext">Étape suivante : <b>${S[cur][1]}</b> · touche-la ci-dessus</div>`:''}`}
 function drawEd(){
   const i=inv.find(x=>x.k===edK);if(!i){$('#invSheet').hidden=true;return}
   const st=stOf(i),cls=classeurs(),mar=i.price!=null&&i.paid!=null?(VP(i)-i.paid)*i.q:null;
@@ -1352,8 +1357,9 @@ function drawEd(){
     <div class="nm">${esc(i.n)}</div>${i.fr?`<div class="fr">≈ ${esc(i.fr)}</div>`:''}
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
-  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">📸 Photos Vinted prêtes <i>recto, verso et coins · ${ago(i.ph.t)}</i></div><div class="srow"><button class="addInv" data-phdir="${esc(i.k)}" style="flex:2">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phshoot="${esc(i.k)}">↺ Refaire les photos</button>`
-    :`<div class="edPhT">📸 Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'recto + verso pour l\'annonce'}</i></div><button class="addInv" data-phshoot="${esc(i.k)}">📸 Prendre recto + verso</button>`}</div>`}
+  ${saleSteps(i)}
+  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">📸 Photos Vinted prêtes <i>recto, verso et coins · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phshoot="${esc(i.k)}">↺ Refaire les photos</button>`
+    :`<div class="edPhT">📸 Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'recto + verso pour l\'annonce'}</i></div><button class="sec edPhB" data-phshoot="${esc(i.k)}" style="width:100%;margin:0">📸 Prendre recto + verso</button>`}</div>`}
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
   ${DMG(i)?`<div class="note" style="color:var(--warn)">État ${esc(i.et)} : revente à ${sellPct(i.et)} % de la cote (${eur(i.price)} → ${eur(VP(i))}).</div>`:''}
@@ -1407,7 +1413,7 @@ $('#invEd').addEventListener('click',e=>{
   if(t.closest('#grOn')){i.gr={co:'PSA',n:'10',cert:'',v:null};touch(i);drawEd();return}
   if(t.closest('#grOff')){delete i.gr;touch(i);drawEd();return}
   if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n;$('#invSheet').hidden=true;gradeSheet({id:i.id,lang:i.lang,title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,no:i.pr||i.no,set:i.lang==='ja'?'japanese':i.sn,nameEn:i.lang==='en'?i.n:'',setEn:i.lang==='en'?i.sn:'',enP:i.lang==='fr'?enName(i.id,'fr',null):i.lang==='ja'?loadJPEN().then(()=>{const e=jpEn(i.n);return e?{name:e,set:'japanese'}:null}):null,co:i.gr.co,n:i.gr.n});return}
-  if(t.closest('#edSellBtn')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
+  if(t.closest('#edSellBtn,[data-edsell]')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
   if(t.closest('#sNo')){edSell=false;drawEd();return}
   if(t.closest('#sOk')){
     const n=+$('#sQ').value,sp=parseEur($('#sP').value),fee=parseEur($('#sF').value)||0;
@@ -1472,6 +1478,9 @@ async function refreshPrices(btn){
   const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`);else if(btn)toast('✓ Prix du stock à jour');
 }
 $('#iRef').addEventListener('click',()=>refreshPrices($('#iRef')));
+// Téléphone : les outils secondaires du stock regroupés dans une seule feuille
+$('#iTools').addEventListener('click',()=>gSheet(`<h2>Outils du stock</h2><div class="toolG">${[['iRef','↻','Mettre à jour les prix','Recharge la cote de toutes tes cartes'],['iCsv','⬇','Exporter en Excel','Tout ton stock dans un tableur'],['iLab','🏷️','Étiquettes de prix','À imprimer pour tes classeurs'],['iVit','🛍️','Vitrine','Ta sélection à montrer à un client']].map(([id,ic,t,d])=>`<button class="toolR" data-itool="${id}"><span class="ti">${ic}</span><span class="tt"><b>${t}</b><i>${d}</i></span></button>`).join('')}</div><button class="close" data-gclose="1">Fermer</button>`));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-itool]');if(!b)return;gClose();$('#'+b.dataset.itool)?.click()});
 function movesBar(){
   const L=liveMoves();if(!L.length)return '';
   const up=L.filter(m=>m.to>m.from).length,dn=L.length-up;
@@ -2885,6 +2894,17 @@ function todoData(){
 }
 function todoHB(){const T=todoData();const parts=[T.pack.length?`${T.pack.length} colis`:'',T.cli.length?`${T.cli.length} client${T.cli.length>1?'s':''}`:'',T.up.length?`${T.up.length} à vendre`:'',T.low.length?`${T.low.length} à baisser`:'',T.nopub.length?`${T.nopub.length} pas encore en ligne`:''].filter(Boolean);
   return `<button class="hb hbw hbTodo" data-hgo="todo"><span class="k">📋 À faire aujourd'hui</span><b class="${T.n?'o':'g'}">${T.n||'✓'}</b><span class="hs">${parts.join(' · ')||'rien d\'urgent'}${T.due>0?` · on te doit ${eur(T.due)}`:''}${T.dv>0?` · ${eur(T.dv)} qui dorment`:''} ›</span></button>`}
+// Stock : une seule carte « À faire aujourd'hui » (les 3 points les plus importants), au lieu de bandeaux empilés
+function stockTodo(){let T;try{T=todoData()}catch(e){T={pack:[],cli:[],low:[],up:[]}}
+  const L=liveMoves(),up=L.filter(m=>m.to>m.from).length,dn=L.length-up,ph=phTodo().length,R=[];
+  if(!sync.on&&inv.length)R.push(['warn','⚠️','Stock non sauvegardé','Active la synchronisation : sauvegarde + iPhone ↔ Mac','data-gosync="1"']);
+  if(T.pack.length)R.push(['','📦',`${T.pack.length} colis à expédier`,'Le plus urgent en premier','data-hgo="todo"']);
+  if(ph)R.push(['','📸',`${ph} carte${ph>1?'s':''} à photographier`,'Séance photo : recto + verso, à la suite','data-phseance="1"']);
+  if(T.cli.length)R.push(['','👤',`${T.cli.length} client${T.cli.length>1?'s':''} à recontacter`,'Leur carte est arrivée','data-hgo="todo"']);
+  if(L.length)R.push(['','📈',[up?`${up} en hausse`:'',dn?`${dn} en baisse`:''].filter(Boolean).join(' · '),'Ajuster mes prix de vente','id="mvOpen"']);
+  if(T.low.length)R.push(['','📉',`${T.low.length} annonce${T.low.length>1?'s':''} à baisser`,'En vente depuis 60 jours ou plus','data-hgo="todo"']);
+  if(!R.length)return '';
+  return `<div class="todoC"><div class="todoH"><b>À faire aujourd'hui</b>${R.length>3||T.pack.length+T.cli.length+T.low.length?`<button data-hgo="todo">Tout voir ›</button>`:''}</div>${R.slice(0,3).map(([c,ic,t,sub,a])=>`<button class="todoR ${c}" ${a}><span class="ti">${ic}</span><span class="tt"><b>${t}</b><i>${sub}</i></span><span class="ta">›</span></button>`).join('')}${R.length>3?`<button class="todoMore" data-hgo="todo">+ ${R.length-3} autre${R.length>4?'s':''} chose${R.length>4?'s':''} à faire</button>`:''}</div>`}
 function todoSheet(){
   const T=todoData(),row=(i,extra,act)=>`<div class="tdR">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.pr||i.no)}${extra?' · '+extra:''}</span></div>${act||''}</div>`;
   const sec=(t,sub,body)=>body?`<div class="tdS"><div class="tdH">${t}${sub?`<i>${sub}</i>`:''}</div>${body}</div>`:'';
@@ -2896,6 +2916,7 @@ function todoSheet(){
     ${T.dn?sec('📉 Cote en baisse',`${T.dn} carte${T.dn>1?'s':''}`,`<div class="small">Leur cote a baissé : vérifie que ton prix de vente reste dans le marché.</div><button class="sec" data-tdmv="1" style="width:100%">Ajuster mes prix ›</button>`):''}
     ${T.wait.length?sec('💶 Argent à recevoir',eur(T.due),T.wait.map(i=>row(i,`${SHIP.find(x=>x[0]===shOf(i))[1]} · ${eur((i.sp||0)*i.q-(i.fee||0))}`,`<button class="tdB" data-shnext="${esc(i.k)}">${shNext(i)[1]}</button>`)).join('')):''}
     ${T.dorm.length?sec('😴 Argent qui dort',`${eur(T.dv)} · ${T.dorm.length} carte${T.dorm.length>1?'s':''} depuis 90 jours ou plus`,`<div class="small">De la trésorerie bloquée : baisse leur prix, fais-en un lot, ou propose-les à tes clients fidèles.</div><button class="sec" data-hgo="dort" style="width:100%">Voir ces cartes ›</button>`):''}
+    ${phTodo().length?sec('📸 À photographier',`${phTodo().length} carte${phTodo().length>1?'s':''} sans photos`,`<div class="small">Recto + verso de chaque carte : les photos Vinted et le dossier se préparent tout seuls.</div><button class="addInv" data-phseance="1" style="width:100%">📸 Lancer la séance photo</button>`):''}
     ${T.nopub.length?sec('🛍️ Pas encore en ligne',`${T.nopub.length} carte${T.nopub.length>1?'s':''} à vendre`,`<button class="addInv" data-annser="1" style="width:100%">📸 Créer les annonces en série</button>`):''}
     ${T.n||T.dn||T.wait.length||T.dorm.length||T.nopub.length?'':'<div class="msg">Rien d\'urgent aujourd\'hui ✓</div>'}
     <button class="close" data-gclose="1">Fermer</button>`);$('#gIn').dataset.todo=1;
@@ -3021,7 +3042,6 @@ function phSeance(keys){PHS={keys:keys||phTodo().map(i=>i.k),i:0,n:0};if(!PHS.ke
 function phNext(){if(!PHS)return;const k=PHS.keys[PHS.i],i=inv.find(x=>x.k===k);
   if(!i){const n=PHS.n;PHS=null;gClose();toast(`✓ Séance terminée : ${n} carte${n>1?'s':''} photographiée${n>1?'s':''}`);if(tab==='inv')invList();return}
   camStart(null,{...phInfo(i),q:`${PHS.i+1}/${PHS.keys.length}`,seance:1})}
-function phBanner(){const n=phTodo().length;return n?`<button class="phBan" data-phseance="1"><span><b>📸 ${n} carte${n>1?'s':''} à photographier</b><i>Recto + verso, à la suite : les photos Vinted se préparent toutes seules</i></span><em>Séance photo ›</em></button>`:''}
 // Après le recto + verso d'une carte du stock : photos gardées, puis carte suivante (séance) ou photos d'annonce
 async function phAfterShots(ann,f,b,cen){
   try{const F=annWarp(f),B=b?annWarp(b):null;await phSave(ann.k,F,B,cen);
@@ -3064,7 +3084,7 @@ document.addEventListener('click',e=>{
   const s=e.target.closest('[data-phshoot]');if(s){const i=inv.find(x=>x.k===s.dataset.phshoot);if(!i)return;gClose();$('#invSheet').hidden=true;camStart(null,{...phInfo(i),then:s.dataset.phthen||''});return}
   const o=e.target.closest('[data-phopen]');if(o){$('#invSheet').hidden=true;phOpen(o.dataset.phopen);return}
   const d=e.target.closest('[data-phdir]');if(d){phFolderK(d.dataset.phdir);return}
-  if(e.target.closest('[data-phseance]')){phSeance();return}
+  if(e.target.closest('[data-phseance]')){if(!$('#gSheet').hidden)gClose();phSeance();return}
   if(e.target.closest('#annDir')){phFolder();return}
   if(e.target.closest('#annDirPick')){phFolder(true);return}
 });
@@ -4263,7 +4283,7 @@ function adSheet(k,plat){
   <div class="adCp"><button data-cpy="adT">📋 Titre</button><button data-cpy="adB">📋 Description</button><button data-cpy="adP">📋 Prix</button></div>
   <a class="addInv" href="https://www.vinted.fr/items/new" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🛍️ Ouvrir Vinted (nouvelle annonce)</a>
   <div class="small">Vinted a un champ pour chaque info : copie le titre, colle-le, puis la description, puis le prix. </div>`:''}
-  <button class="addInv" data-adph="${esc(k)}" style="width:100%;margin-top:8px">📸 Photos de l'annonce : recto + verso + zoom des 8 coins</button>
+  <button class="addInv" data-adph="${esc(k)}" style="width:100%;margin-top:8px">📸 Photos de l'annonce : recto, verso et coins</button>
   ${i.pub?.v?`<button class="sec" data-unpub="${esc(k)}" style="width:100%;margin-top:8px">🟢 En ligne depuis le ${new Date(i.pub.v).toLocaleDateString('fr-FR')} · marquer hors ligne</button>`:`<button class="sec" data-annpub="${esc(k)}" style="width:100%;margin-top:8px">✓ Je l'ai publiée sur Vinted</button>`}
   <div class="srow"><button class="${plat==='vinted'?'sec':'addInv'}" id="adCopy" style="flex:2;margin:0">📋 Copier titre + description</button><button class="sec" id="adBack" style="flex:1;margin:0">Retour</button></div>
   ${i.st!=='vente'?`<button class="sec" id="adSet" style="width:100%;margin-top:8px">🏷️ Passer la carte « En vente »${a.p?' à '+eur(a.p):''}</button>`:''}`;

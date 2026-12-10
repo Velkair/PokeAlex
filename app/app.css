@@ -1413,9 +1413,6 @@ a.mrGo{display:grid;place-items:center;text-decoration:none;margin:4px 0 8px}
 .splogoImg{width:min(64vw,300px,38vh)}
 @media (min-width:700px){.splogoImg{width:min(340px,40vh)}}
 /* Photos du stock : bandeau « séance photo », pastille « à photographier », bloc photos de la fiche */
-.phBan{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:16px;border:1px solid rgba(110,140,255,.35);background:linear-gradient(135deg,rgba(90,120,255,.16),rgba(150,90,255,.12));color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-.phBan span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.phBan b{font-size:14.5px}.phBan i{font-style:normal;font-size:12.5px;color:var(--mut)}
-.phBan em{font-style:normal;font-weight:800;font-size:13px;white-space:nowrap;padding:8px 12px;border-radius:12px;background:var(--acc);color:#141414}
 .phMiss{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:var(--wbg);color:var(--warn)}
 .edPh{margin:12px 0 4px;padding:12px;border-radius:16px;border:1px dashed rgba(255,181,71,.55);background:var(--wbg)}
 .edPh.ok{border:1px solid rgba(47,227,138,.35);background:var(--okbg)}
@@ -1436,3 +1433,52 @@ button.lnk{display:block;margin:8px auto 0;background:none;border:0;color:var(--
 #iMode .imMenu b{font-size:13.5px;white-space:nowrap}#iMode .imMenu i{font-style:normal;font-size:11.5px;color:var(--mut);line-height:1.25}
 @media (max-width:420px){#iMode .imMenu{grid-template-columns:1fr}#iMode .imMenu button{flex-direction:row;align-items:baseline;gap:8px}}
 @media (min-width:1024px){#iMode .imMenu{grid-template-columns:1fr}#iMode .imMenu button{flex-direction:row;align-items:baseline;gap:8px}}
+/* Stock : carte unique « À faire aujourd'hui » */
+.todoC{margin:0 0 10px;padding:6px;border-radius:18px;background:var(--s2);border:1px solid var(--line)}
+.todoH{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px}
+.todoH b{font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:var(--mut)}
+.todoH button{background:none;border:0;color:var(--acc);font:700 13px Inter,system-ui,sans-serif;cursor:pointer;padding:4px}
+.todoR{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:0;border-radius:13px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.todoR+.todoR{border-top:1px solid var(--line);border-radius:0 0 13px 13px}
+.todoR:hover{background:var(--s1)}
+.todoR .ti{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--s3);font-size:18px}
+.todoR .tt{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}.todoR .tt b{font-size:14.5px}.todoR .tt i{font-style:normal;font-size:12.5px;color:var(--mut)}
+.todoR .ta{color:var(--mut);font-size:20px}
+.todoR.warn .ti{background:var(--wbg)}.todoR.warn .tt b{color:var(--warn)}
+.todoMore{display:block;width:100%;padding:8px;border:0;background:none;color:var(--mut);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+/* Valeur du stock compacte sur téléphone : une ligne + mini-courbe, les cartes arrivent plus vite */
+@media (max-width:1023px){
+  #iTot .hero{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:14px 16px!important;text-align:left}
+  #iTot .hero .hk{grid-column:1;font-size:12px}
+  #iTot .hero .hv,:root[data-skin=ca] #iTot .hero .hv{grid-column:1;font-size:30px!important;letter-spacing:-1px!important}
+  #iTot .hero .hp{grid-column:1;justify-self:start;margin-top:4px}
+  #iTot .hero .hspark{grid-column:2;grid-row:1/4;width:112px;height:40px;margin:0}
+  #iTot .hero .hs0,#iTot .hero .hs1{display:none}
+}
+#iTools{display:none}
+.toolG{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.toolR{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.toolR .ti{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--s3);font-size:18px}
+.toolR .tt{display:flex;flex-direction:column;gap:1px}.toolR .tt b{font-size:14.5px}.toolR .tt i{font-style:normal;font-size:12.5px;color:var(--mut)}
+@media (max-width:1023px){
+  html:not([data-user]) #iRef,html:not([data-user]) #iCsv,html:not([data-user]) #iLab,html:not([data-user]) #iVit{display:none!important}
+  html:not([data-user]) #iTools{display:block}
+  html:not([data-user]) #vInv .srow:has(#iAdd){flex-wrap:nowrap!important}html:not([data-user]) #vInv .srow:has(#iAdd){grid-template-columns:2fr 1fr!important}html:not([data-user]) #vInv #iAdd{flex:2 1 0!important;grid-column:auto!important}#vInv #iTools{flex:1 1 0!important}
+  #iTot .hero:only-child{margin:-12px -14px!important}
+}
+/* Fiche : frise des étapes de vente */
+.steps{display:flex;align-items:flex-start;margin:14px 0 2px;position:relative}
+.stp{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--mut);font:inherit;position:relative;cursor:default}
+.stp:not(:last-child)::after{content:'';position:absolute;top:15px;left:calc(50% + 17px);right:calc(-50% + 17px);height:2px;border-radius:2px;background:var(--line2,var(--line))}
+.stp.ok:not(:last-child)::after{background:var(--ok)}
+.stp .sd{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--s3);font-size:14px;line-height:1}
+.stp.ok .sd{background:var(--okbg);color:var(--ok);font-weight:800}
+.stp.cur{cursor:pointer;color:var(--ink)}.stp.cur .sd{background:var(--acc);color:#141414;box-shadow:0 0 0 4px rgba(255,210,63,.22);animation:stpP 2s ease-in-out infinite}
+.stp .sl{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stp.cur .sl{font-weight:800}
+.stNext{text-align:center;font-size:12px;color:var(--mut);margin:6px 0 4px}
+@keyframes stpP{50%{box-shadow:0 0 0 7px rgba(255,210,63,.08)}}
+@media (prefers-reduced-motion:reduce){.stp.cur .sd{animation:none}}
+/* Fiche : un seul bouton principal (« Vendre ») ; les boutons photos restent bien visibles dans leur encadré */
+.edPh .edPhB{font-weight:800;border:1.5px solid var(--warn);color:var(--ink);background:var(--s1)}
+.edPh.ok .edPhB{border-color:var(--ok)}
