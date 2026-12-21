@@ -76,7 +76,7 @@ function nkey(x){const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^([A-
 let cfg=Object.assign({ref:'med',pct:60,rnd:0.1},ls.get('cfg',{}));
 let brand=ls.get('brand',{name:'',siret:'',addr:'',contact:'',logo:''});
 let cli=Object.assign({pct:Math.max(30,(cfg.pct||60)-5),pin:''},ls.get('cli',{}));
-let saleRule=Object.assign({on:true,mm:20},ls.get('saleRule',{})),OFF=null,wish=ls.get('wish',[]),lotMode=ls.get('lotMode',false),fsel=new Set(),lastInvIt=null;
+let saleRule=Object.assign({on:true,mm:50},ls.get('saleRule',{})),OFF=null,wish=ls.get('wish',[]),lotMode=ls.get('lotMode',false),fsel=new Set(),lastInvIt=null;
 const ADMIN_H='6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9';const USER=ls.get('admH','')!==ADMIN_H; // appli publique tant que le code créateur n'a pas été tapé sur cet appareil
 const VIEWCLI=!USER&&(()=>{try{return !!sessionStorage.getItem('client')}catch(e){return false}})(); // créateur qui montre l'appli à un client
 let CLIENT=USER||VIEWCLI;
@@ -1209,6 +1209,7 @@ let fees=Object.assign({Vinted:{pct:0,fix:0},eBay:{pct:12,fix:0.35}},ls.get('fee
 const feeOf=(plat,amount)=>{const f=fees[plat];return f&&amount?Math.round((amount*f.pct/100+f.fix)*100)/100:0};
 const netOf=(plat,v)=>v==null?null:Math.round((v-feeOf(plat,v))*100)/100;
 // Prix de vente automatique : cote × % selon l'état, jamais sous le prix payé + marge minimum (frais Vinted compris)
+if(!saleRule.m50){saleRule.on=true;saleRule.mm=Math.max(+saleRule.mm||0,50);saleRule.m50=1;ls.set('saleRule',saleRule)} // prix de vente auto : au moins prix payé + 50 %
 const floorP=i=>{if(i.paid==null||!saleRule.on||i.gr)return null;const f=fees.Vinted||{pct:0,fix:0};return Math.ceil(((i.paid*(1+saleRule.mm/100))+(f.fix||0))/(1-(f.pct||0)/100)*10)/10};
 const autoP=i=>{const v=VP(i),f=floorP(i),c=v==null?null:Math.ceil(v*10)/10;return c==null?f:f!=null?Math.max(c,f):c};
 const saleP=i=>i.vp??autoP(i);
@@ -3788,7 +3789,7 @@ document.addEventListener('click',e=>{const n=e.target.closest('[data-lvname]');
 function saleUI(){
   const b=$('#saleBox');if(!b)return;
   const man=STK().filter(i=>i.vp!=null).length;
-  b.innerHTML=`<div class="small">Sans prix saisi à la main, chaque carte de ton stock est mise en vente à <b>la cote × le % de son état</b>, et suit la cote chaque jour.</div>
+  b.innerHTML=`<div class="small">Sans prix saisi à la main, chaque carte de ton stock est mise en vente à <b>au moins son prix payé + ${saleRule.mm} %</b> (frais Vinted compris), ou à la cote × le % de son état si c'est plus haut. Le prix suit la cote chaque jour.</div>
   <label class="chk"><input type="checkbox" id="srOn" ${saleRule.on?'checked':''}> Ne jamais vendre sous le prix payé + une marge minimum (frais Vinted compris)</label>
   <label class="edl">Marge minimum<div class="eu"><input id="srMm" inputmode="decimal" value="${saleRule.mm}"><span>%</span></div></label>
   <div class="small">Ex. carte payée 10 € avec ${saleRule.mm} % : prix de vente d'au moins ${eur(floorP({paid:10})??10)}.</div>
