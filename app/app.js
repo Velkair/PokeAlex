@@ -1156,7 +1156,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-home]')||e.targ
 
 /* ================= Mon stock (cartes possédées, FR / JAP / EN) ================= */
 let inv=ls.get(USER?'col':'inv',[]);const isf={mode:'stock',lang:'all',st:'all',cl:'all',q:'',sort:'t'};
-const saveInv=()=>{ls.set(USER?'col':'inv',inv);if(typeof sideUI==='function')sideUI();if(typeof syncSoon==='function')syncSoon()};
+const saveInv=()=>{if(!USER&&typeof fillVp==='function')fillVp();ls.set(USER?'col':'inv',inv);if(typeof sideUI==='function')sideUI();if(typeof syncSoon==='function')syncSoon()};
 const invKey=(id,lang,lab)=>lang+'|'+id+'|'+(lab||'');
 const invCount=id=>inv.filter(i=>i.id===id&&i.lang===LANG&&i.st!=='vendu').reduce((a,i)=>a+i.q,0);
 const invBadge=id=>{const n=invCount(id);return n?`<span class="tg inv">📦 déjà ${n} en stock</span>`:''};
@@ -1196,7 +1196,7 @@ const DMG=i=>!i.gr&&sellPct(i.et)<100;
 const VP=i=>i.gr?(i.gr.v??null):i.price==null?null:Math.round(i.price*sellPct(i.et)/100*100)/100;
 const grTxt=i=>i.gr?`💎 ${i.gr.co} ${i.gr.n}`:'';
 const mvTag=i=>{const m=moveOf(i);return m?` <span class="ic ${m.to>m.from?'s-up':'warn'}">${m.to>m.from?'📈':'📉'} ${pct(m.from,m.to)}</span>`:''};
-const pxTxt=i=>{const s=i.gr?null:saleP(i);return pxTxt0(i)+(s!=null?` · <span class="vpT">vente <b>${eur(s)}</b>${i.vp==null?' <i>auto</i>':''}</span>`:'')};
+const pxTxt=i=>{const s=i.gr?null:saleP(i);return pxTxt0(i)+(s!=null?` · <span class="vpT">vente <b>${eur(s)}</b>${i.vp==null||i.vp===i.va?' <i>auto</i>':''}</span>`:'')};
 const pxTxt0=i=>i.gr?(i.gr.v!=null?`<b style="color:var(--ink)">${eur(i.gr.v)}</b> <span class="ic gr">${esc(grTxt(i))}</span>`:`<span class="ic gr">${esc(grTxt(i))}</span> cote à saisir`):i.price?(DMG(i)?`<b style="color:var(--ink)">${eur(VP(i))}</b> <s class="sub">${eur(i.price)}</s> <span class="ic warn">${sellPct(i.et)} % ${esc(i.et)}</span>`:`<b style="color:var(--ink)">${eur(i.price)}</b>`):'prix inconnu';
 const STK=()=>inv.filter(i=>i.st!=='vendu'),SOLD=()=>inv.filter(i=>i.st==='vendu');
 const STATUS={stock:'📦 À vendre',vente:'🏷️ En vente',garde:'⭐ Collection'};
@@ -1214,6 +1214,14 @@ const eurUp=v=>Math.max(1,Math.ceil(v-1e-9)); // Vinted : prix ronds, arrondis �
 const floorP=i=>{if(i.paid==null||!saleRule.on||i.gr)return null;const f=fees.Vinted||{pct:0,fix:0};return eurUp(((i.paid*(1+saleRule.mm/100))+(f.fix||0))/(1-(f.pct||0)/100))};
 const autoP=i=>{const v=VP(i),f=floorP(i),c=v==null?null:eurUp(v);return c==null?f:f!=null?Math.max(c,f):c};
 const saleP=i=>i.vp??autoP(i);
+/* Colonne « Vente » : le prix automatique y est écrit tout seul (va = dernière valeur écrite automatiquement).
+   Il se recalcule quand le prix payé ou la cote change ; si tu le modifies à la main, ta valeur est gardée. */
+function fillVp(){let ch=0;for(const i of inv){if(i.st==='vendu'||i.gr)continue;
+  if(i.vp!=null&&i.va!=null&&i.vp!==i.va){delete i.va;ch++;continue}
+  if(i.vp!=null&&i.va==null)continue;
+  const a=autoP(i);if(a==null||i.vp===a)continue;i.vp=a;i.va=a;i.u=Date.now();ch++}
+  return ch}
+setTimeout(()=>{if(!USER&&fillVp())saveInv()},0);
 const stOf=i=>i.st&&STATUS[i.st]?i.st:'stock';
 const locTxt=i=>i.cl?`📒 ${i.cl}${i.pg?' · p.'+i.pg:''}${i.cs?' · case '+i.cs:''}`:'';
 const classeurs=()=>[...new Set(STK().map(i=>i.cl).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
@@ -1610,7 +1618,7 @@ async function syncNow(){if(USER)return;
         if(w.status===409||w.status===422){continue} // l'autre appareil a écrit entre-temps : on refusionne
         if(!w.ok)throw new Error('Écriture refusée par GitHub ('+w.status+') : la clé doit avoir le droit « Contents : Read and write ».');
       }
-      sync.last=Date.now();ls.set('sync',sync);syncMsg='';
+      sync.last=Date.now();ls.set('sync',sync);syncMsg='';if(!USER&&fillVp())saveInv();
       pullServerPrices();
       break;
     }
