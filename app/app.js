@@ -1210,8 +1210,9 @@ const feeOf=(plat,amount)=>{const f=fees[plat];return f&&amount?Math.round((amou
 const netOf=(plat,v)=>v==null?null:Math.round((v-feeOf(plat,v))*100)/100;
 // Prix de vente automatique : cote × % selon l'état, jamais sous le prix payé + marge minimum (frais Vinted compris)
 if(!saleRule.m50){saleRule.on=true;saleRule.mm=Math.max(+saleRule.mm||0,50);saleRule.m50=1;ls.set('saleRule',saleRule)} // prix de vente auto : au moins prix payé + 50 %
-const floorP=i=>{if(i.paid==null||!saleRule.on||i.gr)return null;const f=fees.Vinted||{pct:0,fix:0};return Math.ceil(((i.paid*(1+saleRule.mm/100))+(f.fix||0))/(1-(f.pct||0)/100)*10)/10};
-const autoP=i=>{const v=VP(i),f=floorP(i),c=v==null?null:Math.ceil(v*10)/10;return c==null?f:f!=null?Math.max(c,f):c};
+const eurUp=v=>Math.max(1,Math.ceil(v-1e-9)); // Vinted : prix ronds, arrondis à l'euro supérieur (1,20 € → 2 €)
+const floorP=i=>{if(i.paid==null||!saleRule.on||i.gr)return null;const f=fees.Vinted||{pct:0,fix:0};return eurUp(((i.paid*(1+saleRule.mm/100))+(f.fix||0))/(1-(f.pct||0)/100))};
+const autoP=i=>{const v=VP(i),f=floorP(i),c=v==null?null:eurUp(v);return c==null?f:f!=null?Math.max(c,f):c};
 const saleP=i=>i.vp??autoP(i);
 const stOf=i=>i.st&&STATUS[i.st]?i.st:'stock';
 const locTxt=i=>i.cl?`📒 ${i.cl}${i.pg?' · p.'+i.pg:''}${i.cs?' · case '+i.cs:''}`:'';
@@ -1492,7 +1493,7 @@ function openMoves(){
   if(!L.length){$('#invSheet').hidden=true;invList();return}
   edK=null;
   $('#invEd').innerHTML=`<h2>Prix qui ont bougé</h2><div class="small" style="margin:-6px 0 10px">Depuis la dernière fois que tu as vu ces cartes (écart d'au moins 15 %). Règle ton prix de vente ou marque comme vu.</div>`+
-  L.map(m=>{const i=inv.find(x=>x.k===m.k),up=m.to>m.from,nv=Math.ceil(m.to*sellPct(i.et)/100*10)/10;
+  L.map(m=>{const i=inv.find(x=>x.k===m.k),up=m.to>m.from,nv=eurUp(m.to*sellPct(i.et)/100);
     return `<div class="it mv" data-mvk="${esc(m.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
     <div class="b"><div class="nm">${esc(i.fr||i.n)}</div><div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.pr||i.no)} · ${STATUS[stOf(i)]}${i.q>1?' · ×'+i.q:''}</div>
     <div class="st"><s>${eur(m.from)}</s> → <b class="${up?'okc':'koc'}">${eur(m.to)} (${pct(m.from,m.to)})</b>${i.vp!=null?` · ta vente : <b>${eur(i.vp)}</b>`:''}</div>
@@ -3475,7 +3476,7 @@ const sleeps=i=>i.st!=='vendu'&&stOf(i)!=='garde'&&ageD(i)>=60;
 const dropPct=i=>ageD(i)>=180?25:ageD(i)>=120?20:10;
 const askP=i=>saleP(i);
 const sleepTag=i=>sleeps(i)?`<span class="ic warn">😴 ${ageD(i)} j · baisse conseillée −${dropPct(i)} %</span>`:'';
-function lowerPrice(i){const b=askP(i);if(b==null)return;i.vp=Math.max(0.5,Math.round(b*(1-dropPct(i)/100)*10)/10);if(stOf(i)==='stock')i.st='vente';i.lw=Date.now();i.u=Date.now();saveInv()}
+function lowerPrice(i){const b=askP(i);if(b==null)return;i.vp=Math.max(1,Math.floor(b*(1-dropPct(i)/100)+1e-9));if(stOf(i)==='stock')i.st='vente';i.lw=Date.now();i.u=Date.now();saveInv()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lower]');if(!b)return;e.preventDefault();e.stopPropagation();const i=inv.find(x=>x.k===b.dataset.lower);if(i){const old=askP(i);lowerPrice(i);toast(`💶 ${i.fr||i.n} : ${eur(old)} → ${eur(i.vp)} (compteur remis à zéro)`);if(tab==='bilan')statsList();else invList()}},true);
 
 /* ---------- Mode lot (achat d'un lot / classeur entier) : panier visible aussi hors mode client ---------- */
