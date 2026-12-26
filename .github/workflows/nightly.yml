@@ -88,9 +88,9 @@ jobs:
           essai() { for n in 1 2 3; do "$@" && return 0; [ $n -lt 3 ] && echo "::warning::Essai $n en échec ($*) : nouvel essai dans 30 s" && sleep 30; done; echo "::error::Échec après 3 essais : $*"; return 1; }
           # les 4 séries d'écran tournent en même temps (chacune dans son navigateur), l'audit des prix ensuite
           mkdir -p tlog; pids=""
-          for t in e2e features ppt stockedit vinted galerie; do (essai python3 tests/$t.py > tlog/$t.log 2>&1 && echo 0 > tlog/$t.rc || echo 1 > tlog/$t.rc) & pids="$pids $!"; done
+          for t in e2e features ppt stockedit vinted galerie gradees; do (essai python3 tests/$t.py > tlog/$t.log 2>&1 && echo 0 > tlog/$t.rc || echo 1 > tlog/$t.rc) & pids="$pids $!"; done
           wait $pids
-          ko=0; for t in e2e features ppt stockedit vinted galerie; do echo "::group::Tests $t (code $(cat tlog/$t.rc))"; cat tlog/$t.log; echo "::endgroup::"; [ "$(cat tlog/$t.rc)" = 0 ] || { echo "::error::Tests $t en échec"; ko=1; }; done
+          ko=0; for t in e2e features ppt stockedit vinted galerie gradees; do echo "::group::Tests $t (code $(cat tlog/$t.rc))"; cat tlog/$t.log; echo "::endgroup::"; [ "$(cat tlog/$t.rc)" = 0 ] || { echo "::error::Tests $t en échec"; ko=1; }; done
           [ $ko = 0 ]
           export AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1
           essai python3 tests/audit.py

@@ -1528,3 +1528,15 @@ button.lnk{display:block;margin:8px auto 0;background:none;border:0;color:var(--
 .vtPh{margin:0 0 10px;font-size:13px;color:var(--mut)}.vtPh .sec{width:100%;margin:0}.vtPh .annG{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin:0 0 8px}.vtPh .annT img{max-height:170px;object-fit:contain}
 #phSave:disabled{opacity:.5}
 .phA{flex-wrap:wrap}.phA button.y{background:#09B1BA;border-color:#09B1BA;color:#fff}
+/* Gradées */
+.grQ{width:100%;height:48px;margin:10px 0;border-radius:14px;border:1px solid var(--line2);background:var(--inp);color:var(--ink);font:700 16px var(--ui,inherit);padding:0 14px;box-sizing:border-box}
+#grR .asR{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}#grR .asR b,#grR .asR i{display:block}
+.grOwn{display:flex;gap:10px;align-items:center;margin:12px 0;font-size:13.5px;font-weight:700}.grOwn input{width:20px!important;height:20px!important;min-height:0!important;margin:0;flex:none;accent-color:var(--pri)}
+#grSv:disabled{opacity:.5}
+.grE{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:8px;margin:0 0 8px;align-items:end}.grE label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--mut);min-width:0}.grE .w{grid-column:1/-1}
+.grE input,.grE select{width:100%;height:40px;border-radius:11px;border:1px solid var(--line2);background-color:var(--s1);color:var(--ink);font:700 15px var(--ui,inherit);padding:0 10px;box-sizing:border-box;margin:0}.grE input.miss{border-color:var(--warn,#C2410C);box-shadow:0 0 0 2px rgba(194,65,12,.2)}
+@media (max-width:420px){#iMode>button{padding-left:3px!important;padding-right:3px!important;font-size:12.5px!important}}
+#grR{display:flex;flex-direction:column;gap:6px}#grR button.asR{display:flex!important;align-items:center;gap:12px;width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:14px;background:var(--s1);-webkit-appearance:none;appearance:none}#grR .asR img,#grR .asR .ph1{width:44px;height:61px;object-fit:cover;border-radius:4px;flex:none}#grR .asR span{flex:1;min-width:0}#grR .asR b{font-size:14.5px}#grR .asR i{font-style:normal;font-size:12.5px;color:var(--mut)}
+.vtH .lnk2{display:block;padding:4px 0 0}
+@media (min-width:1024px){#iMode>button{flex:1 1 30%!important}}
+#iCl[hidden],#iSort[hidden]{display:none!important}

@@ -1230,16 +1230,16 @@ function invView(){
   // 3 onglets principaux (+ rachats clients s'ils sont ouverts) ; le reste dans « Plus »
   const imB=([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`;
   if(USER)$('#iMode').innerHTML=[['stock','Mes cartes'],['series','Séries']].map(imB).join('');
-  else{const main=[['stock','Stock'],...(PUB_FULL?[['web',`Rachats${rqNew()?' ('+rqNew()+')':''}`]]:[]),['sold','Ventes'],['reg','Achats']],more=[['series','📚 Séries','Tes cartes rangées par série'],['scelle','📦 Scellé','Boosters, coffrets, displays'],['contacts','👥 Contacts','Acheteurs et vendeurs']],cur=more.find(m=>m[0]===isf.mode);
+  else{const main=[['stock','Stock'],...(PUB_FULL?[['web',`Rachats${rqNew()?' ('+rqNew()+')':''}`]]:[]),['grad','Gradées'],['sold','Ventes'],['reg','Achats']],more=[['series','📚 Séries','Tes cartes rangées par série'],['scelle','📦 Scellé','Boosters, coffrets, displays'],['contacts','👥 Contacts','Acheteurs et vendeurs']],cur=more.find(m=>m[0]===isf.mode);
     $('#iMode').innerHTML=main.map(imB).join('')+`<button data-imore="1" class="imMore${cur?' on':''}" aria-expanded="${imOpen}">${cur?cur[1].replace(/^\S+ /,''):'Plus'} <span aria-hidden="true">${imOpen?'▴':'▾'}</span></button>`
       +(imOpen?`<div class="imMenu">${more.map(([k,l,d])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}"><b>${l}</b><i>${d}</i></button>`).join('')}</div>`:'')}
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
   const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';
-  $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish';
+  $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish'||isf.mode==='grad';$('#iAdd').parentElement.style.display=isf.mode==='grad'?'none':'';
   $('#iSt').innerHTML=isf.mode!=='stock'||USER?'':[['all','Tous statuts'],...Object.entries(STATUS),['dort',`😴 Qui dort (${STK().filter(sleeps).length})`]].map(([k,l])=>`<button data-is="${k}" class="${isf.st===k?'on':''}">${l}</button>`).join('');
   const cls=classeurs();if(isf.cl!=='all'&&isf.cl!=='none'&&!cls.includes(isf.cl))isf.cl='all';
   $('#iCl').innerHTML=`<option value="all">Tous les classeurs</option>${cls.map(c=>`<option ${isf.cl===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="none" ${isf.cl==='none'?'selected':''}>Pas encore rangées</option>`;
-  $('#iCl').hidden=isf.mode==='sold'||isf.mode==='wish'||isf.mode==='contacts'||xm;$('#iSort').hidden=isf.mode==='contacts'||xm;
+  $('#iCl').hidden=isf.mode==='sold'||isf.mode==='wish'||isf.mode==='contacts'||xm;$('#iSort').hidden=isf.mode==='contacts'||isf.mode==='grad'||xm;
   $('#iSort').innerHTML=(isf.mode==='sold'?[['t','Plus récentes'],['b','Bénéfice ↓'],['n','Nom']]:[['t','Récents'],['a','Achat le plus ancien'],['v','Valeur ↓'],['n','Nom'],['s','Série']]).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   if(![...$('#iSort').options].some(o=>o.value===isf.sort))isf.sort='t';
   $('#iSort').value=isf.sort;invList();
@@ -1257,6 +1257,7 @@ function invList(){try{fltUI()}catch(e){}try{vtBadge()}catch(e){}
   if(isf.mode==='cl')return binderList();
   if(isf.mode==='series')return seriesList();
   if(isf.mode==='scelle')return sealedList();
+  if(isf.mode==='grad')return gradList();
   if(isf.mode==='sold')return soldList(SOLD().filter(match));
   let it=STK().filter(i=>match(i)&&(isf.st==='all'||(isf.st==='dort'?sleeps(i):stOf(i)===isf.st))&&(isf.cl==='all'||(isf.cl==='none'?!i.cl:i.cl===isf.cl)));
   const cmp={a:(a,b)=>(a.bd||a.t)-(b.bd||b.t),f:(a,b)=>(b.rate||0)-(a.rate||0)||b.t-a.t,q:(a,b)=>b.q-a.q,p:(a,b)=>(VP(b)||0)-(VP(a)||0),l:(a,b)=>a.lang.localeCompare(b.lang),t:(a,b)=>b.t-a.t,v:(a,b)=>(VP(b)||0)*b.q-(VP(a)||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||ncmp(a.no,b.no),r:locCmp,e:(a,b)=>ncmp(a.et,b.et),st:(a,b)=>stOf(a).localeCompare(stOf(b))}[isf.sort]||((a,b)=>b.t-a.t);
@@ -1412,7 +1413,7 @@ $('#invEd').addEventListener('click',e=>{
   if(t.closest('#edFree')){const cl=$('#edCl').value.trim()||classeurs()[0]||'A';i.cl=cl;ls.set('lastCl',cl);Object.assign(i,nextSlot(cl,i));touch(i);drawEd();toast(`📒 ${locTxt(i)}`);return}
   if(t.closest('#grOn')){i.gr={co:'PSA',n:'10',cert:'',v:null};touch(i);drawEd();return}
   if(t.closest('#grOff')){delete i.gr;touch(i);drawEd();return}
-  if(t.closest('#grLinks')){const nm=i.lang==='ja'?(i.fr||i.n):i.n;$('#invSheet').hidden=true;gradeSheet({id:i.id,lang:i.lang,title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:nm,no:i.pr||i.no,set:i.lang==='ja'?'japanese':i.sn,nameEn:i.lang==='en'?i.n:'',setEn:i.lang==='en'?i.sn:'',enP:i.lang==='fr'?enName(i.id,'fr',null):i.lang==='ja'?loadJPEN().then(()=>{const e=jpEn(i.n);return e?{name:e,set:'japanese'}:null}):null,co:i.gr.co,n:i.gr.n});return}
+  if(t.closest('#grLinks')){$('#invSheet').hidden=true;gradeSheet(grCtxOf(i));return}
   if(t.closest('#edSellBtn,[data-edsell]')){edSell=true;drawEd();sellCalc();$('#invEd .sellf')?.scrollIntoView({block:'nearest'});return}
   if(t.closest('#sNo')){edSell=false;drawEd();return}
   if(t.closest('#sOk')){
@@ -2946,26 +2947,26 @@ document.addEventListener('click',async e=>{
 });
 /* ---------- Bouton VINTED du stock : mise en ligne rapide, carte après carte ---------- */
 const VT_NEW='https://www.vinted.fr/items/new';
-const vtTodo=()=>STK().filter(i=>stOf(i)!=='garde'&&!i.gr&&!i.pub?.v).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
+const vtTodo=()=>STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;
   b.hidden=USER||CLIENT||isf.mode!=='stock';const g=$('#iPhGal');if(g){g.hidden=b.hidden;const m=phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;g.lastElementChild.textContent=m?`${m} carte${m>1?'s':''} sans photo`:'toutes tes cartes ont leur photo ✓'}
   $('#iVintedN').textContent=n?`${n} carte${n>1?'s':''} à mettre en ligne${on?` · ${on} déjà en ligne`:''}`:`Tout est en ligne${on?` (${on} annonce${on>1?'s':''})`:''} ✓`;b.classList.toggle('done',!n)}
-function vtSheet(){const L=vtTodo();
+function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
   <div class="small">Titre, description et prix sont prêts pour chaque carte. Les plus chères d'abord.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
   gSheet(`<h2>🛍️ Annonce Vinted</h2>
-  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.et?' · '+esc(i.et):''}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
-  <div class="vtE${i.et?'':' miss'}"><span>${i.et?'État':'⚠️ État pas renseigné : choisis-le'}</span><div>${ETATS.map(([e,l])=>`<button data-vte="${e}" class="${i.et===e?'on':''}" title="${l}">${e}</button>`).join('')}</div></div>
-  <div class="vtPh" id="vtPh">${hasPh(i)?'<span class="spin sm"></span> Préparation de tes photos…':`<button class="sec" data-phgal="${esc(k)}" data-phback="vt">🖼️ Ajouter ma photo (les 4 coins se font tout seuls)</button>`}</div>
+  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.gr?' · '+esc(grLab(i.gr.co,i.gr.n)):i.et?' · '+esc(i.et):''}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
+  ${i.gr?grEdit(i):`<div class="vtE${i.et?'':' miss'}"><span>${i.et?'État':'⚠️ État pas renseigné : choisis-le'}</span><div>${ETATS.map(([e,l])=>`<button data-vte="${e}" class="${i.et===e?'on':''}" title="${l}">${e}</button>`).join('')}</div></div>
+  <div class="vtPh" id="vtPh">${hasPh(i)?'<span class="spin sm"></span> Préparation de tes photos…':`<button class="sec" data-phgal="${esc(k)}" data-phback="vt">🖼️ Ajouter ma photo (les 4 coins se font tout seuls)</button>`}</div>`}
   ${vtPanel({info:{k}},1)}
-  <button class="addInv vtGo" data-annpub="${esc(k)}">✓ Publiée sur Vinted${n+1<t?` · carte suivante (${n+2}/${t})`:' · terminer'}</button>
-  <button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>
-  <button class="close" data-gclose="1">Arrêter la série</button>`);$('#gIn').scrollTop=0;if(hasPh(i))vtPhotos(k)}
+  <button class="addInv vtGo" data-annpub="${esc(k)}">✓ Publiée sur Vinted${n+1<t?` · carte suivante (${n+2}/${t})`:t>1?' · terminer':''}</button>
+  ${t>1?'<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>':''}
+  <button class="close" data-gclose="1">${t>1?'Arrêter la série':'Fermer'}</button>`);$('#gIn').scrollTop=0;if(hasPh(i))vtPhotos(k)}
 async function vtPhotos(k){const i=inv.find(x=>x.k===k),here=()=>ANNQ?.vt&&ANNQ.keys[ANNQ.i]===k&&$('#vtPh'),again=`<button class="sec" data-phgal="${esc(k)}" data-phback="vt">🖼️ Ajouter ma photo</button>`;
   try{const r=await phGet(k);if(!here())return;if(!r){$('#vtPh').innerHTML=again;return}
     const A={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),O:r.o?.blob||null,cen:r.cen,saved:1};await annBuild(A);if(!here())return;ANN=A;
@@ -2976,8 +2977,8 @@ function vtCount(){const n=document.querySelectorAll('.vtL input:checked').lengt
 let VTAD=null; // annonce affichée : texte et prix figés, pour que description et prix copiés soient toujours les mêmes
 function vtPanel(A,gal){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText!=='function')return '';const a=adText(i,'vinted');VTAD={k:i.k,a};
   const ph=/iPhone|iPad|Android/.test(navigator.userAgent),share=!!(A.files&&navigator.canShare&&navigator.canShare({files:A.files}));
-  return `<div class="vtP" data-k="${esc(i.k)}">${ANNQ?`<div class="vtQ">Carte ${ANNQ.i+1} sur ${ANNQ.keys.length}</div>`:''}
-    ${gal?`<div class="vtS"><b>1</b><span>Ouvre une nouvelle annonce et ajoute ta photo depuis ta galerie</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
+  return `<div class="vtP" data-k="${esc(i.k)}">${ANNQ&&ANNQ.keys.length>1?`<div class="vtQ">Carte ${ANNQ.i+1} sur ${ANNQ.keys.length}</div>`:''}
+    ${gal?`<div class="vtS"><b>1</b><span>${i.gr?'Ouvre une nouvelle annonce et ajoute tes photos : boîtier de face, dos, étiquette lisible':'Ouvre une nouvelle annonce et ajoute ta photo depuis ta galerie'}</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
     <div class="vtS"><b>2</b><span>Touche un champ pour le copier, puis colle-le dans Vinted</span></div>`
     :`<div class="vtS"><b>1</b><span>${share?'Enregistre les photos dans ta galerie':ph?'Enregistre les photos (touche chaque photo)':'Glisse les photos dans Vinted, ou crée le dossier'}</span>${share?'<button class="sec" data-vtshare="1">📤 Photos</button>':''}</div>
     <div class="vtS"><b>2</b><span>Ouvre une nouvelle annonce Vinted</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
@@ -2996,6 +2997,72 @@ document.addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(t);document.querySelectorAll('[data-vtc]').forEach(b=>b.classList.toggle('on',b===c));toast(f==='t'?'📋 Titre copié':f==='d'?'📋 Description copiée':'📋 Prix copié : '+eur(a.p))}catch(_){toast('Copie impossible')}
     return}
 });
+/* ---------- Catégorie « Gradées » : carte + société + note → annonce prête (titre, description, prix) ---------- */
+const GRN=['10','9.5','9','8.5','8','7','6','5','4','3','2','1'],GRTX={PSA:{10:'Gem Mint',9:'Mint',8:'NM-MT',7:'Near Mint',6:'EX-MT',5:'Excellent',4:'VG-EX',3:'Very Good',2:'Good',1:'Poor'}};
+const GRURL={PSA:c=>`https://www.psacard.com/cert/${c}`,CGC:c=>`https://www.cgccards.com/certlookup/${c}/`,BGS:c=>`https://www.beckett.com/grading/card-lookup?item_id=${c}`};
+let GRF=null; // {q,o,co,n,cert,vp,paid,own,l0}
+const grN=n=>String(n).replace('.',','),grLab=(co,n)=>`${co} ${grN(n)}`,grTodo=()=>STK().filter(i=>i.gr&&stOf(i)!=='garde'&&!i.pub?.v);
+const grCtxOf=i=>({id:i.id,lang:i.lang,title:`${i.n} · ${i.sn||i.sid} · ${i.pr||i.no}`,name:i.lang==='ja'?(i.fr||i.n):i.n,no:i.pr||i.no,set:i.lang==='ja'?'japanese':i.sn,nameEn:i.lang==='en'?i.n:'',setEn:i.lang==='en'?i.sn:'',enP:i.lang==='fr'?enName(i.id,'fr',null):i.lang==='ja'?loadJPEN().then(()=>{const e=jpEn(i.n);return e?{name:e,set:'japanese'}:null}):null,co:i.gr.co,n:i.gr.n});
+function gradList(){
+  const q=fold(isf.q.trim()),all=STK().filter(i=>i.gr),L=all.filter(i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.pr,i.gr.co,i.gr.n,i.gr.cert].join(' ')).includes(q))).sort((a,b)=>(saleP(b)||0)-(saleP(a)||0)),val=all.reduce((a,i)=>a+(saleP(i)||0)*i.q,0),td=grTodo().length;
+  totPairs([['Cartes gradées',String(all.reduce((a,i)=>a+i.q,0))],['Total en prix de vente',eur(val),'okc'],['Pas encore en ligne',String(td),td?'warnc':'okc']]);
+  $('#iList').innerHTML=`<button class="addInv" data-gradd="1" style="margin:0 0 10px">＋ Ajouter une carte gradée</button>${td?`<button class="vtBtn" data-grgo="1" style="margin:0 0 12px"><b>VINTED</b><span>${td} gradée${td>1?'s':''} à mettre en ligne</span><i aria-hidden="true">›</i></button>`:''}
+  ${L.length?L.map(i=>`<div class="it grI"><button class="lnk" data-grad="${esc(i.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}
+    <div class="b"><div class="nm">${esc(i.fr||i.n)}</div><div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}</div>
+    <div class="st">${saleP(i)!=null?`vente <b style="color:var(--ink)">${eur(saleP(i))}</b>`:'<span class="koc">prix à mettre</span>'}${i.paid!=null?` · payé ${eur(i.paid)}`:''}</div>
+    <div class="ichips"><span class="ic gr">${esc(grTxt(i))}</span>${pubTag(i)}</div></div></button><div class="iact"><button data-grad="${esc(i.k)}">📝 Annonce Vinted</button><button data-grfi="${esc(i.k)}">Fiche</button></div></div>`).join('')
+  :`<div class="msg">${all.length?'Aucune carte ne correspond.':'Ajoute ta première carte gradée : choisis la carte, sa note, et l\'annonce est prête.'}</div>`}`}
+function grForm(keep){const F=GRF;if(!F)return;
+  if(!F.o){gSheet(`<h2>💎 Ajouter une carte gradée</h2><div class="chips">${Object.entries(LANGS).map(([k,x])=>`<button data-grl="${k}" class="${LANG===k?'on':''}">${x.flag} ${x.code}</button>`).join('')}</div>
+    <input id="grQ" class="grQ" placeholder="Numéro (199/165) ou nom (Dracaufeu 151)" autocomplete="off" autocapitalize="off" value="${esc(F.q||'')}"><div class="asL" id="grR"></div><button class="close" data-gclose="1">Fermer</button>`);grFind();setTimeout(()=>$('#grQ')?.focus(),60);return}
+  const o=F.o,raw=STK().find(i=>!i.gr&&i.id===o.id&&i.lang===F.lang),gc=F.n&&F.co?gCote(o.id,F.lang,F.co,F.n):null,top=$('#gIn').scrollTop;
+  gSheet(`<h2>💎 Quelle note ?</h2><div class="vtH">${imgTag({...imgObj(o),lang:F.lang})}<div><b>${esc(F.lang==='ja'&&jpFr(o.n)||o.n)}</b><span>${esc(setOf(o.sid).n||o.sid)} · ${esc(grPr(o))}</span><button class="lnk2" data-grback="1">Changer de carte</button></div></div>
+  <div class="edsec">Société</div><div class="chips wrap">${GCOS.map(x=>`<button data-grco="${x}" class="${F.co===x?'on':''}">${x}</button>`).join('')}</div>
+  <div class="edsec">Note</div><div class="chips wrap">${GRN.map(x=>`<button data-grn="${x}" class="${F.n===x?'on':''}">${grN(x)}</button>`).join('')}</div>
+  <div class="edg2" style="margin-top:12px"><label>Prix de vente<div class="eu"><input id="grP" inputmode="decimal" autocomplete="off" placeholder="${gc?ieNum(gc.v):'à saisir'}" value="${esc(F.vp||'')}"><span>€</span></div></label><label>Payé (facultatif)<div class="eu"><input id="grPd" inputmode="decimal" autocomplete="off" placeholder="—" value="${esc(F.paid||'')}"><span>€</span></div></label></div>
+  <label class="edl">N° de certificat (facultatif, rassure l'acheteur)<input id="grCt" autocomplete="off" value="${esc(F.cert||'')}"></label>
+  ${raw?`<label class="grOwn"><input type="checkbox" id="grOw" ${F.own?'checked':''}> C'est celle déjà dans mon stock : la passer en gradée</label>`:''}
+  <button class="addInv" id="grSv" ${F.co&&F.n?'':'disabled'}>${F.co&&F.n?`✓ Créer l'annonce ${esc(grLab(F.co,F.n))}`:'Choisis la société et la note'}</button><button class="close" data-gclose="1">Annuler</button>`);if(keep)$('#gIn').scrollTop=top;else $('#gIn').scrollTop=0}
+const grPr=o=>printed(o.no,o.sid).replace(/<[^>]+>/g,'');
+let grSeq=0;
+async function grFind(){const F=GRF,box=$('#grR');if(!F||!box)return;const q=(F.q||'').trim(),sq=++grSeq;if(q.length<2){box.innerHTML='';return}
+  try{await loadDB()}catch(e){box.innerHTML='<div class="msg">Pas de connexion.</div>';return}
+  if(sq!==grSeq||!$('#grR'))return;const p=/\d/.test(q)&&!/[a-zà-ü]{3,}/i.test(q)?parse(q)||parseLoose(q):null;let H=p?find(p):[];
+  if(!H.length){const w=fold(q).split(/\s+/).filter(Boolean);H=[...byId.values()].filter(o=>{const t=fold([o.n,LANG==='ja'?jpFr(o.n):'',setOf(o.sid).n,o.sid,grPr(o)].join(' '));return w.every(x=>t.includes(x))})}
+  H.sort(newest);F.hits=H.slice(0,40);
+  $('#grR').innerHTML=F.hits.map(o=>`<button class="asR" data-grpick="${esc(o.id)}">${imgTag({...imgObj(o),lang:LANG})}<span><b>${esc(LANG==='ja'&&jpFr(o.n)||o.n)}</b><i>${esc(setOf(o.sid).n||o.sid)} · ${esc(grPr(o))}</i></span></button>`).join('')+(H.length>40?`<div class="small">${H.length-40} autres : ajoute le nom de la série ou le numéro.</div>`:'')||'<div class="msg">Aucune carte trouvée.</div>'}
+function grSave(){const F=GRF,o=F?.o;if(!o||!F.co||!F.n)return;const num=v=>{const t=String(v||'').trim();return t?parseEur(t):null},vp=num(F.vp),paid=num(F.paid);
+  if([[F.vp,vp],[F.paid,paid]].some(([t,v])=>String(t||'').trim()&&!(v>=0))){toast('Prix invalide');return}
+  const gc=gCote(o.id,F.lang,F.co,F.n),gr={co:F.co,n:F.n,cert:(F.cert||'').trim(),v:gc?.v??vp??null},raw=F.own&&STK().find(i=>!i.gr&&i.id===o.id&&i.lang===F.lang);
+  const x={id:o.id,lang:F.lang,n:o.n,fr:F.lang==='ja'?jpFr(o.n):'',sid:o.sid,sn:setOf(o.sid).n||'',no:o.no,pr:grPr(o),img:imgObj(o).image||null,price:null,pt:0};
+  if(raw){if(paid==null&&raw.paid!=null)x.paid=raw.paid;Object.assign(x,{price:raw.price,pt:raw.pt,pid:raw.pid});if(raw.q>1){raw.q--;raw.u=Date.now()}else delItem(raw)}
+  // chaque boîtier est unique : une ligne par carte, jamais regroupée
+  const k=invKey(o.id,F.lang,grLab(F.co,F.n))+'#'+Date.now().toString(36);if(paid!=null)x.paid=paid;
+  inv.unshift({...x,k,t:Date.now(),u:Date.now(),q:1,lab:grLab(F.co,F.n),gr,...(vp!=null?{vp}:{})});saveInv();ls.set('grCo',F.co);const l0=F.l0;GRF=null;if(l0!==LANG)setLang(l0,true);
+  if(tab==='inv')invList();toast('💎 Ajoutée à tes gradées');grAd(k)}
+function grAd(k){ANNQ={keys:[k],i:0,vt:1};vtCard(k)}
+// ligne « note » de l'annonce d'une gradée : tout se corrige sur place
+const grEdit=i=>`<div class="grE"><select data-gre="co" aria-label="Société">${GCOS.map(x=>`<option ${i.gr.co===x?'selected':''}>${x}</option>`).join('')}</select><label>Note<input data-gre="n" autocomplete="off" value="${esc(grN(i.gr.n))}"></label><label>Prix €<input data-gre="vp" inputmode="decimal" autocomplete="off" class="${saleP(i)==null?'miss':''}" placeholder="${autoP(i)!=null?ieNum(autoP(i)):'à saisir'}" value="${ieNum(i.vp)}"></label><label class="w">N° de certificat<input data-gre="cert" autocomplete="off" placeholder="facultatif" value="${esc(i.gr.cert||'')}"></label></div>
+  <button class="lnk" data-grsales="${esc(i.k)}">💎 Voir les ventes ${esc(grLab(i.gr.co,i.gr.n))} pour fixer le prix</button>`;
+document.addEventListener('input',e=>{const F=GRF;if(!F)return;const m={grP:'vp',grPd:'paid',grCt:'cert'}[e.target.id];if(m)F[m]=e.target.value;else if(e.target.id==='grQ'){F.q=e.target.value;clearTimeout(F.tm);F.tm=setTimeout(grFind,180)}});
+document.addEventListener('change',e=>{if(e.target.id==='grOw'&&GRF){GRF.own=e.target.checked;return}
+  const f=e.target.closest('[data-gre]');if(f&&ANNQ){const i=inv.find(x=>x.k===ANNQ.keys[ANNQ.i]);if(!i?.gr)return;const k=f.dataset.gre,v=f.value.trim();
+    if(k==='vp'){const n=v?parseEur(v):null;if(v&&!(n>=0)){toast('Prix invalide');vtCard(i.k);return}i.vp=n;if(i.gr.v==null&&n!=null)i.gr.v=n}
+    else{if(k==='n'&&!v){vtCard(i.k);return}const old=grLab(i.gr.co,i.gr.n);i.gr[k]=k==='n'?v.replace(',','.'):v;if(i.lab===old)i.lab=grLab(i.gr.co,i.gr.n)}
+    touch(i);if(tab==='inv')invList();const tp=$('#gIn').scrollTop;vtCard(i.k);$('#gIn').scrollTop=tp}});
+document.addEventListener('click',async e=>{const T=s=>e.target.closest(s);let b;
+  if(T('[data-gradd]')){GRF={co:ls.get('grCo','PSA'),n:'',l0:LANG,lang:LANG};grForm();return}
+  if(T('[data-grgo]')){vtSheet(1);return}
+  if(b=T('[data-grad]')){grAd(b.dataset.grad);return}
+  if(b=T('[data-grfi]')){invEdit(b.dataset.grfi);return}
+  if(b=T('[data-grsales]')){const i=inv.find(x=>x.k===b.dataset.grsales),Q=ANNQ;if(!i)return;gradeSheet({...grCtxOf(i),back:()=>{ANNQ=Q;vtCard(i.k)}});return}
+  const F=GRF;if(!F)return;
+  if(b=T('[data-grl]')){setLang(b.dataset.grl,true);F.lang=LANG;grForm();return}
+  if(b=T('[data-grpick]')){F.o=byId.get(b.dataset.grpick);F.lang=LANG;F.own=false;if(F.o)grForm();return}
+  if(T('[data-grback]')){F.o=null;grForm();return}
+  if(b=T('[data-grco]')){F.co=b.dataset.grco;grForm(1);return}
+  if(b=T('[data-grn]')){F.n=b.dataset.grn;grForm(1);return}
+  if(T('#grSv'))grSave()});
 /* ---------- Historique d'une carte (preuves en cas de litige) ---------- */
 async function histCard(k){const i=inv.find(x=>x.k===k);if(!i)return;const k0=i.from||i.k,pf=await idbGetK('kv','proof|'+k0);
   const D=t=>t?new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—',L=[];
@@ -4086,7 +4153,7 @@ document.addEventListener('pointerdown',e=>{const b=VIEWCLI&&e.target.closest('[
 ['pointerup','pointerleave','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(!cliHold||cliHeld)return;clearTimeout(cliHold);cliHold=null;document.querySelectorAll('[data-client-toggle].hold').forEach(b=>b.classList.remove('hold'))},true));
 document.addEventListener('contextmenu',e=>{if(VIEWCLI&&e.target.closest('[data-client-toggle]'))e.preventDefault()});
 function gSheet(html){const was=$('#gSheet').hidden,gi=$('#gIn');delete gi.dataset.todo;delete gi.dataset.cw;gi.innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
-const gClose=()=>{PHI=null;if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
+const gClose=()=>{PHI=null;if(GRF){const l=GRF.l0;GRF=null;if(l!==LANG)setLang(l,true)}if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
   $('#gSheet').hidden=true;$('#gIn').innerHTML=''};
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI){if(!cliHeld)toast('Maintiens « Revenir » appuyé 1 seconde');return}try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : maintiens « Revenir » 1 s pour retrouver ton espace');setTimeout(()=>location.reload(),400);return}
@@ -4437,10 +4504,10 @@ function adText(i,plat){
   let title=`${nm} ${se} ${i.pr||i.no}${L3}${ver?' '+ver:''}`.replace(/\s+/g,' ').trim()+(et?' - '+et:'');
   if(plat==='ebay')title=('Carte Pokémon '+title).slice(0,80);
   const L=[`${nm}${i.fr&&i.lang==='ja'&&i.n!==i.fr?` (${i.n})`:''} · ${i.lang==='ja'&&i.sn?i.sid+' – '+i.sn:se} · ${i.pr||i.no}`,''];
-  if(i.gr)L.push(`Carte gradée : ${et}${i.gr.cert?' (certificat n° '+i.gr.cert+')':''}`);else if(et)L.push(`État : ${ETAT_TXT[et]} (${et})`);
+  if(i.gr){const tx=GRTX[i.gr.co]?.[i.gr.n];L.push(`Carte gradée : ${et}${tx?' ('+tx+')':''}`);if(i.gr.cert)L.push(`Certificat n° ${i.gr.cert}${GRURL[i.gr.co]?` (vérifiable sur le site de ${i.gr.co})`:''}`)}else if(et)L.push(`État : ${ETAT_TXT[et]} (${et})`);
   if(p)L.push('Prix : '+eur(p));
   L.push('Langue : '+lg);if(ver)L.push('Version : '+ver);if(i.note&&!/^(Bon |Lot du )/.test(i.note))L.push('Remarque : '+i.note);
-  L.push('','Envoi soigné : sleeve + toploader, sous enveloppe rigide.',plat==='ebay'?'Expédition rapide et suivie. Photos réelles de la carte vendue.':'N\'hésitez pas à regarder mes autres cartes, réduction sur les lots !');
+  L.push('',i.gr?'Envoi soigné : boîtier emballé dans du papier bulle, en carton rigide, avec suivi.':'Envoi soigné : sleeve + toploader, sous enveloppe rigide.',plat==='ebay'?'Expédition rapide et suivie. Photos réelles de la carte vendue.':'N\'hésitez pas à regarder mes autres cartes, réduction sur les lots !');
   return {title,body:L.join('\n'),p};
 }
 // Prix changé à la main dans l'annonce → la ligne « Prix » de la description suit
@@ -4543,7 +4610,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get LANG(){return LANG},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
