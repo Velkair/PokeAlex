@@ -137,7 +137,7 @@ with sync_playwright() as p:
   pg.evaluate("document.querySelector('[data-gclose]')?.click()");pg.keyboard.press('Escape')
   pg.evaluate("document.querySelector('#nav button[data-t=recherche]').click()");pg.wait_for_timeout(300);pg.keyboard.press('Escape');pg.wait_for_timeout(300)
   pg.evaluate("document.querySelector('.hbTodo')?.click()");pg.wait_for_timeout(400)
-  pg.click('[data-annser]');pg.wait_for_timeout(300)
+  pg.evaluate('__vt.setPh(true)');pg.click('[data-annser]');pg.wait_for_timeout(300)
   pg.evaluate("[...document.querySelectorAll('.asL input')].forEach((x,i)=>x.checked=i<2)");pg.click('#asGo');pg.wait_for_timeout(600)
   ok('série : viseur annonce',"📸" in pg.locator('#camSt').inner_text() and '1/2' in pg.locator('#camSt').inner_text())
   for n in range(2):

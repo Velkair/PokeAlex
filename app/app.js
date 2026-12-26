@@ -2932,10 +2932,11 @@ function annSel(){const L=STK().filter(i=>stOf(i)!=='garde'&&!i.gr&&!i.pub?.v).s
   <div class="asL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" ${n<10?'checked':''}>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${eur(saleP(i))}</i></span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv" id="asGo">📸 Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`)}
 function annNext(){if(!ANNQ)return;const k=ANNQ.keys[ANNQ.i],i=inv.find(x=>x.k===k);if(!i){ANNQ=null;toast('✓ Annonces en série terminées');return}
+  if(ANNQ.vt){vtCard(k);return} // bouton VINTED : jamais d'appareil photo
   if(hasPh(i)){phOpen(k);return} // recto + verso déjà pris : on va droit aux photos + au texte de l'annonce
   gClose();camStart(null,{n:i.fr||i.n,no:i.pr||i.no,sn:i.sn||i.sid,lang:i.lang,et:i.et,k:i.k,q:`${ANNQ.i+1}/${ANNQ.keys.length}`})}
 document.addEventListener('click',async e=>{
-  if(e.target.closest('[data-annser]')){annSel();return}
+  if(e.target.closest('[data-annser]')){phReq()?annSel():vtSheet();return}
   if(e.target.closest('#asGo')){const ks=[...document.querySelectorAll('.asL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}ANNQ={keys:ks,i:0};annNext();return}
   const pb=e.target.closest('[data-annpub]');if(pb&&pb.closest('#invEd')){if(setPub(pb.dataset.annpub,true)===false)return;toast('🟢 Publiée sur Vinted');adSheet(pb.dataset.annpub);return}
   if(pb){if(setPub(pb.dataset.annpub,true)===false)return;toast('🟢 Publiée sur Vinted');if(ANNQ){ANNQ.i++;if(ANNQ.i>=ANNQ.keys.length){const vt=ANNQ.vt;ANNQ=null;gClose();toast('✓ Toutes les annonces sont prêtes');vt?(tab==='inv'&&invList()):todoSheet()}else annNext()}else annDraw();return}
@@ -2949,19 +2950,30 @@ const vtTodo=()=>STK().filter(i=>stOf(i)!=='garde'&&!i.gr&&!i.pub?.v).sort((a,b)
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;
   b.hidden=USER||CLIENT||isf.mode!=='stock';
   $('#iVintedN').textContent=n?`${n} carte${n>1?'s':''} à mettre en ligne${on?` · ${on} déjà en ligne`:''}`:`Tout est en ligne${on?` (${on} annonce${on>1?'s':''})`:''} ✓`;b.classList.toggle('done',!n)}
-function vtSheet(){const L=vtTodo(),ready=L.filter(hasPh).length;
+function vtSheet(){const L=vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
-  <div class="small">Pour chaque carte : les photos (recto en couverture, verso, coins) et le texte sont prêts, tu n'as plus qu'à les mettre dans Vinted. Les plus chères d'abord.${L.length?` <b>${ready}/${L.length}</b> ont déjà leurs photos ; pour les autres, l'appareil photo s'ouvre.`:''}</div>
+  <div class="small">Titre, description et prix sont prêts pour chaque carte. Les photos, tu les ajoutes dans Vinted depuis ta galerie. Les plus chères d'abord.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'NM'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i><em class="${hasPh(i)?'ok':''}">${hasPh(i)?'📸 photos prêtes':'📷 photos à prendre'}</em></span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'NM'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i></span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
+// Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
+function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
+  gSheet(`<h2>🛍️ Annonce Vinted</h2>
+  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)} · ${esc(i.et||'NM')}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
+  ${vtPanel({info:{k}},1)}
+  <button class="addInv vtGo" data-annpub="${esc(k)}">✓ Publiée sur Vinted${n+1<t?` · carte suivante (${n+2}/${t})`:' · terminer'}</button>
+  <button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>
+  ${hasPh(i)?`<button class="lnk" data-vtph="${esc(k)}">📸 Voir les photos déjà prises dans l'appli</button>`:''}
+  <button class="close" data-gclose="1">Arrêter la série</button>`);$('#gIn').scrollTop=0}
 function vtCount(){const n=document.querySelectorAll('.vtL input:checked').length,g=$('#vtGo'),t=$('#vtTot');if(g)g.textContent=n?`🛍️ Commencer (${n} carte${n>1?'s':''})`:'Coche au moins une carte';if(t){const v=[...document.querySelectorAll('.vtL input:checked')].reduce((a,x)=>a+(saleP(inv.find(i=>i.k===x.value))||0),0);t.textContent=n?'≈ '+eur(v)+' en vente':''}}
-function vtPanel(A){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText!=='function')return '';const a=adText(i,'vinted');
+function vtPanel(A,gal){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText!=='function')return '';const a=adText(i,'vinted');
   const ph=/iPhone|iPad|Android/.test(navigator.userAgent),share=!!(A.files&&navigator.canShare&&navigator.canShare({files:A.files}));
-  return `<div class="vtP">${ANNQ?`<div class="vtQ">Carte ${ANNQ.i+1} sur ${ANNQ.keys.length}</div>`:''}
-    <div class="vtS"><b>1</b><span>${share?'Enregistre les photos dans ta galerie':ph?'Enregistre les photos (touche chaque photo)':'Glisse les photos dans Vinted, ou crée le dossier'}</span>${share?'<button class="sec" data-vtshare="1">📤 Photos</button>':''}</div>
+  return `<div class="vtP" data-k="${esc(i.k)}">${ANNQ?`<div class="vtQ">Carte ${ANNQ.i+1} sur ${ANNQ.keys.length}</div>`:''}
+    ${gal?`<div class="vtS"><b>1</b><span>Ouvre une nouvelle annonce et ajoute ta photo depuis ta galerie</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
+    <div class="vtS"><b>2</b><span>Touche un champ pour le copier, puis colle-le dans Vinted</span></div>`
+    :`<div class="vtS"><b>1</b><span>${share?'Enregistre les photos dans ta galerie':ph?'Enregistre les photos (touche chaque photo)':'Glisse les photos dans Vinted, ou crée le dossier'}</span>${share?'<button class="sec" data-vtshare="1">📤 Photos</button>':''}</div>
     <div class="vtS"><b>2</b><span>Ouvre une nouvelle annonce Vinted</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
-    <div class="vtS"><b>3</b><span>Touche un champ pour le copier, puis colle-le dans Vinted</span></div>
+    <div class="vtS"><b>3</b><span>Touche un champ pour le copier, puis colle-le dans Vinted</span></div>`}
     <div class="vtC"><button data-vtc="t"><i>Titre</i><span>${esc(a.title)}</span></button><button data-vtc="d"><i>Description</i><span>${esc(a.body.split('\n').filter(Boolean).slice(1,3).join(' · '))}…</span></button><button data-vtc="p"><i>Prix</i><b>${a.p!=null?eur(a.p):'—'}</b></button></div></div>`}
 document.addEventListener('change',e=>{if(e.target.id==='vtAll'){document.querySelectorAll('.vtL input').forEach(x=>x.checked=e.target.checked);vtCount();return}if(e.target.closest('.vtL'))vtCount()});
 document.addEventListener('click',async e=>{
@@ -2969,7 +2981,9 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-vtshare]')&&ANN?.files){try{await navigator.share({files:ANN.files,title:ANN.info.n||'Photos'});toast('📸 Photos prêtes')}catch(x){if(x?.name!=='AbortError')toast('Partage impossible : touche chaque photo pour l\'enregistrer')}return}
   if(e.target.closest('#vtGo')){const ks=[...document.querySelectorAll('.vtL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}ANNQ={keys:ks,i:0,vt:1};annNext();return}
   const c=e.target.closest('[data-vtc]');
-  if(c&&ANN?.info?.k){const i=inv.find(x=>x.k===ANN.info.k);if(!i)return;const a=adText(i,'vinted'),f=c.dataset.vtc;
+  const vp=e.target.closest('[data-vtph]');if(vp){phOpen(vp.dataset.vtph);return}
+  const ck=c?.closest('.vtP')?.dataset.k;
+  if(ck){const i=inv.find(x=>x.k===ck);if(!i)return;const a=adText(i,'vinted'),f=c.dataset.vtc;
     const t=f==='t'?a.title:f==='d'?a.body:(a.p!=null?String(a.p).replace('.',','):'');if(!t){toast('Pas de prix : mets-le dans la fiche de la carte');return}
     try{await navigator.clipboard.writeText(t);document.querySelectorAll('[data-vtc]').forEach(b=>b.classList.toggle('on',b===c));toast(f==='t'?'📋 Titre copié':f==='d'?'📋 Description copiée':'📋 Prix copié : '+eur(a.p))}catch(_){toast('Copie impossible')}
     return}
@@ -3039,9 +3053,9 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#annAd')){const k=ANN.info.k;gClose();$('#invSheet').hidden=false;adSheet(k);return}
 });
 /* ---------- Photos du stock : recto + verso gardés pour chaque carte (sur l'appareil + dépôt privé, pour le Mac et l'iPhone) ---------- */
-const phReq=()=>ls.get('phReq',true); // photos recto + verso obligatoires avant la mise en vente
+const phReq=()=>ls.get('phObl',false); // photos recto + verso obligatoires avant la mise en vente (facultatif : les photos viennent de la galerie)
 const PHC=new Map(),phKey=k=>'ph|'+k,phPath=(k,s)=>'photos/'+k.replace(/[^\w.-]+/g,'_')+'-'+s+'.jpg';
-const hasPh=i=>!!i?.ph?.t,needPh=i=>!!i&&!i.gr&&!hasPh(i)&&stOf(i)!=='garde';
+const hasPh=i=>!!i?.ph?.t,needPh=i=>phReq()&&!!i&&!i.gr&&!hasPh(i)&&stOf(i)!=='garde';
 async function phJpeg(A,maxH=1500){const s=Math.min(1,maxH/A.c.height),c=document.createElement('canvas');c.width=Math.round(A.c.width*s);c.height=Math.round(A.c.height*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(A.c,0,0,c.width,c.height);
   return {blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),W:Math.round(A.W*s),H:Math.round(A.H*s),m:Math.round(A.m*s)}}
@@ -3830,7 +3844,7 @@ function saleUI(){
 }
 document.addEventListener('change',e=>{
   if(e.target.id==='srOn'){saleRule.on=e.target.checked;ls.set('saleRule',saleRule);saleUI()}
-  if(e.target.id==='phReqOn'){ls.set('phReq',e.target.checked);saleUI();if(tab==='inv')invList()}
+  if(e.target.id==='phReqOn'){ls.set('phObl',e.target.checked);saleUI();if(tab==='inv')invList()}
   if(e.target.id==='srMm'){const v=parseEur(e.target.value);if(v!=null&&v>=0&&v<500){saleRule.mm=v;ls.set('saleRule',saleRule)}saleUI()}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('#srReset');if(!b)return;
@@ -3979,7 +3993,8 @@ document.addEventListener('pointerdown',e=>{const b=VIEWCLI&&e.target.closest('[
 ['pointerup','pointerleave','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(!cliHold||cliHeld)return;clearTimeout(cliHold);cliHold=null;document.querySelectorAll('[data-client-toggle].hold').forEach(b=>b.classList.remove('hold'))},true));
 document.addEventListener('contextmenu',e=>{if(VIEWCLI&&e.target.closest('[data-client-toggle]'))e.preventDefault()});
 function gSheet(html){const was=$('#gSheet').hidden,gi=$('#gIn');delete gi.dataset.todo;delete gi.dataset.cw;gi.innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
-const gClose=()=>{$('#gSheet').hidden=true;$('#gIn').innerHTML=''};
+const gClose=()=>{if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
+  $('#gSheet').hidden=true;$('#gIn').innerHTML=''};
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI){if(!cliHeld)toast('Maintiens « Revenir » appuyé 1 seconde');return}try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : maintiens « Revenir » 1 s pour retrouver ton espace');setTimeout(()=>location.reload(),400);return}
   if(e.target.closest('[data-gclose]')){gClose();return}
@@ -4426,7 +4441,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ}}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
