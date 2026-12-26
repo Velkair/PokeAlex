@@ -1513,3 +1513,6 @@ button.lnk{display:block;margin:8px auto 0;background:none;border:0;color:var(--
 .vtH{display:flex;gap:12px;align-items:center;margin:4px 0 10px}.vtH img,.vtH .ph1{width:58px;height:auto;border-radius:6px;flex:none}
 .vtH b{display:block;font-size:17px}.vtH span{font-size:12.5px;color:var(--mut)}
 .vtC button b{white-space:nowrap;letter-spacing:-.03em}.vtH+.vtP~.addInv.vtGo{margin-bottom:8px}
+.vtE{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--mut)}.vtE.miss{color:var(--warn,#C2410C)}
+.vtE div{display:flex;gap:5px}.vtE button{height:34px;min-width:40px;padding:0 8px;border-radius:10px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:800 12.5px var(--ui,inherit);cursor:pointer}
+.vtE button.on{background:#09B1BA;border-color:#09B1BA;color:#fff}

@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         ok(nm + ' stock état (sans rangement)', '75 %' in t and pg.locator('#edCl').count() == 0 and 'Rangement' not in t, t.replace('\n',' ')[:300])
         pg.fill('#edPaid', '100'); pg.dispatch_event('#edPaid', 'change'); pg.wait_for_timeout(200)
         ok(nm + ' net Vinted', 'Net Vinted' in pg.locator('#invEd').inner_text())
-        pg.click('#edAd'); pg.wait_for_timeout(200); ok(nm + ' annonce', 'Carte Pokémon' in pg.input_value('#adT'), pg.input_value('#adT')); pg.click('#adBack'); pg.wait_for_timeout(200)
+        pg.click('#edAd'); pg.wait_for_timeout(200); ok(nm + ' annonce', ' - ' in pg.input_value('#adT') and 'Prix : ' in pg.input_value('#adB'), pg.input_value('#adT')); pg.click('#adBack'); pg.wait_for_timeout(200)
         pg.click('#edSellBtn'); pg.wait_for_timeout(200); pg.fill('#sP', '150'); pg.dispatch_event('#sP', 'input'); pg.wait_for_timeout(100)
         ok(nm + ' calcul vente', 'bénéfice' in pg.locator('#sNet').inner_text(), pg.locator('#sNet').inner_text())
         pg.click('#sOk'); pg.wait_for_timeout(300)

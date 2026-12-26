@@ -47,13 +47,24 @@ with sync_playwright() as p:
         ok(nm + ' photos depuis la galerie', 'depuis ta galerie' in t and pg.locator('.annG').count() == 0, t[:300])
         if SHOTS: pg.screenshot(path=f'{SHOTS}/vinted-{nm}.png', full_page=False)
         if True:
-            AD = lambda: pg.evaluate(f"__vt.adText(__vt.inv.find(i=>i.k==={json.dumps(k1)}),'vinted')")  # les prix peuvent se mettre à jour pendant le test
+            AD = lambda: pg.evaluate("__vt.AD")  # annonce figée à l'ouverture
             CB = lambda: pg.evaluate("window.__clip")
             pg.click('[data-vtc=t]'); pg.wait_for_timeout(400); ok(nm + ' titre copié', CB() == AD()['title'])
             pg.click('[data-vtc=d]'); pg.wait_for_timeout(400); ok(nm + ' description copiée', CB().strip() == AD()['body'].strip())
             pg.click('[data-vtc=p]'); pg.wait_for_timeout(400); a = AD(); cb = CB(); ok(nm + ' prix copié', cb == str(a['p']).replace('.', ','), repr(cb) + ' VS ' + repr(a['p']))
+            ok(nm + ' même prix dans la description', ('Prix : ' + f"{a['p']:.2f}".replace('.', ',')) in a['body'].replace('\u202f', ''), a)
             ok(nm + ' champ copié mis en évidence', pg.locator('[data-vtc=p].on').count() == 1)
             ok(nm + ' lien Ouvrir Vinted', pg.locator('.vtOpen').get_attribute('href') == 'https://www.vinted.fr/items/new')
+        # titre simple, état du stock et prix dans la description
+        T = lambda o: pg.evaluate("o=>__vt.adText(o,'vinted')", o)
+        F = {'n': 'Florizarre', 'lang': 'fr', 'sid': 'base1', 'sn': 'Set de Base', 'no': '15', 'pr': '15/102', 'lab': 'Holo', 'et': 'PL', 'vp': 45}
+        x = T(F); ok(nm + ' titre simple', x['title'] == 'Florizarre Set de Base 15/102 - PL', x['title'])
+        ok(nm + ' description : état du stock + prix', 'État : Played (PL)' in x['body'] and 'Prix : 45,00' in x['body'], x['body'])
+        x = T({**F, 'et': None}); ok(nm + ' état absent : jamais inventé', x['title'] == 'Florizarre Set de Base 15/102' and 'État' not in x['body'], x)
+        x = T({**F, 'lang': 'en', 'n': 'Venusaur', 'sn': 'Base Set', 'lab': 'Reverse', 'et': 'EX'}); ok(nm + ' anglais + reverse indiqués', x['title'] == 'Venusaur Base Set 15/102 EN Reverse - EX', x['title'])
+        x = T({**F, 'gr': {'co': 'PSA', 'n': '9'}}); ok(nm + ' gradée', x['title'].endswith(' - PSA 9') and 'Carte gradée : PSA 9' in x['body'], x)
+        pg.click('[data-vte=GD]'); pg.wait_for_timeout(300); pg.click('[data-vtc=d]'); pg.wait_for_timeout(300)
+        ok(nm + ' état changé dans la série', pg.evaluate(f"__vt.inv.find(i=>i.k==={json.dumps(k1)}).et") == 'GD' and 'État : Good (GD)' in pg.evaluate('window.__clip'), pg.evaluate('window.__clip'))
         pg.click('[data-annpub]'); pg.wait_for_timeout(2500)
         ok(nm + ' carte 1 marquée en ligne', pg.evaluate(f"!!__vt.inv.find(i=>i.k==={json.dumps(k1)}).pub?.v"))
         t = pg.evaluate("document.querySelector('#gIn').innerText")

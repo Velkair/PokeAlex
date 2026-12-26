@@ -2954,19 +2954,21 @@ function vtSheet(){const L=vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
   <div class="small">Titre, description et prix sont prêts pour chaque carte. Les photos, tu les ajoutes dans Vinted depuis ta galerie. Les plus chères d'abord.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'NM'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i></span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i></span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
   gSheet(`<h2>🛍️ Annonce Vinted</h2>
-  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)} · ${esc(i.et||'NM')}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
+  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.et?' · '+esc(i.et):''}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
+  <div class="vtE${i.et?'':' miss'}"><span>${i.et?'État':'⚠️ État pas renseigné : choisis-le'}</span><div>${ETATS.map(([e,l])=>`<button data-vte="${e}" class="${i.et===e?'on':''}" title="${l}">${e}</button>`).join('')}</div></div>
   ${vtPanel({info:{k}},1)}
   <button class="addInv vtGo" data-annpub="${esc(k)}">✓ Publiée sur Vinted${n+1<t?` · carte suivante (${n+2}/${t})`:' · terminer'}</button>
   <button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>
   ${hasPh(i)?`<button class="lnk" data-vtph="${esc(k)}">📸 Voir les photos déjà prises dans l'appli</button>`:''}
   <button class="close" data-gclose="1">Arrêter la série</button>`);$('#gIn').scrollTop=0}
 function vtCount(){const n=document.querySelectorAll('.vtL input:checked').length,g=$('#vtGo'),t=$('#vtTot');if(g)g.textContent=n?`🛍️ Commencer (${n} carte${n>1?'s':''})`:'Coche au moins une carte';if(t){const v=[...document.querySelectorAll('.vtL input:checked')].reduce((a,x)=>a+(saleP(inv.find(i=>i.k===x.value))||0),0);t.textContent=n?'≈ '+eur(v)+' en vente':''}}
-function vtPanel(A,gal){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText!=='function')return '';const a=adText(i,'vinted');
+let VTAD=null; // annonce affichée : texte et prix figés, pour que description et prix copiés soient toujours les mêmes
+function vtPanel(A,gal){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText!=='function')return '';const a=adText(i,'vinted');VTAD={k:i.k,a};
   const ph=/iPhone|iPad|Android/.test(navigator.userAgent),share=!!(A.files&&navigator.canShare&&navigator.canShare({files:A.files}));
   return `<div class="vtP" data-k="${esc(i.k)}">${ANNQ?`<div class="vtQ">Carte ${ANNQ.i+1} sur ${ANNQ.keys.length}</div>`:''}
     ${gal?`<div class="vtS"><b>1</b><span>Ouvre une nouvelle annonce et ajoute ta photo depuis ta galerie</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
@@ -2974,16 +2976,17 @@ function vtPanel(A,gal){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText
     :`<div class="vtS"><b>1</b><span>${share?'Enregistre les photos dans ta galerie':ph?'Enregistre les photos (touche chaque photo)':'Glisse les photos dans Vinted, ou crée le dossier'}</span>${share?'<button class="sec" data-vtshare="1">📤 Photos</button>':''}</div>
     <div class="vtS"><b>2</b><span>Ouvre une nouvelle annonce Vinted</span><a class="vtOpen" href="${VT_NEW}" target="_blank" rel="noopener">Ouvrir Vinted</a></div>
     <div class="vtS"><b>3</b><span>Touche un champ pour le copier, puis colle-le dans Vinted</span></div>`}
-    <div class="vtC"><button data-vtc="t"><i>Titre</i><span>${esc(a.title)}</span></button><button data-vtc="d"><i>Description</i><span>${esc(a.body.split('\n').filter(Boolean).slice(1,3).join(' · '))}…</span></button><button data-vtc="p"><i>Prix</i><b>${a.p!=null?eur(a.p):'—'}</b></button></div></div>`}
+    <div class="vtC"><button data-vtc="t"><i>Titre</i><span>${esc(a.title)}</span></button><button data-vtc="d"><i>Description</i><span>${esc(a.body.split('\n').filter(Boolean).slice(1,3).join(' · '))}</span></button><button data-vtc="p"><i>Prix</i><b>${a.p!=null?eur(a.p):'—'}</b></button></div></div>`}
 document.addEventListener('change',e=>{if(e.target.id==='vtAll'){document.querySelectorAll('.vtL input').forEach(x=>x.checked=e.target.checked);vtCount();return}if(e.target.closest('.vtL'))vtCount()});
 document.addEventListener('click',async e=>{
   if(e.target.closest('#iVinted')){vtSheet();return}
   if(e.target.closest('[data-vtshare]')&&ANN?.files){try{await navigator.share({files:ANN.files,title:ANN.info.n||'Photos'});toast('📸 Photos prêtes')}catch(x){if(x?.name!=='AbortError')toast('Partage impossible : touche chaque photo pour l\'enregistrer')}return}
   if(e.target.closest('#vtGo')){const ks=[...document.querySelectorAll('.vtL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}ANNQ={keys:ks,i:0,vt:1};annNext();return}
   const c=e.target.closest('[data-vtc]');
+  const ve=e.target.closest('[data-vte]');if(ve&&ANNQ){const i=inv.find(x=>x.k===ANNQ.keys[ANNQ.i]);if(i){i.et=ve.dataset.vte;touch(i);if(tab==='inv')invList();vtCard(i.k)}return}
   const vp=e.target.closest('[data-vtph]');if(vp){phOpen(vp.dataset.vtph);return}
   const ck=c?.closest('.vtP')?.dataset.k;
-  if(ck){const i=inv.find(x=>x.k===ck);if(!i)return;const a=adText(i,'vinted'),f=c.dataset.vtc;
+  if(ck){const i=inv.find(x=>x.k===ck);if(!i)return;const a=VTAD?.k===ck?VTAD.a:adText(i,'vinted'),f=c.dataset.vtc;
     const t=f==='t'?a.title:f==='d'?a.body:(a.p!=null?String(a.p).replace('.',','):'');if(!t){toast('Pas de prix : mets-le dans la fiche de la carte');return}
     try{await navigator.clipboard.writeText(t);document.querySelectorAll('[data-vtc]').forEach(b=>b.classList.toggle('on',b===c));toast(f==='t'?'📋 Titre copié':f==='d'?'📋 Description copiée':'📋 Prix copié : '+eur(a.p))}catch(_){toast('Copie impossible')}
     return}
@@ -3118,7 +3121,7 @@ async function phDirSave(name,files,pick){
   const sub=await dir.getDirectoryHandle(name,{create:true});
   for(const f of files){const h=await sub.getFileHandle(f.name,{create:true}),w=await h.createWritable();await w.write(f);await w.close()}
   return dir.name}
-function annTxt(info){const i=info.k&&inv.find(x=>x.k===info.k);if(!i||typeof adText!=='function')return null;try{const a=adText(i,'vinted');return new File([`${a.title}\n\n${a.body}\n\nPrix : ${a.p?eur(a.p):'—'}\n`],'annonce.txt',{type:'text/plain'})}catch(e){return null}}
+function annTxt(info){const i=info.k&&inv.find(x=>x.k===info.k);if(!i||typeof adText!=='function')return null;try{const a=adText(i,'vinted');return new File([`${a.title}\n\n${a.body}\n`],'annonce.txt',{type:'text/plain'})}catch(e){return null}}
 async function phFolder(pick){const A=ANN;if(!A?.files)return;
   const name=fsName(`${A.info.n||'Carte'} ${String(A.info.no||'').replace(/\//g,'-')}${A.info.sn?' ('+A.info.sn+')':''}`),txt=annTxt(A.info),files=[...A.files,...(txt?[txt]:[])];
   try{
@@ -4334,15 +4337,24 @@ document.addEventListener('click',e=>{if(e.target.closest('#compCsv')){
   dlCsv(rows,'compta-pokemon');}});
 
 /* ---------- Annonce de vente en un clic ---------- */
+// Titre simple : « Florizarre Set de Base 15/102 - NM » ; langue indiquée seulement si ce n'est pas du français,
+// version seulement si elle change la carte (Reverse, 1re édition…). État = celui du stock, jamais inventé s'il n'est pas renseigné.
+const adVer=i=>{const l=String(i.lab||'').trim();return !l||i.gr||l.includes(' / ')||/^(normale?|holo|\d+)$/i.test(l)?'':l};
+const adEt=i=>i.gr?`${i.gr.co} ${String(i.gr.n).replace('.',',')}`:i.et&&ETAT_TXT[i.et]?i.et:'';
 function adText(i,plat){
-  const p=saleP(i),lg={fr:'française',ja:'japonaise',en:'anglaise'}[i.lang]||'';
-  const nm=i.fr&&i.lang==='ja'?`${i.fr} (${i.n})`:i.n,et=i.et||'NM';
-  const L3=i.lang==='ja'?'JAP':i.lang==='en'?'EN':'FR';
-  let title=plat==='ebay'?`Carte Pokémon ${nm} ${i.pr||i.no} ${i.lang==='ja'?i.sid:i.sn} ${L3} ${et}${i.lab?' '+i.lab:''}`:`Carte Pokémon ${nm} ${i.pr||i.no} ${L3}${i.lab?' '+i.lab:''}`;
-  if(plat==='ebay'&&title.length>80)title=title.slice(0,80);
-  const body=`${title}\n\n• Série : ${i.lang==='ja'?i.sid+(i.sn?' – '+i.sn:''):i.sn}\n• Numéro : ${i.pr||i.no}\n• Langue : ${lg}${i.lab?'\n• Version : '+i.lab:''}\n${i.gr?`• Carte gradée : ${i.gr.co} ${i.gr.n}${i.gr.cert?' (certificat n° '+i.gr.cert+')':''}`:`• État : ${ETAT_TXT[et]} (${et})`}${i.note&&!/^Bon /.test(i.note)?'\n• Remarque : '+i.note:''}\n\nEnvoi soigné : sleeve + toploader, sous enveloppe rigide.${plat==='vinted'?'\nN\'hésitez pas à regarder mes autres cartes, réduction sur les lots !':'\nExpédition rapide et suivie. Carte vérifiée avant envoi, photos réelles de la carte vendue.'}\n${p?'\nPrix : '+eur(p):''}`;
-  return {title,body,p};
+  const p=saleP(i),lg={fr:'français',ja:'japonais',en:'anglais'}[i.lang]||'',nm=i.fr||i.n,ver=adVer(i),et=adEt(i);
+  const se=i.lang==='ja'?i.sid:i.sn,L3=i.lang==='ja'?' JAP':i.lang==='en'?' EN':'';
+  let title=`${nm} ${se} ${i.pr||i.no}${L3}${ver?' '+ver:''}`.replace(/\s+/g,' ').trim()+(et?' - '+et:'');
+  if(plat==='ebay')title=('Carte Pokémon '+title).slice(0,80);
+  const L=[`${nm}${i.fr&&i.lang==='ja'&&i.n!==i.fr?` (${i.n})`:''} · ${i.lang==='ja'&&i.sn?i.sid+' – '+i.sn:se} · ${i.pr||i.no}`,''];
+  if(i.gr)L.push(`Carte gradée : ${et}${i.gr.cert?' (certificat n° '+i.gr.cert+')':''}`);else if(et)L.push(`État : ${ETAT_TXT[et]} (${et})`);
+  if(p)L.push('Prix : '+eur(p));
+  L.push('Langue : '+lg);if(ver)L.push('Version : '+ver);if(i.note&&!/^(Bon |Lot du )/.test(i.note))L.push('Remarque : '+i.note);
+  L.push('','Envoi soigné : sleeve + toploader, sous enveloppe rigide.',plat==='ebay'?'Expédition rapide et suivie. Photos réelles de la carte vendue.':'N\'hésitez pas à regarder mes autres cartes, réduction sur les lots !');
+  return {title,body:L.join('\n'),p};
 }
+// Prix changé à la main dans l'annonce → la ligne « Prix » de la description suit
+document.addEventListener('input',e=>{if(e.target.id!=='adP')return;const b=$('#adB'),v=parseEur(e.target.value);if(b&&v>0)b.value=b.value.replace(/^Prix : .*$/m,'Prix : '+eur(v))});
 function adSheet(k,plat){
   const i=inv.find(x=>x.k===k);if(!i)return;plat=plat||'vinted';const a=adText(i,plat);
   $('#invEd').innerHTML=`<h2>Annonce</h2><div class="chips"><button data-adp="vinted" class="${plat==='vinted'?'on':''}">Vinted</button>${useEbay?`<button data-adp="ebay" class="${plat==='ebay'?'on':''}">eBay</button>`:''}</div>
@@ -4441,7 +4453,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
