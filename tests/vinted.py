@@ -36,7 +36,7 @@ with sync_playwright() as p:
         btn.click(); pg.wait_for_timeout(400)
         t = pg.evaluate("document.querySelector('#gIn').innerText")
         ok(nm + ' liste « Mettre en ligne sur Vinted »', 'Mettre en ligne sur Vinted' in t and pg.locator('.vtL input').count() == len(todo), t[:300])
-        ok(nm + ' photos : rien à prendre dans l\'appli', 'à prendre' not in t and 'galerie' in t, t[:300])
+        ok(nm + ' photos : rien à prendre dans l\'appli', 'à prendre' not in t, t[:300])
         pg.uncheck('#vtAll'); pg.wait_for_timeout(100)
         ok(nm + ' tout décocher', pg.locator('.vtL input:checked').count() == 0 and 'Coche' in pg.locator('#vtGo').inner_text())
         pg.check(f'.vtL input[value="{k1}"]'); pg.check(f'.vtL input[value="{k2}"]'); pg.wait_for_timeout(100)
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         pg.click('#vtGo'); pg.wait_for_timeout(800)
         t = pg.evaluate("document.querySelector('#gIn').innerText")
         ok(nm + ' panneau Vinted (1 sur 2)', 'Carte 1 sur 2' in t and 'Ouvrir Vinted' in t, t[:400])
-        ok(nm + ' photos depuis la galerie', 'depuis ta galerie' in t and pg.locator('.annG').count() == 0, t[:300])
+        pg.wait_for_selector('#vtPh .annT'); ok(nm + ' photos déjà gardées proposées', pg.locator('#vtPh .annT').count() == 4)
         if SHOTS: pg.screenshot(path=f'{SHOTS}/vinted-{nm}.png', full_page=False)
         if True:
             AD = lambda: pg.evaluate("__vt.AD")  # annonce figée à l'ouverture

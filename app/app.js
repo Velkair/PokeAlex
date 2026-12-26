@@ -1346,7 +1346,7 @@ let edK=null,edSell=false;
 function invEdit(k){if(USER)return colEdit(k);edK=k;edSell=false;delete $('#invEd').dataset.ad;drawEd();$('#invSheet').hidden=false}
 // Frise des étapes de vente : où en est la carte, et un bouton pour l'étape suivante
 function saleSteps(i){if(i.st==='vendu'||stOf(i)==='garde')return '';
-  const S=[['📦','En stock',true,''],...(i.gr?[]:[['📸','Photos',hasPh(i),`data-phshoot="${esc(i.k)}"`]]),['🏷️','En vente',stOf(i)==='vente',`data-est="vente"`],['🟢','Publiée',!!i.pub?.v,`data-annpub="${esc(i.k)}"`],['💶','Vendue',false,'data-edsell="1"']];
+  const S=[['📦','En stock',true,''],...(i.gr?[]:[['📸','Photos',hasPh(i),`data-phgal="${esc(i.k)}"`]]),['🏷️','En vente',stOf(i)==='vente',`data-est="vente"`],['🟢','Publiée',!!i.pub?.v,`data-annpub="${esc(i.k)}"`],['💶','Vendue',false,'data-edsell="1"']];
   const cur=S.findIndex(x=>!x[2]);
   return `<div class="steps" role="list">${S.map(([ic,l,ok,a],n)=>`<button role="listitem" class="stp${ok?' ok':''}${n===cur?' cur':''}" ${n===cur?a:'disabled'} ${n===cur?`aria-label="Étape suivante : ${l}"`:''}><span class="sd">${ok?'✓':ic}</span><span class="sl">${l}</span></button>`).join('')}</div>${cur>=0?`<div class="stNext">Étape suivante : <b>${S[cur][1]}</b> · touche-la ci-dessus</div>`:''}`}
 function drawEd(){
@@ -1358,8 +1358,8 @@ function drawEd(){
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
   ${saleSteps(i)}
-  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">📸 Photos Vinted prêtes <i>recto, verso et coins · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phshoot="${esc(i.k)}">↺ Refaire les photos</button>`
-    :`<div class="edPhT">📸 Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'recto + verso pour l\'annonce'}</i></div><button class="sec edPhB" data-phshoot="${esc(i.k)}" style="width:100%;margin:0">📸 Prendre recto + verso</button>`}</div>`}
+  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">📸 Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
+    :`<div class="edPhT">📸 Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'le recto suffit : les 4 coins sont faits tout seuls'}</i></div><div class="srow"><button class="sec edPhB" data-phgal="${esc(i.k)}" style="flex:2;margin:0">🖼️ Choisir dans ma galerie</button><button class="sec" data-phshoot="${esc(i.k)}" style="flex:1;margin:0">📸 Prendre</button></div>`}</div>`}
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
   ${DMG(i)?`<div class="note" style="color:var(--warn)">État ${esc(i.et)} : revente à ${sellPct(i.et)} % de la cote (${eur(i.price)} → ${eur(VP(i))}).</div>`:''}
@@ -2948,24 +2948,30 @@ document.addEventListener('click',async e=>{
 const VT_NEW='https://www.vinted.fr/items/new';
 const vtTodo=()=>STK().filter(i=>stOf(i)!=='garde'&&!i.gr&&!i.pub?.v).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;
-  b.hidden=USER||CLIENT||isf.mode!=='stock';
+  b.hidden=USER||CLIENT||isf.mode!=='stock';const g=$('#iPhGal');if(g){g.hidden=b.hidden;const m=phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;g.lastElementChild.textContent=m?`${m} carte${m>1?'s':''} sans photo`:'toutes tes cartes ont leur photo ✓'}
   $('#iVintedN').textContent=n?`${n} carte${n>1?'s':''} à mettre en ligne${on?` · ${on} déjà en ligne`:''}`:`Tout est en ligne${on?` (${on} annonce${on>1?'s':''})`:''} ✓`;b.classList.toggle('done',!n)}
 function vtSheet(){const L=vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
-  <div class="small">Titre, description et prix sont prêts pour chaque carte. Les photos, tu les ajoutes dans Vinted depuis ta galerie. Les plus chères d'abord.</div>
+  <div class="small">Titre, description et prix sont prêts pour chaque carte. Les plus chères d'abord.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i></span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
   gSheet(`<h2>🛍️ Annonce Vinted</h2>
   <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.et?' · '+esc(i.et):''}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
   <div class="vtE${i.et?'':' miss'}"><span>${i.et?'État':'⚠️ État pas renseigné : choisis-le'}</span><div>${ETATS.map(([e,l])=>`<button data-vte="${e}" class="${i.et===e?'on':''}" title="${l}">${e}</button>`).join('')}</div></div>
+  <div class="vtPh" id="vtPh">${hasPh(i)?'<span class="spin sm"></span> Préparation de tes photos…':`<button class="sec" data-phgal="${esc(k)}" data-phback="vt">🖼️ Ajouter ma photo (les 4 coins se font tout seuls)</button>`}</div>
   ${vtPanel({info:{k}},1)}
   <button class="addInv vtGo" data-annpub="${esc(k)}">✓ Publiée sur Vinted${n+1<t?` · carte suivante (${n+2}/${t})`:' · terminer'}</button>
   <button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>
-  ${hasPh(i)?`<button class="lnk" data-vtph="${esc(k)}">📸 Voir les photos déjà prises dans l'appli</button>`:''}
-  <button class="close" data-gclose="1">Arrêter la série</button>`);$('#gIn').scrollTop=0}
+  <button class="close" data-gclose="1">Arrêter la série</button>`);$('#gIn').scrollTop=0;if(hasPh(i))vtPhotos(k)}
+async function vtPhotos(k){const i=inv.find(x=>x.k===k),here=()=>ANNQ?.vt&&ANNQ.keys[ANNQ.i]===k&&$('#vtPh'),again=`<button class="sec" data-phgal="${esc(k)}" data-phback="vt">🖼️ Ajouter ma photo</button>`;
+  try{const r=await phGet(k);if(!here())return;if(!r){$('#vtPh').innerHTML=again;return}
+    const A={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),O:r.o?.blob||null,cen:r.cen,saved:1};await annBuild(A);if(!here())return;ANN=A;
+    const sh=!!(navigator.canShare&&navigator.canShare({files:A.files})&&/iPhone|iPad|Android/.test(navigator.userAgent));
+    $('#vtPh').innerHTML=annThumbs(A)+(sh?`<button class="sec" data-vtshare="1">📤 Enregistrer les ${A.files.length} photos dans ma galerie</button>`:`<div class="small">Glisse ces photos dans la page Vinted, ou touche-les pour les enregistrer.</div>`)+`<button class="lnk" data-phgal="${esc(k)}" data-phback="vt">Changer la photo</button>`}
+  catch(e){console.warn(e);if(here())$('#vtPh').innerHTML=again}}
 function vtCount(){const n=document.querySelectorAll('.vtL input:checked').length,g=$('#vtGo'),t=$('#vtTot');if(g)g.textContent=n?`🛍️ Commencer (${n} carte${n>1?'s':''})`:'Coche au moins une carte';if(t){const v=[...document.querySelectorAll('.vtL input:checked')].reduce((a,x)=>a+(saleP(inv.find(i=>i.k===x.value))||0),0);t.textContent=n?'≈ '+eur(v)+' en vente':''}}
 let VTAD=null; // annonce affichée : texte et prix figés, pour que description et prix copiés soient toujours les mêmes
 function vtPanel(A,gal){const i=inv.find(x=>x.k===A.info.k);if(!i||typeof adText!=='function')return '';const a=adText(i,'vinted');VTAD={k:i.k,a};
@@ -2984,7 +2990,6 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#vtGo')){const ks=[...document.querySelectorAll('.vtL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}ANNQ={keys:ks,i:0,vt:1};annNext();return}
   const c=e.target.closest('[data-vtc]');
   const ve=e.target.closest('[data-vte]');if(ve&&ANNQ){const i=inv.find(x=>x.k===ANNQ.keys[ANNQ.i]);if(i){i.et=ve.dataset.vte;touch(i);if(tab==='inv')invList();vtCard(i.k)}return}
-  const vp=e.target.closest('[data-vtph]');if(vp){phOpen(vp.dataset.vtph);return}
   const ck=c?.closest('.vtP')?.dataset.k;
   if(ck){const i=inv.find(x=>x.k===ck);if(!i)return;const a=VTAD?.k===ck?VTAD.a:adText(i,'vinted'),f=c.dataset.vtc;
     const t=f==='t'?a.title:f==='d'?a.body:(a.p!=null?String(a.p).replace('.',','):'');if(!t){toast('Pas de prix : mets-le dans la fiche de la carte');return}
@@ -3030,14 +3035,18 @@ async function annOpen(info){
     const F=annWarp(L.f),B=L.b?annWarp(L.b):null;ANN={info,F,B,cen:L.cen,low:Math.min(F.hs,B?.hs??1e9)<700};annDraw();
   }catch(e){console.error(e);gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">Impossible de préparer les images : reprends les photos.</div><button class="close" data-gclose="1">Fermer</button>`)}
 }
+async function annBuild(A){
+  const L=A.O&&!A.B?[['Photo',A.O],['Coins',annCorners(A.F,A.info,'recto',A.cen?.f)]] // photo de la galerie : telle quelle + planche des 4 coins
+    :[['Recto',annCover(A.F,A.info,'RECTO')],...(A.B?[['Verso',annCover(A.B,A.info,'VERSO')]]:[]),['Coins du recto',annCorners(A.F,A.info,'recto',A.cen?.f)],...(A.B?[['Coins du verso',annCorners(A.B,A.info,'verso',A.cen?.b)]]:[])];
+  A.cor=L.find(x=>/^Coins/.test(x[0]))[1];const bl=await Promise.all(L.map(x=>x[1] instanceof Blob?x[1]:annBlob(x[1]))),lbs=L.map(x=>x[0]),base=(A.info.n||'carte').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-'+String(A.info.no||'').replace(/[^\w]+/g,'-');
+  const nm=lbs.map((l,n)=>`${n+1}-`+l.toLowerCase().replace(/ du /,'-'));A.files=bl.map((b,i)=>new File([b],`${base}-${nm[i]}.jpg`,{type:'image/jpeg'}));(A.urls||[]).forEach(u=>URL.revokeObjectURL(u));A.urls=bl.map(b=>URL.createObjectURL(b));A.lbs=lbs;return A}
+const annThumbs=A=>`<div class="annG">${A.urls.map((u,i)=>`<a href="${u}" download="${A.files[i].name}" class="annT" draggable="true" data-n="${i}"><img src="${u}" alt="" draggable="false"><span>${A.lbs[i]}</span></a>`).join('')}</div>`;
 async function annDraw(){
-  const A=ANN;if(!A)return;const cs=[annCover(A.F,A.info,'RECTO'),...(A.B?[annCover(A.B,A.info,'VERSO')]:[]),annCorners(A.F,A.info,'recto',A.cen?.f),...(A.B?[annCorners(A.B,A.info,'verso',A.cen?.b)]:[])],lbs=['Recto','Verso','Coins du recto','Coins du verso'].filter((_,n)=>A.B||n%2===0);
-  const bl=await Promise.all(cs.map(annBlob)),base=(A.info.n||'carte').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-'+String(A.info.no||'').replace(/[^\w]+/g,'-');
-  const nm=lbs.map((l,n)=>`${n+1}-`+l.toLowerCase().replace(/ du /,'-'));A.files=bl.map((b,i)=>new File([b],`${base}-${nm[i]}.jpg`,{type:'image/jpeg'}));(A.urls||[]).forEach(u=>URL.revokeObjectURL(u));A.urls=bl.map(b=>URL.createObjectURL(b));
+  const A=ANN;if(!A)return;await annBuild(A);if(ANN!==A)return;
   const share=!!(navigator.canShare&&navigator.canShare({files:A.files}));
-  gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">${A.files.length} photos prêtes pour Vinted : recto en couverture, verso, puis les coins de chaque face.${canDir()?' Glisse une photo vers ton bureau ou dans Vinted, ou crée le dossier complet.':''}</div>
+  gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">${A.files.length} photos prêtes pour Vinted : ${A.O&&!A.B?'ta photo, puis ses 4 coins en gros plan':'recto en couverture'+(A.B?', verso, puis les coins de chaque face':', puis ses 4 coins')}.${canDir()?' Glisse une photo vers ton bureau ou dans Vinted, ou crée le dossier complet.':''}</div>
     ${A.info.k?vtPanel(A):''}
-    <div class="annG">${A.urls.map((u,i)=>`<a href="${u}" download="${A.files[i].name}" class="annT" draggable="true" data-n="${i}"><img src="${u}" alt="" draggable="false"><span>${lbs[i]}</span></a>`).join('')}</div>
+    ${annThumbs(A)}
     <button class="addInv" id="annDir">📁 ${canDir()?'Créer le dossier de la carte':/iPhone|iPad|Android/.test(navigator.userAgent)?'Enregistrer les photos':'Télécharger le dossier de la carte'}</button>${canDir()?'<button class="lnk" id="annDirPick">Choisir un autre emplacement pour les dossiers</button>':''}
     ${A.low?'<div class="small" style="color:var(--warn,#e8a33a)">⚠️ Image peu détaillée : pour des zooms nets, prends la photo avec l\'appareil photo de l\'iPhone (à 20 cm, sans zoom) puis 🖼️ Galerie.</div>':''}
     <label class="annO"><input type="checkbox" id="annCen" ${ANNOPT.cen?'checked':''}> Afficher le centrage mesuré</label>
@@ -3046,7 +3055,7 @@ async function annDraw(){
     ${A.info.k?`<button class="sec" data-anncopy="1" style="width:100%">📋 Copier titre + description</button>`:''}
     ${A.info.k&&!inv.find(x=>x.k===A.info.k)?.pub?.v?`<button class="addInv" data-annpub="${esc(A.info.k)}" style="width:100%">✓ Publiée sur Vinted${ANNQ?(ANNQ.i+1<ANNQ.keys.length?` · carte suivante (${ANNQ.i+2}/${ANNQ.keys.length})`:' · terminer'):''}</button>`:''}
     ${ANNQ?`<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>`:A.info.k?`<button class="sec" id="annAd" style="width:100%">📝 Revenir à l'annonce</button>`:''}<button class="close" data-gclose="1">Fermer</button>`);
-  if(A.info.k&&!A.saved){A.saved=1;try{const c=cs[1],t=document.createElement('canvas');t.width=540;t.height=675;t.getContext('2d').drawImage(c,0,0,540,675);idbPutK('kv','proof|'+A.info.k,{t:Date.now(),img:t.toDataURL('image/jpeg',.72)})}catch(e){}}
+  if(A.info.k&&!A.saved){A.saved=1;try{const c=A.cor,t=document.createElement('canvas');t.width=540;t.height=675;t.getContext('2d').drawImage(c,0,0,540,675);idbPutK('kv','proof|'+A.info.k,{t:Date.now(),img:t.toDataURL('image/jpeg',.72)})}catch(e){}}
 }
 document.addEventListener('change',e=>{if(!ANN)return;if(e.target.id==='annCen'||e.target.id==='annWm'){ANNOPT={...ANNOPT,[e.target.id==='annCen'?'cen':'wm']:e.target.checked};ls.set('annOpt',ANNOPT);annDraw()}});
 document.addEventListener('click',async e=>{
@@ -3062,27 +3071,108 @@ const hasPh=i=>!!i?.ph?.t,needPh=i=>phReq()&&!!i&&!i.gr&&!hasPh(i)&&stOf(i)!=='g
 async function phJpeg(A,maxH=1500){const s=Math.min(1,maxH/A.c.height),c=document.createElement('canvas');c.width=Math.round(A.c.width*s);c.height=Math.round(A.c.height*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(A.c,0,0,c.width,c.height);
   return {blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),W:Math.round(A.W*s),H:Math.round(A.H*s),m:Math.round(A.m*s)}}
-async function phSave(k,F,B,cen){
-  const f=await phJpeg(F),b=B?await phJpeg(B):null,rec={t:Date.now(),f,b,cen:cen||null};
-  await idbPutK('kv',phKey(k),rec);PHC.set(k,rec);
-  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,cen:rec.cen};touch(i)}
-  phUp(k,rec).catch(e=>console.warn('photos non envoyées',e));return rec}
-async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=await idbGetK('kv',phKey(k));
+// rangées en octets et non en « Blob » : Safari / iPhone perd parfois les Blob gardés dans sa base
+async function phPut(k,rec){const o={...rec};for(const s of ['f','b','o'])if(rec[s]){const {blob,...d}=rec[s];o[s]={...d,buf:await blob.arrayBuffer()}}return idbPutK('kv',phKey(k),o)}
+const phUnpack=r=>{if(!r)return r;const o={...r};for(const s of ['f','b','o'])if(r[s]?.buf){const {buf,...d}=r[s];o[s]={...d,blob:new Blob([buf],{type:'image/jpeg'})}}return o};
+let phQ=Promise.resolve();
+async function phSave(k,F,B,cen,o){
+  const f=await phJpeg(F),b=B?await phJpeg(B):null,rec={t:Date.now(),f,b,o:o||null,cen:cen||null};
+  await phPut(k,rec);PHC.set(k,rec);
+  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen};touch(i)}
+  phQ=phQ.then(()=>phUp(k,rec)).catch(e=>console.warn('photos non envoyées',e));return rec}
+async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=phUnpack(await idbGetK('kv',phKey(k)));
   if(!r){const i=inv.find(x=>x.k===k);if(i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null)}
   if(r)PHC.set(k,r);return r}
 const blob64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
 async function phUp(k,rec){if(USER||!sync.on||!sync.token)return;
-  for(const s of ['f','b']){const x=rec[s];if(!x)continue;const p=phPath(k,s);let sha;const h=await ghApi(p);if(h.ok)sha=(await h.json()).sha;
-    await ghApi(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Photo '+(s==='f'?'recto':'verso')+' · '+k,content:await blob64(x.blob),...(sha?{sha}:{})})})}}
+  for(const s of ['f','b','o']){const x=rec[s];if(!x)continue;const p=phPath(k,s);let sha;const h=await ghApi(p);if(h.ok)sha=(await h.json()).sha;
+    await ghApi(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Photo '+({f:'recto',b:'verso',o:'photo'})[s]+' · '+k,content:await blob64(x.blob),...(sha?{sha}:{})})})}}
 async function phDown(k,ph){const rec={t:ph.t,cen:ph.cen||null};
-  for(const s of ['f','b']){const d=ph[s];if(!d)continue;const r=await ghApi(phPath(k,s),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return null;rec[s]={blob:await r.blob(),W:d[0],H:d[1],m:d[2]}}
-  await idbPutK('kv',phKey(k),rec);return rec}
+  for(const s of ['f','b','o']){const d=ph[s];if(!d)continue;const r=await ghApi(phPath(k,s),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return null;rec[s]={blob:await r.blob(),W:d[0],H:d[1],m:d[2]}}
+  await phPut(k,rec);return rec}
 async function phA(x){if(!x)return null;const bm=await createImageBitmap(x.blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close?.();return {c,W:x.W,H:x.H,m:x.m,hs:x.H}}
 const phInfo=i=>({n:i.fr||i.n,no:i.pr||i.no,sn:i.sn||i.sid,lang:i.lang,et:i.et,k:i.k});
 async function phOpen(k){const i=inv.find(x=>x.k===k);if(!i)return;
   gSheet(`<h2>📸 Photos Vinted</h2><div class="spin"></div>`);
-  const r=await phGet(k);if(!r){gSheet(`<h2>📸 Photos Vinted</h2><div class="msg">Photos introuvables sur cet appareil${i.ph?' (elles n\'ont pas encore été envoyées par l\'autre appareil)':''}.</div><button class="addInv" data-phshoot="${esc(k)}">📸 Reprendre recto + verso</button>${ANNQ?'<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>':''}<button class="close" data-gclose="1">Fermer</button>`);return}
-  ANN={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),cen:r.cen};annDraw()}
+  const r=await phGet(k);if(!r){gSheet(`<h2>📸 Photos Vinted</h2><div class="msg">Photos introuvables sur cet appareil${i.ph?' (elles n\'ont pas encore été envoyées par l\'autre appareil)':''}.</div><button class="addInv" data-phgal="${esc(k)}">🖼️ Choisir dans ma galerie</button><button class="sec" data-phshoot="${esc(k)}" style="width:100%">📸 Prendre avec l'appareil photo</button>${ANNQ?'<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>':''}<button class="close" data-gclose="1">Fermer</button>`);return}
+  ANN={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),O:r.o?.blob||null,cen:r.cen};annDraw()}
+/* ---------- Mes photos de la galerie → photos du stock (recto seul) ----------
+   On choisit une ou plusieurs photos ; chaque photo est rattachée à sa carte du stock par l'image (on ne compare qu'aux cartes du stock),
+   la carte est détourée, et l'annonce a 2 images : la photo d'origine + une planche avec les 4 coins. */
+let PHI=null; // {q:[{f,th,k,sc,conf,key,sure,alts,st}],fixed,back}
+const PHG=new Map();
+const phPick=(key,back)=>{let x=$('#phIn');if(!x){document.body.insertAdjacentHTML('beforeend','<input type="file" id="phIn" accept="image/*" hidden>');x=$('#phIn')}x.multiple=!key;x.value='';PHI={q:[],fixed:key||null,back:back||null};x.click()};
+async function phCv(f){const bm=await createImageBitmap(f),s=Math.min(1,2400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,c.width,c.height);bm.close?.();return c}
+const phShrink=(c,h)=>{const s=Math.min(1,h/c.height),t=document.createElement('canvas');t.width=Math.round(c.width*s);t.height=Math.round(c.height*s);const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,t.width,t.height);return t};
+function stkGrad(i){const g=i.lang+'|'+i.id;if(!PHG.has(g))PHG.set(g,(async()=>{for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})());return PHG.get(g)}
+const phCards=()=>STK().filter(i=>!i.gr);
+// Quelle carte du stock est sur la photo ? empreinte (si l'index est disponible) puis comparaison fine
+async function phMatch(cv){
+  const S=phCards(),U=[...new Map(S.map(i=>[i.lang+'|'+i.id,i])).values()];if(!U.length)return null;let C=U;
+  if(U.length>24){const W=cv.width,H=cv.height,qs=[];for(const dy of [-.015,0,.015])for(const dx of [-.015,0,.015])qs.push(visDesc(cv,W*dx,H*dy,W,H));
+    const sc=[],no=[];for(const lg of new Set(U.map(i=>i.lang))){const X=await loadVis(lg).catch(()=>null),at=X&&(X.at||(X.at=new Map(X.ids.map((id,n)=>[id,n]))));
+      for(const i of U)if(i.lang===lg){const n=at?.get(i.id);if(n==null)no.push(i);else{let m=-1;for(const q of qs){const v=visSim(q,0,X.b,n*VIS_N);if(v>m)m=v}sc.push([m,i])}}}
+    sc.sort((a,b)=>b[0]-a[0]);C=[...sc.slice(0,16).map(a=>a[1]),...no]}
+  const A=gradMap(cv),F=(await Promise.all(C.map(async i=>{const B=await stkGrad(i);return B?{i,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
+  if(!F[0])return null;return {F,f1:F[0].f,gap:F[0].f-(F[1]?.f??0)}}
+// exemplaires de la même carte (états / versions différents) : d'abord celui qui n'a pas encore de photo
+const phBest=(i,used)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang);return L.find(x=>!hasPh(x)&&!used.has(x.k))||L.find(x=>!used.has(x.k))||L[0]};
+async function phImport(files){
+  files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||''));if(!files.length)return;
+  const P=PHI=PHI||{q:[]};if(P.fixed)files=files.slice(0,1);P.q=files.map(f=>({f,st:'wait'}));P.busy=true;phReview();
+  const used=new Set();
+  for(const q of P.q){if(PHI!==P)return;q.st='run';phReview();await new Promise(r=>setTimeout(r,30));
+    try{const cv=await phCv(q.f);q.th=phShrink(cv,260).toDataURL('image/jpeg',.7);
+      let R=rectifyFile(cv),c2=null;q.dim=[cv.width,cv.height];
+      if(!R.err){q.k=R.corners;q.conf=R.conf;c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0)}
+      if(P.fixed){q.key=P.fixed;q.sure=true}
+      else{let M=c2&&await phMatch(c2);
+        if(!M||M.f1<.35){const z=await phMatch(cv);if(z&&(!M||z.f1>M.f1))M=z} // photo déjà recadrée au bord de la carte
+        if(M&&M.f1>=.25){const b=phBest(M.F[0].i,used);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;used.add(b.k)}}
+      // contour vérifié sur l'image officielle : mal calé, il est ajusté coin par coin
+      const it=q.key&&q.sure&&inv.find(x=>x.k===q.key),B=it&&q.k&&!it.gr&&await stkGrad(it);
+      if(B){const f0=q.f1??fineOf(gradMap(c2),B);if(f0<.72){const a=await alignQuad(cv,q.k,null,null,B);if(a&&a.f>f0+.03){q.k=a.k;q.f1=a.f;if(a.f>=.5)q.conf=Math.max(q.conf,.85)}else q.f1=f0}else q.f1=f0;if(P.fixed&&q.f1<.35)q.conf=Math.min(q.conf,.7)}
+      q.st='ok'}
+    catch(e){console.warn('photo illisible',e);q.st='ko'}
+    q.done=1}
+  if(PHI!==P)return;P.busy=false;
+  if(P.fixed&&P.q[0].st==='ok'&&P.q[0].k&&P.q[0].conf>=.8){phStore();return}
+  phReview()}
+const phOk=q=>q.st==='ok'&&q.key&&q.k&&q.sure; // un doute = rien d'enregistré sans confirmation
+function phReview(){const P=PHI;if(!P)return;const L=phCards().sort((a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')),n=P.q.filter(phOk).length,dn=P.q.filter(q=>q.done).length;
+  const dup=k=>P.q.filter(q=>q.key===k&&q.st==='ok').length>1,nm=i=>`${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0;
+  gSheet(`<h2>🖼️ Mes photos</h2><div class="small">${P.busy?`<b>Photo ${Math.min(dn+1,P.q.length)} sur ${P.q.length}</b> : je cherche la carte dans ton stock…`:P.fixed?'Vérifie que les 4 coins sont bien placés.':`<b>${n} photo${n>1?'s':''} prête${n>1?'s':''}</b> sur ${P.q.length}. Vérifie la carte proposée ; corrige-la dans la liste si besoin.`}</div>
+  <div class="phL">${P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!q.k?'Carte non détourée : place les 4 coins':q.conf<.8?'Contour incertain : vérifie les 4 coins':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : est-ce bien cette carte ?':dup(q.key)?'Deux photos pour la même carte : la dernière sera gardée':hasPh(i)&&!P.fixed?'Remplace la photo actuelle':'';
+    return `<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
+      ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
+      <div class="phM">${q.st==='ok'?(P.fixed?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
+        ${w?`<i>${w}</i>`:q.st==='ok'?'<i class="g">✓ Carte reconnue</i>':''}
+        <div class="phA">${q.st==='ok'&&i&&!q.sure?`<button class="y" data-phyes="${x}">✓ C'est elle</button>`:''}${q.st==='ok'?`<button data-phcrop="${x}">✂️ Coins</button>`:''}${q.done?`<button data-phrm="${x}">Retirer</button>`:''}</div></div></div>`}).join('')}</div>
+  ${P.busy?'':`<button class="addInv" id="phSave" ${n?'':'disabled'}>${n?`✓ Enregistrer ${n} photo${n>1?'s':''}`:'Rien à enregistrer'}</button>`}<button class="close" data-gclose="1">${P.busy?'Arrêter':'Fermer'}</button>`);
+  const g=$('#gIn');g.dataset.phi='1';if(top)g.scrollTop=top}
+async function phStore(){const P=PHI;if(!P)return;const Q=P.q.filter(phOk);if(!Q.length)return;const b=$('#phSave');if(b){b.disabled=true}
+  gSheet(`<h2>🖼️ Mes photos</h2><div class="spin"></div><div class="small" id="phPg">Préparation des coins…</div>`);let n=0;
+  for(const q of Q){const pg=$('#phPg');if(pg)pg.textContent=`Préparation des coins : ${n+1} sur ${Q.length}…`;await new Promise(r=>setTimeout(r,20));
+    try{const cv=await phCv(q.f),F=annWarp({src:cv,k:q.k}),o=phShrink(cv,cv.height>cv.width?1800:1400);
+      await phSave(q.key,F,null,null,{blob:await new Promise(r=>o.toBlob(r,'image/jpeg',.88)),W:o.width,H:o.height});n++}
+    catch(e){console.error(e);toast('Une photo n\'a pas pu être enregistrée')}}
+  const back=P.back,one=Q.length===1&&Q[0].key;PHI=null;toast(`✓ ${n} photo${n>1?'s':''} enregistrée${n>1?'s':''}, coins prêts`);if(tab==='inv')invList();
+  if(back==='vt'&&ANNQ?.vt){vtCard(ANNQ.keys[ANNQ.i]);return}
+  if(one&&n){phOpen(one);return}gClose()}
+document.addEventListener('change',e=>{
+  if(e.target.id==='phIn'){const fs=[...e.target.files];e.target.value='';if(fs.length){$('#invSheet').hidden=true;phImport(fs)}return}
+  const s=e.target.closest('[data-phsel]');if(s&&PHI){const q=PHI.q[+s.dataset.phsel];q.key=s.value||null;q.sure=true;if(!PHI.busy)phReview()}});
+document.addEventListener('click',async e=>{
+  const g=e.target.closest('[data-phgal]');if(g){phPick(g.dataset.phgal||null,g.dataset.phback);return}
+  if(!PHI)return;if(e.target.closest('#phSave')){phStore();return}
+  const r=e.target.closest('[data-phrm]');if(r){if(PHI.busy)return;PHI.q.splice(+r.dataset.phrm,1);if(PHI.q.length)phReview();else{PHI=null;gClose()}return}
+  const y=e.target.closest('[data-phyes]');if(y){PHI.q[+y.dataset.phyes].sure=true;if(!PHI.busy)phReview();return}
+  const c=e.target.closest('[data-phcrop]');if(c&&!PHI.busy){const q=PHI.q[+c.dataset.phcrop];const cv=await phCv(q.f),k=await cropUI(cv,q.k||null,'Photo',q.conf<.8);if(k&&PHI){q.k=k;q.conf=.95;
+    if(!q.key){const t=document.createElement('canvas');t.width=RW;t.height=RH;t.getContext('2d').putImageData(rectifyAt(cv,k).img,0,0);const M=await phMatch(t).catch(()=>null);if(M&&M.f1>=.25&&PHI){q.key=phBest(M.F[0].i,new Set(PHI.q.map(z=>z.key))).k;q.sure=M.f1>=.42&&M.gap>=.08}}
+    if(PHI)phReview()}}});
+// Mac : glisser ses photos (Photos, Finder) sur la page Stock
+document.addEventListener('dragover',e=>{if(!CLIENT&&tab==='inv'&&[...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(CLIENT||tab!=='inv'||!e.dataTransfer?.files?.length)return;e.preventDefault();PHI={q:[]};phImport(e.dataTransfer.files)});
 // Obligation : pas de mise en vente sans le recto et le verso
 function phGate(i,go){if(!phReq()||!needPh(i))return true;
   gSheet(`<h2>📸 Photos obligatoires</h2><div class="small">Avant de mettre <b>${esc(i.fr||i.n)}</b> (${esc(i.pr||i.no)}) en vente, prends le recto et le verso : les photos Vinted et le dossier seront prêts tout seuls.</div>
@@ -3131,7 +3221,7 @@ async function phFolder(pick){const A=ANN;if(!A?.files)return;
     toast(`📁 Dossier « ${name} » dans Téléchargements`)}
   catch(e){if(e?.name!=='AbortError'){console.error(e);toast('Dossier non créé : réessaie')}}}
 async function phFolderK(k){const i=inv.find(x=>x.k===k);if(!i)return;const r=await phGet(k);if(!r){toast('Pas encore de photos pour cette carte');return}
-  ANN={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),cen:r.cen};await annDraw();await phFolder()}
+  ANN={info:phInfo(i),F:await phA(r.f),B:await phA(r.b),O:r.o?.blob||null,cen:r.cen};await annDraw();await phFolder()}
 document.addEventListener('click',e=>{
   const s=e.target.closest('[data-phshoot]');if(s){const i=inv.find(x=>x.k===s.dataset.phshoot);if(!i)return;gClose();$('#invSheet').hidden=true;camStart(null,{...phInfo(i),then:s.dataset.phthen||''});return}
   const o=e.target.closest('[data-phopen]');if(o){$('#invSheet').hidden=true;phOpen(o.dataset.phopen);return}
@@ -3996,7 +4086,7 @@ document.addEventListener('pointerdown',e=>{const b=VIEWCLI&&e.target.closest('[
 ['pointerup','pointerleave','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(!cliHold||cliHeld)return;clearTimeout(cliHold);cliHold=null;document.querySelectorAll('[data-client-toggle].hold').forEach(b=>b.classList.remove('hold'))},true));
 document.addEventListener('contextmenu',e=>{if(VIEWCLI&&e.target.closest('[data-client-toggle]'))e.preventDefault()});
 function gSheet(html){const was=$('#gSheet').hidden,gi=$('#gIn');delete gi.dataset.todo;delete gi.dataset.cw;gi.innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
-const gClose=()=>{if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
+const gClose=()=>{PHI=null;if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
   $('#gSheet').hidden=true;$('#gIn').innerHTML=''};
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI){if(!cliHeld)toast('Maintiens « Revenir » appuyé 1 seconde');return}try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : maintiens « Revenir » 1 s pour retrouver ton espace');setTimeout(()=>location.reload(),400);return}
@@ -4453,7 +4543,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
@@ -5117,8 +5207,8 @@ function refGrad(o){if(FINEC.has(o.id))return FINEC.get(o.id);
 async function fineRank(A,cands){const r=await Promise.all(cands.map(async a=>{const B=await refGrad(a.o);return B?{...a,f:fineOf(A,B)}:null}));return r.filter(Boolean)}
 // Calage du contour par l'image : on déplace les 4 coins jusqu'à ce que la photo redressée coïncide avec l'image officielle
 // (carte dans un boîtier : les bords se perdent dans le plastique, mais l'illustration, elle, ne ment pas)
-async function alignQuad(cv,k,o,full){
-  const B=await refGrad(o);if(!B)return null;const sw=cv.width,sh=cv.height;full=full||cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
+async function alignQuad(cv,k,o,full,B0){
+  const B=B0||await refGrad(o);if(!B)return null;const sw=cv.width,sh=cv.height;full=full||cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
   const W2=FW*2,H2=FH*2,tmp=document.createElement('canvas');tmp.width=W2;tmp.height=H2;const tx=tmp.getContext('2d');
   const sc=q=>{tx.putImageData(warp(full,sw,sh,homog([[0,0],[W2,0],[W2,H2],[0,H2]],q),W2,H2),0,0);return fineOf(gradMap(tmp),B)};
   let best=sc(k);const w=Math.hypot(k[1][0]-k[0][0],k[1][1]-k[0][1]);
