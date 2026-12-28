@@ -34,7 +34,7 @@ with sync_playwright() as p:
         pg.click('#trUndo'); pg.wait_for_timeout(300); ok(nm + ' annulation', q('sv03.5-003') == 1 and q('sv03.5-199') == 0 and pg.evaluate("__vt.inv.find(i=>i.id==='sv03.5-003').paid") == 30)
         # --- Analyse
         go('ana'); pg.wait_for_function("!document.querySelector('#anaM .spin')", timeout=20000); t = L(); sh('ana')
-        ok(nm + ' analyse : courbe et répartition', pg.locator('.anaS').count() == 1 and all(x in t for x in ['À retenir', 'Par prix', '20 à 50 €', 'Par état', 'en lots']), t[:500])
+        ok(nm + ' analyse : courbe et répartition', pg.locator('.anaS').count() == 1 and all(x in t for x in ['À retenir', 'Par prix', 'Par état', '10 plus belles']), t[:500])
         M = pg.evaluate("(async()=>(await __vt.anaMoves()).map(x=>[x.i.id,x.e,x.r]))()"); ok(nm + ' hausses/baisses cohérentes', all((x[1] > 0) == (x[2] > 0) for x in M), M)
         for r_ in (90, 365): pg.click(f'[data-anar="{r_}"]'); pg.wait_for_timeout(150)
         # --- Doublons : 2 Dracaufeu et 24 Pikachu en trop

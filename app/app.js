@@ -3314,7 +3314,15 @@ async function phMatch(cv){
       for(const i of U)if(i.lang===lg){const n=at?.get(i.id);if(n==null)no.push(i);else{let m=-1;for(const q of qs){const v=visSim(q,0,X.b,n*VIS_N);if(v>m)m=v}sc.push([m,i])}}}
     sc.sort((a,b)=>b[0]-a[0]);C=[...sc.slice(0,16).map(a=>a[1]),...no]}
   const A=gradMap(cv),F=(await Promise.all(C.map(async i=>{const B=await stkGrad(i);return B?{i,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
-  if(!F[0])return null;return {F,f1:F[0].f,gap:F[0].f-(F[1]?.f??0)}}
+  if(!F[0])return null;return {F,cv,f1:F[0].f,gap:F[0].f-(F[1]?.f??0)}}
+// Carte absente du stock ? On cherche la photo dans TOUTES les cartes : si une autre ressemble nettement plus, celle du stock n'est pas la bonne.
+async function phOther(cv,i,f){
+  const X=await loadVis(i.lang).catch(()=>null);if(!X)return f>=.6?null:{}; // sans index (hors ligne) : on demande confirmation
+  const W=cv.width,H=cv.height,qs=[];for(const dy of [-.015,0,.015])for(const dx of [-.015,0,.015])qs.push(visDesc(cv,W*dx,H*dy,W,H));
+  const top=[];for(let n=0;n<X.ids.length;n++){let m=-1;for(const q of qs){const v=visSim(q,0,X.b,n*VIS_N);if(v>m)m=v}if(top.length<8||m>top[7][0]){top.push([m,X.ids[n]]);top.sort((a,b)=>b[0]-a[0]);top.length=Math.min(8,top.length)}}
+  if(top[0]?.[1]===i.id)return null;
+  const A=gradMap(cv),R=(await Promise.all(top.filter(t=>t[1]!==i.id).map(async([,id])=>{const no=id.slice(id.lastIndexOf('-')+1),B=await stkGrad({id,no,sid:id.slice(0,id.lastIndexOf('-')),lang:i.lang});return B?{id,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
+  return R[0]&&R[0].f>f+.04?R[0]:null}
 // exemplaires de la même carte (états / versions différents) : d'abord celui qui n'a pas encore de photo
 const phBest=(i,used)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang);return L.find(x=>!hasPh(x)&&!used.has(x.k))||L.find(x=>!used.has(x.k))||L[0]};
 async function phImport(files){
@@ -3328,7 +3336,8 @@ async function phImport(files){
       if(P.fixed){q.key=P.fixed;q.sure=true}
       else{let M=c2&&await phMatch(c2);
         if(!M||M.f1<.35){const z=await phMatch(cv);if(z&&(!M||z.f1>M.f1))M=z} // photo déjà recadrée au bord de la carte
-        if(M&&M.f1>=.25){const b=phBest(M.F[0].i,used);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;used.add(b.k)}}
+        if(M&&M.f1>=.25){const b=phBest(M.F[0].i,used);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;used.add(b.k);
+          if(q.sure&&M.f1<.75&&await phOther(M.cv,M.F[0].i,M.f1))q.sure=false}}
       // contour vérifié sur l'image officielle : mal calé, il est ajusté coin par coin
       const it=q.key&&q.sure&&inv.find(x=>x.k===q.key),B=it&&q.k&&!it.gr&&await stkGrad(it);
       if(B){const f0=q.f1??fineOf(gradMap(c2),B);if(f0<.72){const a=await alignQuad(cv,q.k,null,null,B);if(a&&a.f>f0+.03){q.k=a.k;q.f1=a.f;if(a.f>=.5)q.conf=Math.max(q.conf,.85)}else q.f1=f0}else q.f1=f0;if(P.fixed&&q.f1<.35)q.conf=Math.min(q.conf,.7)}
@@ -3342,7 +3351,7 @@ const phOk=q=>q.st==='ok'&&q.key&&q.k&&q.sure; // un doute = rien d'enregistré 
 function phReview(){const P=PHI;if(!P)return;const L=phCards().sort((a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')),n=P.q.filter(phOk).length,dn=P.q.filter(q=>q.done).length;
   const dup=k=>P.q.filter(q=>q.key===k&&q.st==='ok').length>1,nm=i=>`${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0;
   gSheet(`<h2>🖼️ Mes photos</h2><div class="small">${P.busy?`<b>Photo ${Math.min(dn+1,P.q.length)} sur ${P.q.length}</b> : je cherche la carte dans ton stock…`:P.fixed?'Vérifie que les 4 coins sont bien placés.':`<b>${n} photo${n>1?'s':''} prête${n>1?'s':''}</b> sur ${P.q.length}. Vérifie la carte proposée ; corrige-la dans la liste si besoin.`}</div>
-  <div class="phL">${P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!q.k?'Carte non détourée : place les 4 coins':q.conf<.8?'Contour incertain : vérifie les 4 coins':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : est-ce bien cette carte ?':dup(q.key)?'Deux photos pour la même carte : la dernière sera gardée':hasPh(i)&&!P.fixed?'Remplace la photo actuelle':'';
+  <div class="phL">${P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!q.k?'Carte non détourée : place les 4 coins':q.conf<.8?'Contour incertain : vérifie les 4 coins':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':dup(q.key)?'Deux photos pour la même carte : la dernière sera gardée':hasPh(i)&&!P.fixed?'Remplace la photo actuelle':'';
     return `<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
       ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
       <div class="phM">${q.st==='ok'?(P.fixed?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
@@ -5376,8 +5385,8 @@ function loadVis(lang=LANG){
   })();
 }
 // Cherche la carte par son image dans tout l'index (avec de petits décalages : cadrage imparfait)
-async function visFind(cv){
-  const X=await loadVis();if(!X)return null;
+async function visFind(cv,lang=LANG){
+  const X=await loadVis(lang);if(!X)return null;
   const W=cv.width,H=cv.height,qs=[];for(const dy of [-.015,0,.015])for(const dx of [-.015,0,.015])qs.push(visDesc(cv,W*dx,H*dy,W,H));
   const n=X.ids.length,best=new Float32Array(n);
   for(let i=0;i<n;i++){let m=-1;for(const q of qs){const v=visSim(q,0,X.b,i*VIS_N);if(v>m)m=v}best[i]=m}

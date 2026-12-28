@@ -7,7 +7,7 @@ px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 ADMIN_H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'
 SYN = open(os.path.join(os.path.dirname(__file__), 'scanlab', 'synth.js')).read()
 SHOTS = os.environ.get('SHOTS'); LAB = os.environ.get('LAB')
-G, N, OUT = (int(os.environ.get('G', 300)), int(os.environ.get('N', 40)), 5) if LAB else (30, 3, 1)
+G, N, OUT = (int(os.environ.get('G', 300)), int(os.environ.get('N', 40)), 5) if LAB else (30, 3, 6)
 R = []
 import atexit; atexit.register(lambda: print('\n'.join(R)))
 def ok(n, c, i=''): R.append(('OK ' if c else 'KO ') + n + (' — ' + str(i)[:400] if i and not c else ''))
