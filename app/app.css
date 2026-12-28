@@ -1559,3 +1559,241 @@ html body #vInv .srow.offx.offx,html body #vInv .srow.offx.offx:has(#iAdd){displ
 @media (max-width:1023px){#iMode>.imMore.on{flex:1.35 1 0}}
 #vInv #iList .trB .sec{background:var(--ca-bg,var(--s2))!important;box-shadow:none!important}#vInv #iList .statB .chips.seg{gap:6px}#vInv #iList .statB .chips.seg button{flex:1 1 0;padding-left:4px;padding-right:4px;min-width:0;box-shadow:none}#vInv #iList .statB .chips.seg button:not(.on){background:var(--ca-bg,var(--s2))}
 #vInv #iList #trPc,#vInv #iList #trC{height:44px!important;min-height:44px!important;font-size:15px;padding-left:12px;border-radius:12px;box-sizing:border-box}
+
+/* ================= Revue complète (28 déc. 2026) : lisibilité, débordements, alignements ================= */
+/* Contrastes : gris, vert, orange et rouge lisibles partout (4,5:1 minimum) */
+:root[data-skin=ca][data-theme=light]{--ca-mut:#5F657B;--ca-mid:#B53A09;--warn:#A84B00;--bad:var(--ca-ko)}
+:root[data-skin=ca] #disp .ph{color:#8E94A8}
+:root[data-skin=ca] .okc{color:var(--ca-oktx)!important}
+:root[data-skin=ca] .koc,:root[data-skin=ca] .it .p span.koc,:root[data-skin=ca] .itab td.koc{color:var(--ca-ko)!important}
+:root[data-skin=ca] .midc,:root[data-skin=ca] .it .p span.midc{color:var(--ca-mid)!important}
+:root[data-skin=ca] .it .p span.sub{color:var(--ca-mut)}
+:root[data-skin=ca] .ic.s-up{background:var(--ca-okbg);color:var(--ca-oktx)}
+:root[data-skin=ca] .ic.warn{background:var(--ca-kobg);color:var(--ca-ko)}
+:root[data-skin=ca] .phMiss,:root[data-skin=ca] .ic.phMiss{background:var(--ca-midbg);color:var(--ca-mid)}
+:root[data-skin=ca] .ic.s-vente{background:var(--ca-soft);color:var(--ca-softTx)}
+:root[data-skin=ca] .stepN,:root[data-skin=ca] .cAv,:root[data-skin=ca] .fck.on,:root[data-skin=ca] .fltBtn b,:root[data-skin=ca] .stp.cur .sd{color:var(--ca-on)}
+:root[data-skin=ca] .stp.cur .sd{box-shadow:0 0 0 4px var(--ca-soft);animation:none}
+:root[data-skin=ca] .edPh{border-color:var(--ca-line2)}
+:root[data-skin=ca] .edPh:not(.ok){background:var(--ca-midbg)}
+/* Une seule police : les champs et menus utilisaient Arial */
+:root[data-skin=ca] :is(input,select,textarea):not(#disp,.shopIn,.ien){font-family:var(--ca-ui)}
+/* Boutons secondaires visibles quand ils sont posés sur une boîte blanche */
+:root[data-skin=ca][data-theme] :is(.box,.statB,.panel,.sellf) :is(button.sec,a.sec,label.sec),:root[data-skin=ca][data-theme] :is(.box,.statB) .chips button:not(.on){background:var(--ca-bg)!important;border:0!important;box-shadow:none;border-radius:23px}
+:root[data-skin=ca] a.sec{color:var(--ca-ink);font-weight:700}
+/* Texte principal toujours centré dans son bouton (« Ouvrir Vinted » collait en haut) */
+a.addInv,.sellf button.sec{display:flex!important;align-items:center;justify-content:center}
+.btns a.danger{background:var(--ca-kobg,rgba(255,107,107,.12))!important;color:var(--ca-ko,var(--bad))!important}
+/* Étapes numérotées : le style de la frise de vente les écrasait en 5 colonnes superposées */
+ol.steps{display:block;margin:10px 0 12px;padding-left:22px;font-size:14px;line-height:1.5}
+ol.steps li{margin-bottom:8px;overflow-wrap:anywhere}
+/* Ce qui est caché reste caché (« Ajouter une carte » restait affiché dans Achats, Séries, Scellé et Contacts) */
+#vInv .bar .srow[hidden]:not(#_){display:none!important}
+/* Totaux : montants alignés à droite, sur tous les écrans */
+.tot{grid-template-columns:minmax(0,1fr) auto}
+.tot>b{text-align:right;white-space:nowrap}
+.tot>span small{display:block;font-size:12px;color:var(--mut)}
+#vInv #iTot>.sub{align-self:center}
+.hs0{display:block;font-size:12px;color:var(--mut);line-height:1.35}
+/* Onglets : de l'air avant la carte suivante, jamais de texte coupé */
+#iMode,.mseg{margin-bottom:10px!important}
+#iMode>button{padding-left:4px!important;padding-right:4px!important}
+#vStock .sub,#vTrend .sub,#vWish .sub{margin:2px 0 10px}
+.statB .chips{margin-bottom:10px}
+@media (max-width:1023px){
+  .mseg{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}
+  .mseg button{flex:1 1 auto!important;min-width:0;width:auto!important;padding-left:7px!important;padding-right:7px!important;font-size:12.5px!important;letter-spacing:-.01em;justify-content:center}
+  .mseg .ico{display:none!important}
+  :root[data-skin=ca] #nav button,:root[data-skin=ca] #nav button span{font-size:11px;letter-spacing:-.01em}
+}
+.svf{margin:0 0 10px!important}.svf button b{margin-left:4px;opacity:.65;font-weight:700}
+/* Stock et ventes sur téléphone : le texte prend toute la largeur, quantité et actions sur une seule ligne dessous */
+.ic{white-space:normal}
+#iList .it .iact button{color:var(--ink);font-weight:700}
+:root[data-skin=ca] #iList .it .iact button{background:var(--ca-bg);border:0;min-height:40px}
+:root[data-skin=ca] #iList .it .iact .nextB{background:var(--ca-pri);color:var(--ca-on)}
+@media (max-width:1023px){
+  #iList .it[data-k]{align-items:flex-start}
+  #iList .it>.lnk{flex:1 1 calc(100% - 50px);align-items:flex-start}
+  #iList .it>.fck{align-self:center}
+  #iList .it .nm{font-size:15.5px;line-height:1.25}
+  #iList .it>.qty{flex:none;align-self:flex-end}
+  #iList .it>.qty button{width:40px;height:40px}
+  #iList .it>.qty~.iact{flex:1 1 0;min-width:0;margin-top:0;flex-wrap:nowrap}
+  #iList .it>.qty~.iact button{min-width:0;padding:6px 8px;font-size:12.5px;line-height:1.2}
+  #iList .it>.p~.iact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #iList .it>.p~.iact button{min-width:0}
+  #iList .it>.p~.iact button:last-child:nth-child(odd){grid-column:1/-1}
+}
+/* Accueil : raccourcis en grille régulière, plus compact sur petit écran */
+@media (max-width:1023px){
+  .homeRow{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+  .homeRow .catBtn{width:100%;min-width:0;justify-content:center;padding-left:8px!important;padding-right:8px!important;font-size:13.5px;margin:0!important}
+}
+@media (max-height:740px) and (max-width:1023px){
+  .hello{padding-top:4px!important;margin-top:0!important}
+  :root[data-skin=ca] .hello .big.serif{font-size:25px!important}
+  .hello .eyb{display:none}
+}
+.lnk2.hbEdit{min-height:40px}
+.exps .lnk2{min-height:40px}
+/* Fiche de prix : actions secondaires sur deux colonnes */
+.card .ctp>.gradeBtn.pro{min-height:46px}
+@media (max-width:1023px){
+  .card.tabbed[data-tb=p] .ctp[data-cp=p]:has(>.gradeBtn){display:grid;margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tabbed[data-tb=p] .ctp:has(>.gradeBtn)>*{margin:0!important;width:100%}
+  .tabbed[data-tb=p] .ctp:has(>.gradeBtn)>:is(.addInv,.addLot,.btns){grid-column:1/-1}
+  .tabbed[data-tb=p] .ctp:has(>.gradeBtn)>.gradeBtn{padding:8px 10px;font-size:13.5px;line-height:1.25}
+}
+/* Fenêtres : le titre ne passe plus sous la croix */
+.sheet .in .edh .b{padding-right:46px;min-width:0}
+.sheet .in>h2{padding-right:52px}
+.sheet .in .edh .nm{overflow-wrap:anywhere}
+.tdH{align-items:center;justify-content:flex-start;gap:8px}.tdH .ico{margin:0;color:var(--acc)}.tdH i{text-align:right;flex:1 1 0;min-width:0;opacity:1;color:var(--mut)}
+/* Bilan : montants sur une seule ligne */
+.kpis div,.tiles div{min-width:0}
+.kpis b{font-size:17px!important;white-space:nowrap;display:block}
+.statB .row2>b,.statB .row2>.lnk2{white-space:nowrap;flex:none;text-align:right}
+.row2>span{min-width:0;overflow-wrap:anywhere}
+/* Réglages : un seul titre par page, bouton retour confortable */
+@media (max-width:1023px){.set:has(#setWrap.open)>h1{display:none}.setBack{min-height:44px}}
+#setMenu small{white-space:normal!important;overflow:visible!important}
+/* Mac */
+@media (min-width:1024px){
+  :root[data-skin=ca] #iTot .hv{font-size:28px!important;white-space:nowrap}
+  #iMode>button{font-size:13px!important}
+  :root[data-skin=ca] .clientBtn,:root[data-skin=ca] .clientBtn span{font-size:12px!important}
+  #vInv .itab input.ien{font-size:12px;padding-left:4px;padding-right:4px}
+}
+.sellf .btns,.sellf div:has(>#sOk){align-items:center}
+.sellf div:has(>#sOk) button{margin-top:10px!important;margin-bottom:0!important;min-height:46px}
+/* Message d'information : assez large pour tenir sur une ou deux lignes, au-dessus du bouton Clavier */
+#toast{width:max-content;text-align:center;text-wrap:balance}
+@media (max-width:1023px){body:has(#vSearch:not([hidden]) #padMin:not([hidden])) #toast{bottom:calc(164px + env(safe-area-inset-bottom))}}
+:root[data-skin=ca][data-theme] .wlbtn:not(.on){background:var(--ca-soft);border:0;color:var(--ca-softTx)}
+:root[data-skin=ca] .vpT b{color:var(--ca-mid)}
+.vpT i{opacity:1;color:var(--mut)}
+/* Très petits écrans (iPhone SE 1re génération, affichage agrandi) */
+@media (max-width:359px){
+  .mseg{display:grid!important;grid-template-columns:1fr 1fr!important}
+
+}
+@media (min-width:1024px){#vInv .itab input.ien{width:64px}}
+.it .st{overflow-wrap:anywhere}
+@media (max-width:359px){#dbState{display:none}}
+/* Rentabilité par lieu d'achat : tableau sur Mac, deux lignes par lieu sur téléphone */
+.srcT .mb{display:none;font-style:normal}
+.srcT .h{opacity:1;color:var(--mut)}
+@media (max-width:1023px){
+  .srcT .h{display:none}
+  .srcT .mb{display:inline}
+  .srcT>div:not(.h){display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--mut);font-size:12.5px;padding:9px 0}
+  .srcT>div:not(.h)>span:first-child{order:-2;flex:1 0 55%;color:var(--ink);font-weight:700;font-size:14px;overflow-wrap:anywhere}
+  .srcT>div:not(.h)>b{order:-1;font-size:14px;margin-left:auto}
+}
+:root[data-skin=ca] .itab .val{color:var(--ca-oktx)}
+@media (min-width:1024px){.mseg button{white-space:nowrap;font-size:12.5px!important;padding-left:6px!important;padding-right:6px!important}}
+/* Ancien habillage, thème clair : texte blanc sur les boutons bleus */
+:root[data-theme=light]:not([data-skin=ca]) :is(.keys .go,#padMin #openPad,.addInv,.box button.primary,#iAdd,#gIn .primary,.pbtn .primary,.chips button.on,.catBtn.on,.ets button.on,.wlbtn.on,.clientBtn.on){color:#fff!important}
+@media (max-width:359px){
+  :root[data-skin] .ctabs button{font-size:12px;padding-left:2px;padding-right:2px;letter-spacing:-.02em}
+  #disp{font-size:22px!important}
+  #vInv #iList .it .iact button{font-size:11.5px;padding-left:4px;padding-right:4px}
+}
+/* Accueil : le dernier raccourci prend toute la largeur quand ils sont en nombre impair */
+@media (max-width:1023px){html:not([data-user]) .homeRow>.catBtn.pro:last-child:nth-child(odd){grid-column:1/-1}}
+.vtBtn b{font-weight:900;font-size:17px;letter-spacing:.08em}
+@media (min-width:1024px){#iMode .imMenu button{flex-direction:column;align-items:flex-start;gap:2px}}
+.mbars i.neg{background:#e5484d!important}
+/* Reçus et bons de rachat sur téléphone : tableau entier visible, total toujours affiché */
+@media screen and (max-width:600px){
+  .bon{padding:22px 16px;font-size:13px}
+  .bon table{font-size:12px}.bon th{font-size:10.5px;letter-spacing:0}
+  .bon th,.bon td{padding:7px 4px}
+  .bon td:last-child{white-space:nowrap}
+  .bon .bh{flex-direction:column;gap:10px}.bon .br{text-align:left}
+  .bon tfoot{display:table-caption;caption-side:bottom}
+  .bon tfoot tr{display:flex;justify-content:space-between;border-top:2px solid #111}
+  .bon tfoot td{border:0;font-size:15px}
+  .bon tfoot td:empty{display:none}
+}
+/* ================= Appli essentielle : Prix · Stock · Ventes · Réglages ================= */
+.essOnly{display:none!important}
+[data-ess] #nav .essOnly{display:flex!important;position:relative}
+[data-ess] #nav{grid-template-columns:repeat(5,1fr)}
+[data-ess] #nav>button[data-t=marche],[data-ess] .clientBtn,[data-ess] .basketBtn,[data-ess] #iVinted,[data-ess] #iPhGal,[data-ess] #iLab,[data-ess] #iVit,[data-ess] .catBtn.pro,[data-ess][data-sales] #iTot:empty{display:none!important}
+#navTodo{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C81E1E;color:#fff;font:800 11px/18px var(--num);text-align:center}
+#navTodo[hidden]{display:none}
+@media (min-width:1024px){#navTodo{position:static}}
+/* Accueil */
+.essHome{max-width:640px;margin:0 auto;padding:14px 0 24px}
+.essHome h1{margin:0;font-size:27px;line-height:1.15;letter-spacing:-.03em;text-wrap:balance}
+.essHome>p{margin:8px 0 16px;color:var(--mut);font-size:15px;line-height:1.45}
+.essWays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.essWays button{min-height:52px;border:0;border-radius:14px;background:var(--ca-soft,var(--s2));color:var(--ca-softTx,var(--ink));font-weight:750;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:6px}
+.essTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 10px}
+.essTiles button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:15px 16px;border:0;border-radius:18px;background:var(--ca-card,var(--s1));box-shadow:var(--ca-sh,none);color:var(--ink);text-align:left}
+.essTiles .w{grid-column:1/-1}
+.essTiles span{font-size:13.5px;font-weight:700}.essTiles b{font:800 27px/1.15 var(--ca-mono,var(--num));letter-spacing:-.03em}
+.essTiles i{font-style:normal;font-size:13px;line-height:1.35;color:var(--mut);overflow-wrap:anywhere}
+/* Fiche prix */
+.essPx{padding:16px;border-radius:18px;background:var(--ca-bg,var(--s1))}
+.essPx .k{display:block;font-size:13.5px;font-weight:700;color:var(--mut)}
+.essPx .px{display:block;font:800 44px/1.1 var(--ca-mono,var(--num));letter-spacing:-.045em;margin:2px 0 10px;color:var(--ink)}
+.essPx .etT{margin:16px 0 8px;font-size:13.5px;font-weight:700}
+.essPx .etRow span{background:var(--ca-card,var(--s2))!important;font-size:12px!important}
+.essPx .why{margin-top:12px}
+.essTwo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.essTwo .gradeBtn{margin:8px 0 0;padding-inline:8px;white-space:normal;line-height:1.2;min-height:48px}
+/* Onglets en haut du stock et des ventes */
+:root[data-ess] #iMode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:10px 0 14px;border-radius:14px;background:var(--ca-line2,var(--s2));overflow:visible}
+:root[data-ess][data-theme] #iMode button{min-width:0;min-height:40px;padding:0 4px;border-radius:11px;background:none!important;box-shadow:none!important;border:0;color:var(--ink)!important;font-size:14.5px;font-weight:650}
+:root[data-ess][data-theme] #iMode button.on{background:var(--ca-card,var(--s3))!important;box-shadow:0 1px 3px rgba(20,24,40,.16)!important;font-weight:800}
+:root[data-ess] #iMode b{font-weight:600;color:var(--mut)}
+/* Listes : une ligne par carte dans un seul bloc */
+.essL{border-radius:18px;background:var(--ca-card,var(--s1));box-shadow:var(--ca-sh,none);overflow:hidden}
+:root[data-theme] .essL .it.essR{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border:0;border-radius:0;background:none;box-shadow:none}
+:root[data-theme] .essL .it.essR+.essR{border-top:1px solid var(--ca-line2,var(--line))}
+.essR.sel{background:var(--ca-soft,var(--s2))!important}
+.essR>.lnk{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;margin:0;border:0;background:none;color:inherit;text-align:left}
+.essR img,.essR .noimg{flex:none;width:46px!important;height:auto;border-radius:5px}
+.essR .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.essR .nm{font-size:15.5px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}.essR .nm em{font-style:normal;font-weight:600;color:var(--mut)}
+.essR .st{display:block;font-size:13px;line-height:1.35;color:var(--mut);white-space:normal;overflow-wrap:anywhere}.essR .st strong{color:var(--ink)}
+.essR .ichips{margin:1px 0 0}
+.essR .p{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}.essR .p>b{font:800 16px var(--ca-mono,var(--num));white-space:nowrap}
+.essB{flex:none;display:flex;flex-direction:column;gap:6px;width:96px}
+.essB button{min-height:40px;padding:0 8px;border:0;border-radius:12px;background:var(--ca-soft,var(--s2));color:var(--ca-softTx,var(--ink));font-weight:750;font-size:14px}
+.essB .pri{background:var(--ca-pri,var(--pri));color:var(--ca-on,#0b1022)}
+.essB .q{background:none;color:var(--mut);min-height:36px}
+.essSec{margin:0 0 26px}.essSec h2{margin:0 2px 4px;font-size:19px;letter-spacing:-.02em}.essSec h2 b{font-weight:600;color:var(--mut)}
+.essSec>p{margin:0 2px 10px;font-size:14px;color:var(--mut)}.essSec>p strong{color:var(--ink)}
+.essSec>h2+.essL{margin-top:10px}
+.essL>.addInv{margin:12px;width:calc(100% - 24px)}.essL>.small{padding:12px;text-align:center}
+[data-ess] .iselTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px;font-size:13.5px;color:var(--mut)}
+@media (min-width:1024px){[data-ess][data-sales] #iList{display:block}.essSec{max-width:860px;margin-inline:auto}[data-ess] #iMode{max-width:520px}.essB{flex-direction:row-reverse;width:auto}.essB button{min-width:104px}}
+/* Lots et prix d'achat */
+.essBar{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border:0;border-radius:16px;background:var(--ca-midbg,var(--s2));color:var(--ink);text-align:left}
+.essBar.on{background:var(--ca-soft,var(--s2))}
+.essBar span{flex:1;min-width:0}.essBar b{display:block;font-size:14.5px;line-height:1.3}.essBar i{display:block;font-style:normal;font-size:13px;line-height:1.35;color:var(--ink);opacity:.82}
+.essBar em{flex:none;font-style:normal;font-weight:800;font-size:14px}
+.essW{width:100%;height:auto!important;min-height:52px;margin:8px 0 0!important;padding:9px 14px!important;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:normal}.essW i{font-style:normal;font-weight:500;font-size:13px;color:var(--mut)}
+.essPick{max-height:38vh;overflow-y:auto}.essPick .asR{display:flex;align-items:center;gap:8px}.essPick .asR label{flex:1;min-width:0;display:flex;align-items:center;gap:10px}.essPick .asR select{flex:none;width:64px;min-height:40px}
+.essFoot{padding-top:12px}
+[data-ess] #padMin,[data-nolist] #iFltP{display:none!important}
+:root[data-theme] .essL .it.essR{flex-wrap:nowrap}
+.essPx .etRow{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))!important}
+:root[data-ess] #iMode b{color:inherit;opacity:.8}
+:root[data-ess][data-theme=light] #iTot .hp .u,:root[data-ess][data-theme=light] .pill.p-bonne,:root[data-ess][data-theme=light] .pill.p-elevee{color:#116530!important}
+#gIn .essPick .asR label{display:flex;flex-direction:row;align-items:center;margin:0;font-weight:500;color:var(--ink)}
+#gIn .essPick .asR input[type=checkbox]{flex:none;width:22px!important;height:22px!important;min-height:0;margin:0;padding:0;accent-color:var(--ca-pri,var(--pri))}
+#gIn .essPick .asR img{flex:none;width:36px}
+#gIn .essPick .asR label span{flex:1;min-width:0}#gIn .essPick b,#gIn .essPick i{display:block;font-style:normal;overflow-wrap:anywhere}#gIn .essPick b{font-size:15px;font-weight:700}#gIn .essPick i{font-size:13px;color:var(--mut)}
+#gIn .essPick .asR select{flex:none;width:66px!important;min-height:40px;margin:0}
+@media (max-width:350px){.essB{width:84px}.essPx .etRow{grid-template-columns:repeat(3,1fr)!important}}
+:root[data-theme] .essL .it.essR{display:grid!important;grid-template-columns:minmax(0,1fr) auto}
+:root[data-theme] .essL .it.essR:has(>.fck){grid-template-columns:auto minmax(0,1fr)}
+:root[data-theme] .essL .it.essR>*{grid-column:auto!important;width:auto}
+.essL .it.essR>.essB{width:92px!important}
+.essPx .etRow{grid-template-columns:repeat(3,1fr)!important}
+@media (min-width:1024px){.essPx .etRow{grid-template-columns:repeat(6,1fr)!important}.essL .it.essR>.essB{width:auto!important}}
+[data-ess] .iselTop .lnk2{min-height:40px;padding:0 4px}
