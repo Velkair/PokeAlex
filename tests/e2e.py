@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     b = getattr(pw, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((1300, 900), 'mac'), ((430, 932), 'iphone')]:
         ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
-        ctx.add_init_script("localStorage.setItem('admH',JSON.stringify('"+ADMIN_H+"'))")  # appareil du créateur
+        ctx.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('"+ADMIN_H+"'))")  # appareil du créateur
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: 'access control checks' in str(e) or errs.append(str(e)))
         pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
         pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
@@ -215,7 +215,7 @@ with sync_playwright() as pw:
             pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(300)
             pg.locator('#userSet details.adm summary').click(); pg.fill('#admIn', code); pg.click('#admOk')
         else:  # sans le code : on simule un appareil déjà déverrouillé
-            pg.evaluate("h=>{localStorage.setItem('admH',JSON.stringify(h));location.reload()}", ADMIN_H)
+            pg.evaluate("h=>{localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify(h));location.reload()}", ADMIN_H)
         pg.wait_for_timeout(1500); booted()
         ok(u + ' code créateur → mode créateur', not pg.evaluate("document.documentElement.hasAttribute('data-user')") and pg.locator('#nav [data-t=bilan]').is_visible())
         ok(u + ' collection gardée à part', pg.evaluate("localStorage.getItem('col')") is not None)
@@ -237,7 +237,7 @@ with sync_playwright() as pw:
         return route.fulfill(status=200, body=body, headers={'access-control-allow-origin': '*'})
     def mk(admin):
         c = b.new_context(viewport={'width': 430, 'height': 932}, service_workers='block')  # sinon le service worker contourne les faux serveurs (Safari) → envoi réel
-        if admin: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+        if admin: c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
         else: c.add_init_script("localStorage.setItem('pubFull','true')")
         if admin: c.add_init_script("localStorage.setItem('pubFull','true')")
         c.route('https://ntfy.sh/**', ntfy)
@@ -314,7 +314,7 @@ with sync_playwright() as pw:
     import base64, tempfile
     for vp, nm, adm in [((430, 932), 'iphone', True), ((1300, 900), 'mac', False)]:
         c = b.new_context(viewport={'width': vp[0], 'height': vp[1]})
-        if adm: c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+        if adm: c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
         pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: 'access control checks' in str(e) or errs.append(str(e)))
         pg.goto(URL + '?chk=' + str(time.time()), timeout=60000)
         try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
