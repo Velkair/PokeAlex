@@ -220,6 +220,7 @@ with sync_playwright() as pw:
         ok(u + ' code créateur → mode créateur', not pg.evaluate("document.documentElement.hasAttribute('data-user')") and pg.locator('#nav [data-t=bilan]').is_visible())
         ok(u + ' collection gardée à part', pg.evaluate("localStorage.getItem('col')") is not None)
         pg.evaluate("document.querySelector('#nav button[data-t=reglages]').click()"); pg.wait_for_timeout(400)
+        if not pg.locator('#admQuit').is_visible(): pg.click('[data-sec="app"]'); pg.wait_for_timeout(300)  # sur Mac, le bouton est dans Réglages > Application
         pg.locator('#admQuit').click(); pg.wait_for_timeout(1500); booted()
         ok(u + ' quitter le mode créateur', pg.evaluate("document.documentElement.hasAttribute('data-user')"))
         ok(u + ' AUCUNE ERREUR JS', not errs, errs)
