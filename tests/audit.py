@@ -33,7 +33,7 @@ JS = r"""async ([lang,N,NP])=>{const A=window.__audit;A.setLang(lang,true);await
 crit = 0
 with sync_playwright() as p:
     b = p.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
-    c = b.new_context(viewport={'width': 1300, 'height': 900}); c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    c = b.new_context(viewport={'width': 1300, 'height': 900}); c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     pg = c.new_page(); pg.goto(URL + '?audit=' + str(time.time()), timeout=60000); pg.wait_for_timeout(5000)
     for lang in ['fr', 'en', 'ja']:
         r = pg.evaluate(JS, [lang, N, NP])

@@ -7,7 +7,7 @@ ADMIN_H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'
 bad = []; tot = 0
 with sync_playwright() as p:
     b = p.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
-    c = b.new_context(viewport={'width': 430, 'height': 932}); c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    c = b.new_context(viewport={'width': 430, 'height': 932}); c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     pg = c.new_page(); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200]))
     pg.goto(URL + '?cat=' + str(time.time()), timeout=60000); pg.wait_for_timeout(5000)
     for lang in ['fr', 'en', 'ja']:

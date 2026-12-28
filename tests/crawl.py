@@ -40,7 +40,7 @@ def run(pw, engine, vp, nm, role):
     global clicks
     b = getattr(pw, engine).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, has_touch=vp[0] < 600, accept_downloads=True, service_workers='block')
-    if role != 'public': ctx.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    if role != 'public': ctx.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     if role == 'client': ctx.add_init_script("sessionStorage.setItem('client','1')")
     ctx.add_init_script(SEED)
     ctx.add_init_script("window.__op=0;window.open=()=>{window.__op++;return null};navigator.share=undefined;window.print=()=>{window.__op++};")
