@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b = getattr(p, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((390, 844), 'iphone'), ((1440, 900), 'mac')]:
         c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block')
-        c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))"); c.add_init_script(SEED); c.add_init_script(CLIP)
+        c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))"); c.add_init_script(SEED); c.add_init_script(CLIP)
         pg = c.new_page(); pg.set_default_timeout(20000); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:300]))
         pg.goto(URL + '?t=' + str(time.time()), timeout=60000)
         pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=25000)

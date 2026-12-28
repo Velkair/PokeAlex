@@ -18,7 +18,7 @@ eng = os.environ.get('ENGINE', 'chromium'); R = []
 def ok(n, c, i=''): R.append(('OK ' if c else 'KO ') + n + (' — ' + str(i)[:300] if i and not c else ''))
 def ctx(p):
     b = getattr(p, eng).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
-    c = b.new_context(viewport={'width': 430, 'height': 932}); c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))"); c.add_init_script(SEED)
+    c = b.new_context(viewport={'width': 430, 'height': 932}); c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))"); c.add_init_script(SEED)
     pg = c.new_page(); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:300]))
     pg.goto(URL + '?t=' + str(time.time()), timeout=60000)
     try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=25000)

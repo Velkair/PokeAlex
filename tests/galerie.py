@@ -20,7 +20,7 @@ READY = "!document.querySelector('#splash')||document.querySelector('#splash').c
 with sync_playwright() as p:
     b = getattr(p, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     c = b.new_context(viewport={'width': 430, 'height': 932}, service_workers='block')
-    c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     pg = c.new_page(); pg.set_default_timeout(60000); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:300]))
     pg.goto(URL + '?t=' + str(time.time()), timeout=90000); pg.wait_for_function(READY, timeout=30000); pg.add_script_tag(content=SYN)
     inv = pg.evaluate(PICK, [G, N, OUT]); stock, dehors = inv[:G], inv[G:]

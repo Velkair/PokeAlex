@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b = getattr(p, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((430, 932), 'iphone'), ((1440, 900), 'mac')]:
         c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block', permissions=['clipboard-read', 'clipboard-write'] if os.environ.get('ENGINE', 'chromium') == 'chromium' else [])
-        c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))"); c.add_init_script(SEED)
+        c.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))"); c.add_init_script(SEED)
         # presse-papiers simulé : les autres séries de tests tournent en même temps et copient aussi
         c.add_init_script("window.__clip='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__clip=String(t);return Promise.resolve()},readText:()=>Promise.resolve(window.__clip)},configurable:true})}catch(e){}")
         c.route(lambda u: 'vinted.' in u, lambda r: r.fulfill(status=200, body='<html>vinted</html>'))
