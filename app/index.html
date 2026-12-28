@@ -89,7 +89,7 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
     <div class="bar">
       <h1>Marché</h1>
       <div class="chips seg mseg"></div>
-      <div class="sub">Les cartes que tu veux acheter, avec ton prix cible. Une notification ntfy part le matin où la cote passe sous ton prix. Pour en ajouter : cherche la carte puis touche « 🎯 Liste de recherche ».</div>
+      <div class="sub">Les cartes que tu veux acheter, avec ton prix cible. Tu reçois une notification le matin où la cote passe sous ton prix. Pour en ajouter : cherche la carte puis touche « Alerte baisse de prix ».</div>
       <div class="tot" id="wTot"></div>
     </div>
     <div class="scroll" id="wList"></div>
@@ -103,7 +103,7 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
   </section>
   <section id="vInv" class="view" hidden>
     <div class="bar">
-      <h1><span class="admOnly">Stock</span><span class="usrOnly">Ma collection</span> <span id="syncBadge" class="sub" style="font:600 13px -apple-system,system-ui;letter-spacing:0;vertical-align:middle"></span></h1>
+      <h1><span class="admOnly" id="invTitle">Stock</span><span class="usrOnly">Ma collection</span> <span id="syncBadge" class="sub" style="font:600 13px -apple-system,system-ui;letter-spacing:0;vertical-align:middle"></span></h1>
       <div class="chips seg" id="iMode"></div>
       <div id="iMv"></div>
       <div class="tot" id="iTot"></div>
@@ -146,7 +146,7 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
     <div class="bar">
       <h1>Marché</h1>
       <div class="chips seg mseg"></div>
-      <div class="sub">Moyenne des 7 derniers jours comparée aux 30 derniers jours, sur toutes les cartes françaises (cartes FR uniquement).</div>
+      <div class="sub">Cartes françaises dont la moyenne sur 7 jours dépasse celle sur 30 jours.</div>
       <div class="chips" id="tMin"></div>
       <div class="chips" id="tMode"></div>
       <div id="tInfo" class="small"></div>
@@ -228,9 +228,9 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
       </div>
       </div>
       <div class="sset" data-s="ent" hidden>
-        <h2>Mon entreprise &amp; vue client</h2>
+        <h2>Mon nom &amp; vue client</h2>
       <div class="box">
-        <b>Mon entreprise</b>
+        <b>Mon nom</b>
         <div id="brandBox"></div>
       </div>
       </div>
@@ -267,15 +267,18 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
         <div class="small" style="margin:12px 0 6px;font-weight:700">Style de l'appli</div><div class="chips" id="skinChips"><button data-skin-set="ca">Nouveau</button><button data-skin-set="classic">Classique</button></div>
         <div class="small">Automatique suit le réglage clair / sombre de ton iPhone ou de ton Mac.</div>
         <label class="chk" style="margin-top:12px"><input type="checkbox" id="seaOn"> Effets de saison <span class="sub" id="seaName"></span></label>
-        <div class="edsec" style="margin-top:16px">Hors ligne</div><div class="small">Avant un salon ou une brocante sans réseau : télécharge les 3 bases de cartes, les prix de la nuit, le lecteur de numéros et les photos de ton stock.</div>
-        <button class="sec" id="offPrep" style="width:100%;margin-top:8px">📴 Préparer le mode hors ligne</button>
         <div class="small">Neige en hiver, pétales au printemps, lucioles en été, feuilles en automne (thème sombre).</div>
       </div>
+      <div class="box admOnly">
+        <b>Fonctions affichées</b>
+        <label class="chk"><input type="checkbox" id="fullOn"> Afficher toutes les fonctions</label>
+        <div class="small">Décoché : l'appli se limite à l'essentiel (prix, stock, ventes Vinted). Coché : Marché, Bilan, Échange, Pokédex, lots et mode client reviennent. Tes données ne changent pas.</div>
+      </div>
       <div class="box">
-        <b>📴 Mode hors ligne</b>
-        <div class="small">Sans réseau (brocante, sous-sol, avion), PokéAlex continue de marcher : recherche, prix de la nuit, stock, lot, bons. L'appli se prépare toute seule une fois par jour quand tu as du réseau.</div>
+        <b>Mode hors ligne</b>
+        <div class="small">Sans réseau (brocante, sous-sol, avion), PokéAlex continue de marcher : recherche, prix de la nuit, stock, lot, bons. L'appli se prépare toute seule une fois par jour. Avant un salon, ce bouton télécharge en plus le lecteur de numéros et les photos de ton stock.</div>
         <div id="offInfo"></div>
-        <button id="offPrep" class="sec">Tout préparer maintenant</button>
+        <button id="offPrep" class="sec">📴 Tout préparer maintenant</button>
         <div class="small">Pas disponible hors ligne : photos des cartes jamais affichées, liens Cardmarket / eBay / Vinted, scan photo la première fois. Tes ajouts au stock se synchronisent dès que le réseau revient.</div>
       </div>
       <div class="box">
@@ -296,6 +299,7 @@ var r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
     <div class="navBrand"><span class="lo"><i></i><span>Poké<b>Alex</b></span></span></div>
     <button data-t="recherche" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Recherche</button>
     <button data-t="inv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="admOnly">Stock</span><span class="usrOnly">Collection</span></button>
+    <button data-t="ventes" class="essOnly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Ventes<b id="navTodo" hidden></b></button>
     <button data-t="marche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5-5h-13z"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/></svg>Marché</button>
     <button data-t="bilan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg>Bilan</button>
     <button data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
