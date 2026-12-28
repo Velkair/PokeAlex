@@ -281,7 +281,7 @@ window.nx=im=>{const r=(im.dataset.f||'').split('|').filter(Boolean);
   if(r.length){im.src=r.shift();im.dataset.f=r.join('|')}
   else{const d=document.createElement('div');d.className=im.className.includes('ph1')?'noimg':'noimg';d.textContent='Pas de photo';im.replaceWith(d)}};
 document.addEventListener('click',e=>{
-  const im=e.target.closest('img[data-z]');if(!im||!zoomData.has(im.dataset.z)||im.closest('#nameRes')||im.closest('.pick')||im.closest('.colC'))return;
+  const im=e.target.closest('img[data-z]');if(!im||!zoomData.has(im.dataset.z)||im.closest('#nameRes')||im.closest('.pick')||im.closest('.colC,.dxC,.dxS,[data-trk]'))return;
   e.preventDefault();e.stopPropagation();
   const ph=photos(zoomData.get(im.dataset.z),true);
   $('#zoom').innerHTML=`<img src="${esc(ph[0]||im.src)}" data-f="${esc(ph.slice(1).join('|'))}" alt="" onerror="this.dataset.f?nx(this):this.remove()">`;
@@ -785,7 +785,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-seen]');if
   // toujours LA carte touchée (avant : on relançait la recherche du numéro → « 130 » ouvrait la promo Scalpereur au lieu de Sulfura 130/128)
   padMode(false);showCard(b.dataset.seen,x?.lang||LANG,'Carte récente');});
 /* Historique quotidien de la valeur du stock (courbe façon Revolut) */
-function recVal(v){const H=ls.get('valH',{}),k=new Date().toISOString().slice(0,10);H[k]=Math.round(v*100)/100;const ks=Object.keys(H).sort();while(ks.length>120)delete H[ks.shift()];ls.set('valH',H)}
+function recVal(v){const H=ls.get('valH',{}),k=new Date().toISOString().slice(0,10);H[k]=Math.round(v*100)/100;const ks=Object.keys(H).sort();while(ks.length>400)delete H[ks.shift()];ls.set('valH',H)}
 function valSpark(){const H=ls.get('valH',{}),ks=Object.keys(H).sort().slice(-60),v=ks.map(k=>H[k]);
   if(v.length<2)return `<span class="hs0">La courbe de ta valeur se remplit jour après jour</span>`;
   const mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1,W=300,Hh=46,pts=v.map((y,i)=>[i/(v.length-1)*W,Hh-4-(y-mn)/r*(Hh-10)]);
@@ -799,7 +799,7 @@ function idle(){
   $('#res').innerHTML=cartBar()+`<div class="hello"><span class="eyb"><i></i>COMPTOIR · ${L().flag} CARTES ${L().adjs.toUpperCase()}</span>
     <div class="big serif">Une carte, un numéro,<br><span class="c1">ton</span> <span class="c2">prix.</span></div>
     <div class="gtip2">${jv?'Le numéro est en bas de la carte · anciennes cartes : « No. 026 »':'Le numéro est en bas à gauche de la carte, ex. '+esc(ex0)}</div>
-    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button>${USER&&!LITE?`<button class="catBtn" data-colscan="1">📷 Scanner mes cartes</button><button class="catBtn" data-binder="1">📒 Page de classeur</button><button class="catBtn" data-hgo="lot">💶 Vendre à ${esc(brandName())}</button>`:''}<button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button><button class="catBtn pro" data-binder="1">📒 Page de classeur</button><button class="catBtn pro" data-serie="1">📷 Rachat en série</button></div>
+    <div class="homeRow"><button class="catBtn" data-cat="">📚 Toutes les séries ${L().code}</button>${USER&&!LITE?`<button class="catBtn" data-colscan="1">📷 Scanner mes cartes</button><button class="catBtn" data-binder="1">📒 Page de classeur</button><button class="catBtn" data-hgo="lot">💶 Vendre à ${esc(brandName())}</button>`:''}<button class="catBtn pro${lotMode?' on':''}" data-lotmode-t="1">${lotMode?'📦 Mode lot <b>activé</b>':'📦 Mode lot'}</button><button class="catBtn pro" data-binder="1">📒 Page de classeur</button><button class="catBtn pro" data-hgo="trade">🔄 Échange</button><button class="catBtn pro" data-serie="1">📷 Rachat en série</button></div>
     ${DESK?'<div class="sub">Tape le numéro au clavier : la recherche part toute seule dès qu\'il est complet.</div>':''}
     <div id="hbBox"></div>
     ${seenHTML()}
@@ -1055,6 +1055,7 @@ document.addEventListener('click',e=>{
   else if(w==='lot'){lot.length||USER?openLot():camStart('serie')}
   else if(w==='web'){isf.mode='web';setTab('inv')}
   else if(w==='series')seriesOpen();
+  else if(XV[w]){isf.mode=w;setTab('inv')}
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.hbk){hbSave()}});
 
@@ -1230,12 +1231,12 @@ function invView(){
   // 3 onglets principaux (+ rachats clients s'ils sont ouverts) ; le reste dans « Plus »
   const imB=([k,l])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}">${l}</button>`;
   if(USER)$('#iMode').innerHTML=[['stock','Mes cartes'],['series','Séries']].map(imB).join('');
-  else{const main=[['stock','Stock'],...(PUB_FULL?[['web',`Rachats${rqNew()?' ('+rqNew()+')':''}`]]:[]),['grad','Gradées'],['sold','Ventes'],['reg','Achats']],more=[['series','📚 Séries','Tes cartes rangées par série'],['scelle','📦 Scellé','Boosters, coffrets, displays'],['contacts','👥 Contacts','Acheteurs et vendeurs']],cur=more.find(m=>m[0]===isf.mode);
+  else{const main=[['stock','Stock'],...(PUB_FULL?[['web',`Rachats${rqNew()?' ('+rqNew()+')':''}`]]:[]),['grad','Gradées'],['sold','Ventes'],['reg','Achats']],more=[['ana','📊 Analyse','Courbe, hausses et baisses, répartition'],['trade','🔄 Échange','Est-ce que cet échange est bon pour toi ?'],['dbl','🗂️ Doublons','Ce que tu as en trop, à vendre'],['dex','📖 Pokédex','Les Pokémon que tu as, par génération'],['series','📚 Séries','Tes cartes rangées par série'],['scelle','📦 Scellé','Boosters, coffrets, displays'],['contacts','👥 Contacts','Acheteurs et vendeurs']],cur=more.find(m=>m[0]===isf.mode);
     $('#iMode').innerHTML=main.map(imB).join('')+`<button data-imore="1" class="imMore${cur?' on':''}" aria-expanded="${imOpen}">${cur?cur[1].replace(/^\S+ /,''):'Plus'} <span aria-hidden="true">${imOpen?'▴':'▾'}</span></button>`
       +(imOpen?`<div class="imMenu">${more.map(([k,l,d])=>`<button data-im="${k}" class="${isf.mode===k?'on':''}"><b>${l}</b><i>${d}</i></button>`).join('')}</div>`:'')}
   $('#iLang').innerHTML=L2.map(([k,l])=>`<button data-il="${k}" class="${isf.lang===k?'on':''}">${l}</button>`).join('');
-  const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';
-  $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish'||isf.mode==='grad';$('#iAdd').parentElement.style.display=isf.mode==='grad'?'none':'';
+  const xm=isf.mode==='reg'||isf.mode==='stats'||isf.mode==='contacts'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle'||!!XV[isf.mode];
+  $('#iLang').hidden=xm;$('#iQ').parentElement.hidden=isf.mode==='stats'||isf.mode==='cl'||isf.mode==='series'||isf.mode==='scelle';$('#iQ').parentElement.classList.toggle('offx',['trade','ana','dbl'].includes(isf.mode));$('#iFltP').style.display=XV[isf.mode]?'none':'';$('#iFlt').style.display=XV[isf.mode]?'none':'';$('#iAdd').parentElement.hidden=xm||isf.mode==='wish'||isf.mode==='grad';$('#iAdd').parentElement.classList.toggle('offx',isf.mode==='grad'||!!XV[isf.mode]);
   $('#iSt').innerHTML=isf.mode!=='stock'||USER?'':[['all','Tous statuts'],...Object.entries(STATUS),['dort',`😴 Qui dort (${STK().filter(sleeps).length})`]].map(([k,l])=>`<button data-is="${k}" class="${isf.st===k?'on':''}">${l}</button>`).join('');
   const cls=classeurs();if(isf.cl!=='all'&&isf.cl!=='none'&&!cls.includes(isf.cl))isf.cl='all';
   $('#iCl').innerHTML=`<option value="all">Tous les classeurs</option>${cls.map(c=>`<option ${isf.cl===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="none" ${isf.cl==='none'?'selected':''}>Pas encore rangées</option>`;
@@ -1258,6 +1259,7 @@ function invList(){try{fltUI()}catch(e){}try{vtBadge()}catch(e){}
   if(isf.mode==='series')return seriesList();
   if(isf.mode==='scelle')return sealedList();
   if(isf.mode==='grad')return gradList();
+  if(XV[isf.mode])return XV[isf.mode]();
   if(isf.mode==='sold')return soldList(SOLD().filter(match));
   let it=STK().filter(i=>match(i)&&(isf.st==='all'||(isf.st==='dort'?sleeps(i):stOf(i)===isf.st))&&(isf.cl==='all'||(isf.cl==='none'?!i.cl:i.cl===isf.cl)));
   const cmp={a:(a,b)=>(a.bd||a.t)-(b.bd||b.t),f:(a,b)=>(b.rate||0)-(a.rate||0)||b.t-a.t,q:(a,b)=>b.q-a.q,p:(a,b)=>(VP(b)||0)-(VP(a)||0),l:(a,b)=>a.lang.localeCompare(b.lang),t:(a,b)=>b.t-a.t,v:(a,b)=>(VP(b)||0)*b.q-(VP(a)||0)*a.q,n:(a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr'),s:(a,b)=>(a.sn||'').localeCompare(b.sn||'','fr')||ncmp(a.no,b.no),r:locCmp,e:(a,b)=>ncmp(a.et,b.et),st:(a,b)=>stOf(a).localeCompare(stOf(b))}[isf.sort]||((a,b)=>b.t-a.t);
@@ -3063,6 +3065,137 @@ document.addEventListener('click',async e=>{const T=s=>e.target.closest(s);let b
   if(b=T('[data-grco]')){F.co=b.dataset.grco;grForm(1);return}
   if(b=T('[data-grn]')){F.n=b.dataset.grn;grForm(1);return}
   if(T('#grSv'))grSave()});
+/* ================= Idées reprises des meilleures applis (déc. 2026) : Échange, Analyse, Pokédex, Doublons ================= */
+/* ---------- Échange : ce que je donne / ce que je reçois, valeur selon l'état, soulte en argent ---------- */
+let TR=ls.get('trd',null)||{g:[],r:[],cash:'',pc:100};let trS='g',trQ='',trSeq=0;
+const trLog=()=>ls.get('trades',[]),trSave=()=>ls.set('trd',TR);
+const trBase=x=>x.p==null?null:Math.round(x.p*sellPct(x.et)/100*100)/100; // cote selon l'état
+const trV=x=>x.v??trBase(x);
+function trSum(){const s=(L,m)=>L.reduce((a,x)=>a+(trV(x)||0)*x.q*m,0),G=s(TR.g,1),Rv=s(TR.r,1),Rk=Rv*TR.pc/100,c=parseEur(TR.cash)||0;return {G,Rv,Rk,c,d:Rk+c-G}} // c > 0 : on me donne de l'argent
+function trVerdict(){const S=trSum(),ref=Math.max(S.G,S.Rk,.01),r=S.d/ref,ko=[...TR.g,...TR.r].some(x=>trV(x)==null);
+  if(!TR.g.length&&!TR.r.length)return '<div class="trVd">Ajoute les cartes de chaque côté : le verdict s\'affiche ici.</div>';
+  const cls=ko?'mid':r>=-.03?'ok':r>=-.1?'mid':'ko',t=ko?'Il manque un prix':Math.abs(r)<=.03?'Échange équilibré':S.d>0?`Bon pour toi : +${eur(S.d)}`:`Tu perds ${eur(-S.d)}`;
+  return `<div class="trVd ${cls}"><b>${t}</b><span>${ko?'Touche « prix ? » pour le saisir.':S.d<-.5&&r<-.03?`Demande <b>${eur(Math.ceil(-S.d))}</b> en plus, ou retire une carte.`:S.d>.5&&r>.03?'Tu peux ajouter une petite carte pour conclure.':'Les deux côtés se valent.'}</span></div>`}
+function tradeView(){
+  const S=trSum(),row=(x,s,n)=>`<div class="trR">${imgTag({id:x.id,no:x.no,sid:x.sid,image:x.img,lang:x.lang})}<div class="trM"><b>${esc(x.fr||x.n)}</b><span>${esc(x.sn||x.sid)} · ${esc(x.pr||x.no)}${x.q>1?' · ×'+x.q:''}</span>
+    <div class="trE">${x.gr?`<span class="ic gr">${esc(grLab(x.gr.co,x.gr.n))}</span>`:`<select data-tret="${s}|${n}" aria-label="État">${ETATS.map(([k])=>`<option ${(x.et||'NM')===k?'selected':''}>${k}</option>`).join('')}</select>`}<button data-trq="${s}|${n}|-1" aria-label="Moins">−</button><button data-trq="${s}|${n}|1" aria-label="Plus">+</button></div></div>
+    <button class="trP${trV(x)==null?' miss':''}" data-trp="${s}|${n}">${x.load?'…':trV(x)==null?'prix ?':eur(trV(x)*x.q)}${x.v!=null?'<i>modifié</i>':''}</button></div>`;
+  const side=(s,t,L,v)=>`<div class="trB"><div class="trH"><b>${t}</b><span>${eur(v)}</span></div>${L.map((x,n)=>row(x,s,n)).join('')}<button class="sec" data-tradd="${s}">＋ ${s==='g'?'Une carte de mon stock':'Une carte de l\'autre'}</button></div>`;
+  totPairs([['Je donne',eur(S.G)],['Je reçois',eur(S.Rv+Math.max(0,S.c)),'okc'],['Écart',(S.d>=0?'+':'')+eur(S.d),S.d>=-.5?'okc':'koc']]);
+  const lg=trLog();
+  $('#iList').innerHTML=`<div id="trVd">${trVerdict()}</div><div class="trW">${side('g','Je donne',TR.g,S.G)}${side('r','Je reçois',TR.r,S.Rv)}</div>
+  <div class="statB"><div class="edg2"><label>Argent en plus (−10 si c'est toi qui donnes)<div class="eu"><input id="trC" inputmode="text" autocomplete="off" placeholder="0" value="${esc(TR.cash||'')}"><span>€</span></div></label><label>Je compte ses cartes à<select id="trPc">${[100,95,90,85,80,75,70].map(p=>`<option value="${p}" ${TR.pc===p?'selected':''}>${p} % de la cote</option>`).join('')}</select></label></div>
+  <div class="small">Moins de 100 % : ta marge pour revendre ce que tu reçois.</div></div>
+  <button class="addInv" id="trOk" ${TR.r.length&&TR.g.length?'':'disabled'}>✓ Échange fait : mettre mon stock à jour</button>
+  ${TR.g.length||TR.r.length?'<button class="sec" id="trX" style="width:100%">Tout effacer</button>':''}
+  ${lg.length?`<div class="statB" style="margin-top:12px"><h3>Derniers échanges</h3>${lg.slice(0,8).map((t,n)=>`<div class="row2"><span>${new Date(t.d).toLocaleDateString('fr-FR')} · ${esc(t.g.join(', '))} → ${esc(t.r.join(', '))}</span><b class="${t.e>=0?'okc':'koc'}">${t.e>=0?'+':''}${eur(t.e)}</b></div>${n===0&&t.u?'<button class="lnk2" id="trUndo">Annuler ce dernier échange</button>':''}`).join('')}</div>`:''}`}
+function trPick(s){trS=s;trQ='';gSheet(`<h2>${s==='g'?'Une carte de mon stock':'La carte de l\'autre'}</h2>${s==='g'?'':`<div class="chips">${Object.entries(LANGS).map(([k,x])=>`<button data-trl="${k}" class="${LANG===k?'on':''}">${x.flag} ${x.code}</button>`).join('')}</div>`}
+  <input id="trI" class="grQ" placeholder="Numéro ou nom" autocomplete="off" autocapitalize="off"><div class="asL pkL" id="trL"></div><button class="close" data-gclose="1">Fermer</button>`);trFind();setTimeout(()=>$('#trI')?.focus(),60)}
+// recherche commune : numéro (199/165) ou mots (nom, série)
+function catFind(q){const p=/\d/.test(q)&&!/[a-zà-ü]{3,}/i.test(q)?parse(q)||parseLoose(q):null;let H=p?find(p):[];
+  if(!H.length){const w=fold(q).split(/\s+/).filter(Boolean);H=[...byId.values()].filter(o=>{const t=fold([o.n,o.fr,setOf(o.sid).n,o.sid,grPr(o)].join(' '));return w.every(x=>t.includes(x))})}
+  return [...H].sort(newest)}
+async function trFind(){const q=trQ.trim(),sq=++trSeq,li=(k,im,b,i,p)=>`<button class="asR" data-trk="${esc(k)}">${im}<span><b>${esc(b)}</b><i>${esc(i)}</i></span>${p?`<em>${p}</em>`:''}</button>`;
+  if(trS==='g'){const w=fold(q).split(/\s+/).filter(Boolean),used=k=>TR.g.filter(x=>x.k===k).reduce((a,x)=>a+x.q,0);
+    const L=STK().filter(i=>stOf(i)!=='garde'&&i.q>used(i.k)&&w.every(x=>fold([i.n,i.fr,i.sn,i.pr,i.et].join(' ')).includes(x))).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
+    $('#trL').innerHTML=L.slice(0,40).map(i=>li(i.k,imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}),i.fr||i.n,`${i.lang==='ja'?i.sid:i.sn} · ${i.pr||i.no}${i.gr?' · '+grLab(i.gr.co,i.gr.n):i.et?' · '+i.et:''}`,VP(i)!=null?eur(VP(i)):'')).join('')||'<div class="msg">Aucune carte dans ton stock.</div>';return}
+  if(q.length<2){$('#trL').innerHTML='';return}
+  try{await loadDB()}catch(e){$('#trL')&&($('#trL').innerHTML='<div class="msg">Pas de connexion.</div>');return}
+  if(sq!==trSeq||!$('#trL'))return;const H=catFind(q);
+  $('#trL').innerHTML=H.slice(0,40).map(o=>li(o.id,imgTag({...imgObj(o),lang:LANG}),o.fr||o.n,`${setOf(o.sid).n||o.sid} · ${grPr(o)}`)).join('')||'<div class="msg">Aucune carte trouvée.</div>'}
+async function trTake(k){
+  if(trS==='g'){const i=inv.find(x=>x.k===k);if(!i)return;const h=TR.g.find(x=>x.k===k);if(h)h.q++;else TR.g.push({k,id:i.id,lang:i.lang,n:i.n,fr:i.fr||'',sid:i.sid,sn:i.sn,no:i.no,pr:i.pr,img:i.img,et:i.et||'NM',q:1,p:i.gr?i.gr.v:i.price,gr:i.gr?{co:i.gr.co,n:i.gr.n}:undefined,...(i.gr&&i.gr.v!=null?{v:i.gr.v}:{})})}
+  else{const o=byId.get(k);if(!o)return;const x={id:o.id,lang:LANG,n:o.n,fr:o.fr||'',sid:o.sid,sn:setOf(o.sid).n||o.sid,no:o.no,pr:grPr(o),img:imgObj(o).image||null,et:'NM',q:1,p:null,load:1};TR.r.push(x);
+    fetchCard(o.id,LANG).then(v=>{const st=makeState(v.d);x.p=decide(st.vs[st.sel],st)?.price??null;x.pid=v.d.pricing?.cardmarket?.idProduct||null}).catch(()=>{}).finally(()=>{delete x.load;trSave();if(tab==='inv'&&isf.mode==='trade')tradeView()})}
+  trSave();gClose();tradeView()}
+function trDone(){
+  const S=trSum(),bad=TR.g.find(x=>{const i=inv.find(y=>y.k===x.k);return !i||i.st==='vendu'||i.q<x.q});if(bad){toast(`${bad.fr||bad.n} n'est plus dans ton stock`);return}
+  // prix payé des cartes reçues = ce que m'ont coûté celles que je donne (± argent), réparti selon la valeur : la marge reste juste à la revente
+  const pay=TR.g.map(x=>{const i=inv.find(y=>y.k===x.k);return i.paid!=null?i.paid*x.q:null}),cost=pay.every(p=>p!=null)?Math.max(0,pay.reduce((a,b)=>a+b,0)-S.c):null,nr=TR.r.reduce((a,x)=>a+x.q,0);
+  const undo={del:[],put:[],dec:[]},nm=x=>x.fr||x.n,note='Échange du '+new Date().toLocaleDateString('fr-FR')+' contre '+TR.g.map(nm).join(', ');
+  for(const x of TR.g){const i=inv.find(y=>y.k===x.k);undo.put.push(JSON.parse(JSON.stringify(i)));if(i.q>x.q){i.q-=x.q;i.u=Date.now()}else delItem(i)}
+  TR.r.forEach((x,n)=>{const paid=cost==null?null:Math.round(cost*(S.Rv>0?(trV(x)||0)/S.Rv:1/nr)*100)/100,k=invKey(x.id,x.lang,'')+'#e'+Date.now().toString(36)+n;
+    inv.unshift({k,id:x.id,lang:x.lang,n:x.n,fr:x.fr,sid:x.sid,sn:x.sn,no:x.no,pr:x.pr,lab:'',img:x.img,price:x.p,pt:Date.now(),pid:x.pid||null,et:x.et,q:x.q,...(paid!=null?{paid}:{}),src:'Échange',bd:Date.now(),note,t:Date.now(),u:Date.now()});undo.del.push(k)});
+  const L=trLog();L.forEach(t=>delete t.u);L.unshift({d:Date.now(),g:TR.g.map(nm),r:TR.r.map(nm),e:Math.round(S.d*100)/100,u:undo});ls.set('trades',L.slice(0,40));
+  saveInv();TR={g:[],r:[],cash:'',pc:TR.pc};trSave();tradeView();toast('🔄 Échange enregistré, stock à jour')}
+function trUndo(){const L=trLog(),u=L[0]?.u;if(!u)return;
+  if(u.del.some(k=>!inv.some(i=>i.k===k&&i.st!=='vendu'))){toast('Impossible : une carte reçue a déjà été vendue ou retirée');return}
+  for(const k of u.del)delItem(inv.find(i=>i.k===k));for(const o of u.put){inv=inv.filter(i=>i.k!==o.k);inv.unshift({...o,u:Date.now()+1});delete invDel[o.k]}ls.set('invDel',invDel);
+  L.shift();ls.set('trades',L);saveInv();tradeView();toast('Échange annulé, stock remis comme avant')}
+/* ---------- Analyse du stock : courbe, hausses / baisses, répartition ---------- */
+let anaR=30,anaSeq=0;
+function anaCurve(){const H=ls.get('valH',{}),lim=new Date(Date.now()-anaR*DAY).toISOString().slice(0,10),ks=Object.keys(H).sort().filter(k=>k>=lim),v=ks.map(k=>H[k]);
+  if(v.length<2)return '<div class="small">La courbe se remplit chaque jour où tu ouvres l\'appli.</div>';
+  const mn=Math.min(...v),mx=Math.max(...v),W=320,Hh=110,r=mx-mn||1,t0=+new Date(ks[0]),t1=+new Date(ks[ks.length-1]),X=k=>(new Date(k)-t0)/(t1-t0||1)*W,Y=y=>Hh-8-(y-mn)/r*(Hh-20),d=ks.map((k,i)=>(i?'L':'M')+X(k).toFixed(1)+' '+Y(v[i]).toFixed(1)).join(' '),dv=v[v.length-1]-v[0],dd=k=>new Date(k).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  return `<div class="anaV"><b>${eur(v[v.length-1])}</b><span class="${dv>=0?'okc':'koc'}">${dv>=0?'+':''}${eur(dv)}${v[0]>0?` (${dv>=0?'+':''}${(dv/v[0]*100).toFixed(1).replace('.',',')} %)`:''}</span></div><svg class="anaS" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Valeur du stock"><path d="${d} L${W} ${Hh} L0 ${Hh}Z" fill="var(--pri)" opacity=".12"/><path d="${d}" fill="none" stroke="var(--pri)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="anaX"><span>${dd(ks[0])}</span><span>bas ${eur(mn)} · haut ${eur(mx)}</span><span>${dd(ks[ks.length-1])}</span></div><div class="small">Comprend tes ajouts et tes ventes, pas seulement la variation des prix.</div>`}
+async function anaMoves(){const S=STK().filter(i=>i.lang==='fr'&&!i.gr&&i.price),sids=[...new Set(S.map(i=>i.sid))],H=new Map();
+  for(let i=0;i<sids.length;i+=8)await Promise.all(sids.slice(i,i+8).map(async s=>H.set(s,await loadHist(s))));
+  const lim=new Date(Date.now()-anaR*DAY).toISOString().slice(0,10),out=[];
+  for(const i of S){const h=H.get(i.sid),a=h?.p?.[i.id];if(!a)continue;const p=a.map((y,n)=>[h.days[n],y]).filter(x=>x[1]>0&&x[0]>=lim);if(p.length<4)continue;const f=x=>x.reduce((s,y)=>s+y[1],0)/x.length,a0=f(p.slice(0,2)),a1=f(p.slice(-2)); // moyenne de 2 nuits : un relevé isolé ne fausse rien
+    const e=(a1-a0)*sellPct(i.et)/100*i.q;if(Math.abs(a1/a0-1)>=.05&&Math.abs(e)>=.3)out.push({i,r:a1/a0-1,e,days:Math.round((new Date(p[p.length-1][0])-new Date(p[0][0]))/DAY)})}
+  return out.sort((a,b)=>b.e-a.e)}
+function anaView(){
+  const S=STK(),V=i=>(VP(i)||0)*i.q,val=S.reduce((a,i)=>a+V(i),0),wp=S.filter(i=>i.paid!=null),paid=wp.reduce((a,i)=>a+i.paid*i.q,0),lat=wp.reduce((a,i)=>a+V(i),0)-paid,n=S.reduce((a,i)=>a+i.q,0);recVal(val);
+  totPairs([['Valeur du stock',eur(val),'okc'],['Cartes',String(n)],...(wp.length?[[`Gain possible (${wp.length} cartes avec prix payé)`,(lat>=0?'+':'')+eur(lat),lat>=0?'okc':'koc']]:[])]);
+  if(!S.length){$('#iList').innerHTML='<div class="msg">Ajoute des cartes à ton stock pour voir l\'analyse.</div>';return}
+  const grp=(f,k=99)=>{const m=new Map();for(const i of S){const g=f(i),x=m.get(g)||{v:0,n:0};x.v+=V(i);x.n+=i.q;m.set(g,x)}return [...m.entries()].sort((a,b)=>b[1].v-a[1].v).slice(0,k)};
+  const bars=L=>{const mx=Math.max(.01,...L.map(x=>x[1].v));return L.map(([k,x])=>`<div class="anaB"><span>${esc(k)}</span><i><u style="width:${Math.max(1,x.v/mx*100)}%"></u></i><b>${eur(x.v)}</b><em>${x.n}</em></div>`).join('')};
+  const TRN=[[50,'50 € et plus'],[20,'20 à 50 €'],[5,'5 à 20 €'],[1,'1 à 5 €'],[0,'moins de 1 €']],tr=TRN.map(([m,l],n)=>{const X=S.filter(i=>{const v=VP(i)||0;return v>=m&&(n===0||v<TRN[n-1][0])});return [l,{v:X.reduce((a,i)=>a+V(i),0),n:X.reduce((a,i)=>a+i.q,0)}]}).filter(x=>x[1].n);
+  const top=[...S].sort((a,b)=>V(b)-V(a)).slice(0,10),pt=val?Math.round(top.reduce((a,i)=>a+V(i),0)/val*100):0,low=tr.find(x=>x[0]==='moins de 1 €')?.[1];
+  $('#iList').innerHTML=`<div class="statB"><div class="chips seg">${[[30,'1 mois'],[90,'3 mois'],[180,'6 mois'],[365,'1 an']].map(([k,l])=>`<button data-anar="${k}" class="${anaR===k?'on':''}">${l}</button>`).join('')}</div>${anaCurve()}</div>
+  <div class="statB"><h3>Ce qui bouge dans ton stock</h3><div id="anaM"><span class="spin sm"></span></div></div>
+  <div class="statB"><h3>À retenir</h3><div class="small anaT"><p>Tes 10 cartes les plus chères font <b>${pt} %</b> de la valeur.${pt>=50?' Mets-les en vente en premier : c\'est là qu\'est ton argent.':''}</p>${low&&low.n>=20?`<p><b>${low.n}</b> cartes à moins de 1 € valent <b>${eur(low.v)}</b> au total : vends-les en lots plutôt qu'à l'unité.</p>`:''}${wp.length<S.length?`<p>Prix payé manquant sur <b>${S.length-wp.length}</b> cartes : sans lui, le gain affiché est incomplet.</p>`:''}</div></div>
+  <div class="statB"><h3>Tes 10 plus belles cartes</h3>${top.map(i=>`<button class="anaC" data-anak="${esc(i.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}</i></span><b>${eur(V(i))}</b></button>`).join('')}</div>
+  <div class="statB"><h3>Par prix</h3>${bars(tr)}</div><div class="statB"><h3>Par série</h3>${bars(grp(i=>i.lang==='ja'?i.sid:i.sn||i.sid,8))}</div>
+  <div class="statB"><h3>Par état</h3>${bars(grp(i=>i.gr?'Gradées':i.et||'Pas renseigné'))}</div><div class="statB"><h3>Par langue</h3>${bars(grp(i=>LANGS[i.lang]?.code||i.lang))}</div>`;
+  const sq=++anaSeq;anaMoves().then(M=>{const el=$('#anaM');if(!el||sq!==anaSeq)return;const up=M.filter(x=>x.e>0).slice(0,5),dn=M.filter(x=>x.e<0).reverse().slice(0,5),dy=Math.max(0,...M.map(x=>x.days)),li=x=>`<button class="anaC" data-anak="${esc(x.i.k)}">${imgTag({id:x.i.id,no:x.i.no,sid:x.i.sid,image:x.i.img,lang:x.i.lang})}<span><b>${esc(x.i.fr||x.i.n)}</b><i>${esc(x.i.sn)} · ${esc(x.i.pr||x.i.no)}</i></span><b class="${x.e>0?'okc':'koc'}">${x.e>0?'+':''}${eur(x.e)}<i>${x.r>0?'+':''}${Math.round(x.r*100)} %</i></b></button>`;
+    el.innerHTML=M.length?`${up.length?`<div class="edsec">En hausse</div>${up.map(li).join('')}`:''}${dn.length?`<div class="edsec">En baisse : à vendre vite ?</div>${dn.map(li).join('')}`:''}<div class="small">Sur ${dy} jours de relevés, cartes françaises.</div>`:'<div class="small">Rien de notable : moins de 5 % de variation sur la période.</div>'}).catch(()=>{const el=$('#anaM');if(el)el.innerHTML='<div class="small">Historique indisponible sans réseau.</div>'})}
+/* ---------- Pokédex : quels Pokémon j'ai, génération par génération ---------- */
+const DXG=[[1,151,'Kanto'],[152,251,'Johto'],[252,386,'Hoenn'],[387,493,'Sinnoh'],[494,649,'Unys'],[650,721,'Kalos'],[722,809,'Alola'],[810,905,'Galar'],[906,1025,'Paldea']];
+let DX=null,dxG=0,dxF='all';const dxIdx=new Map();
+const dxN=s=>fold(s).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/’/g,"'").replace(/\s*([♂♀])/g,'$1').replace(/\s+/g,' ').trim();
+async function dxLoad(){if(DX)return DX;const F=await loadJPN(),E=await loadJPEN();if(!F||!Object.keys(E).length)throw 0;const J=Object.keys(E);
+  // noms cherchés mot à mot dans une table (rapide : 17 000 cartes) ; le nom le plus long gagne (Mewtwo ≠ Mew, Porygon-Z ≠ Porygon)
+  const fr=J.map(j=>F[j]),en=J.map(j=>E[j]),mk=L=>new Map(L.map((n,i)=>[dxN(n),i+1])),FR=mk(fr),EN=mk(en);
+  const of=(s,m)=>{const w=dxN(s).split(/([\s\-'&(),]+)/),o=[];for(let i=0;i<w.length;i+=2)for(let j=Math.min(w.length,i+7);j>i;j-=2){const n=m.get(w.slice(i,j).join(''));if(n){if(!o.includes(n))o.push(n);i=j-1;break}}return o};
+  return DX={fr,of:(n,frn,lg)=>of(lg==='fr'?n:lg==='ja'?frn||'':n,lg==='en'?EN:FR)}}
+async function dexView(){
+  $('#iList').innerHTML='<div class="spin"></div>';let D;try{D=await dxLoad()}catch(e){$('#iList').innerHTML='<div class="msg">Pokédex indisponible sans réseau.</div>';return}
+  if(tab!=='inv'||isf.mode!=='dex')return;const own=new Map();for(const i of STK())for(const n of D.of(i.n,i.fr,i.lang)){const x=own.get(n)||{q:0,b:null};x.q+=i.q;if(!x.b||(VP(i)||0)>(VP(x.b)||0))x.b=i;own.set(n,x)}
+  const cnt=([a,b])=>{let c=0;for(let n=a;n<=b;n++)if(own.has(n))c++;return c},g=DXG[dxG],q=dxN(isf.q||'');
+  totPairs([['Pokémon différents',`${own.size} / 1025`],[`Génération ${dxG+1} (${g[2]})`,`${cnt(g)} / ${g[1]-g[0]+1}`,'okc']]);
+  let L=[];if(q){for(let n=1;n<=1025;n++)if(dxN(D.fr[n-1]).includes(q)||String(n)===q)L.push(n)}else for(let n=g[0];n<=g[1];n++)L.push(n);
+  if(dxF!=='all')L=L.filter(n=>own.has(n)===(dxF==='have'));
+  $('#iList').innerHTML=`<div class="chips dxG">${DXG.map((x,i)=>`<button data-dxg="${i}" class="${i===dxG&&!q?'on':''}">${x[2]} <i>${cnt(x)}/${x[1]-x[0]+1}</i></button>`).join('')}</div><span class="pbar" style="height:8px;margin:4px 0 10px"><i style="width:${cnt(g)/(g[1]-g[0]+1)*100}%"></i></span>
+  <div class="chips seg">${[['all','Tous'],['have','J\'ai'],['miss','Il me manque']].map(([k,l])=>`<button data-dxf="${k}" class="${dxF===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="dxL">${L.map(n=>{const x=own.get(n),b=x?.b;return `<button class="dxC${x?' own':''}" data-dxp="${n}">${b?imgTag({id:b.id,no:b.no,sid:b.sid,image:b.img,lang:b.lang}):`<span class="dx0">${n}</span>`}<b>${esc(D.fr[n-1])}</b><i>N° ${n}${x&&x.q>1?` · ×${x.q}`:''}</i></button>`}).join('')||'<div class="msg">Aucun Pokémon ici.</div>'}</div>`}
+async function dexSheet(n){gSheet('<div class="spin"></div>');const D=await dxLoad();await loadDB();const lg=LANG;
+  if(!dxIdx.has(lg)){const m=new Map();for(const o of byId.values())if(o.hp)for(const k of D.of(o.n,o.fr,lg)){if(!m.has(k))m.set(k,[]);m.get(k).push(o)}dxIdx.set(lg,m)}
+  const L=[...(dxIdx.get(lg).get(n)||[])].sort(newest),own=new Map();for(const i of STK())if(i.lang===lg)own.set(i.id,(own.get(i.id)||0)+i.q);L.sort((a,b)=>(own.has(b.id)?1:0)-(own.has(a.id)?1:0));
+  gSheet(`<h2>${esc(D.fr[n-1])}</h2><div class="small">N° ${n} · ${L.length} carte${L.length>1?'s':''} ${L_ADJ()} · tu en as ${L.filter(o=>own.has(o.id)).length}</div><div class="serG dxS">${L.slice(0,90).map(o=>{const q=own.get(o.id);return `<button class="scd ${q?'own':'miss'}" data-dxc="${esc(o.id)}">${imgTag(imgObj(o))}<span class="no">${esc(grPr(o))}</span>${q?`<em>×${q}</em>`:''}</button>`}).join('')}</div>${L.length>90?`<div class="small">Les 90 plus récentes sur ${L.length}.</div>`:''}<button class="close" data-gclose="1">Fermer</button>`)}
+const L_ADJ=()=>L().adjs||L().adj||'';
+/* ---------- Doublons : garde 1 exemplaire, vends le reste ---------- */
+function dblGroups(){const m=new Map();for(const i of STK())if(!i.gr&&stOf(i)!=='garde'){const k=i.lang+'|'+i.id+'|'+(i.lab||'').replace(/^(normale?|holo)$/i,'');(m.get(k)||m.set(k,[]).get(k)).push(i)}
+  return [...m.values()].map(x=>{x.sort((a,b)=>(VP(b)||0)-(VP(a)||0));const q=x.reduce((a,i)=>a+i.q,0);let r=q-1,v=0;for(const i of [...x].reverse()){const t=Math.min(i.q,r);v+=t*(saleP(i)||0);r-=t}return {x,q,ex:q-1,v}}).filter(g=>g.ex>0).sort((a,b)=>b.v-a.v)}
+function dblView(){const G=dblGroups(),n=G.reduce((a,g)=>a+g.ex,0),v=G.reduce((a,g)=>a+g.v,0),off=G.flatMap(g=>g.x).filter(i=>!i.pub?.v&&i.q>0).length;
+  totPairs([['Cartes en double',String(G.length)],['Exemplaires en trop',String(n)],['Ce que tu peux en tirer',eur(v),'okc']]);
+  $('#iList').innerHTML=G.length?`${off?`<button class="vtBtn" data-dblgo="1" style="margin:0 0 12px"><b>VINTED</b><span>Mettre mes doublons en ligne</span><i aria-hidden="true">›</i></button>`:''}${G.map(({x,q,ex,v})=>{const i=x[0];return `<button class="anaC dbl" data-anak="${esc(i.k)}">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)} · ${x.map(y=>`${y.q} ${y.et||''}`.trim()).join(' + ')}</i></span><b>×${q}<i>${eur(v)} en trop</i></b></button>`}).join('')}<div class="small">Calculé en gardant ton plus bel exemplaire de chaque carte.</div>`:'<div class="msg">Aucun doublon dans ton stock.</div>'}
+const XV={trade:tradeView,ana:anaView,dex:dexView,dbl:dblView};
+document.addEventListener('input',e=>{if(e.target.id==='trI'){trQ=e.target.value;clearTimeout(trFind.t);trFind.t=setTimeout(trFind,180)}
+  else if(e.target.id==='trC'){TR.cash=e.target.value;trSave();const b=$('#trVd');if(b)b.innerHTML=trVerdict()}});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-tret]');if(s){const [a,n]=s.dataset.tret.split('|');TR[a][n].et=s.value;delete TR[a][n].v;trSave();tradeView()}
+  else if(e.target.id==='trPc'){TR.pc=+e.target.value;trSave();tradeView()}else if(e.target.id==='trC')tradeView()});
+document.addEventListener('click',e=>{let b;const T=s=>e.target.closest(s);
+  if(b=T('[data-tradd]')){trPick(b.dataset.tradd);return}if(b=T('[data-trk]')){trTake(b.dataset.trk);return}
+  if(b=T('[data-trl]')){setLang(b.dataset.trl,true);trPick('r');return}
+  if(b=T('[data-trq]')){const [a,n,d]=b.dataset.trq.split('|'),x=TR[a][n];if(+d>0&&a==='g'&&x.q>=(inv.find(i=>i.k===x.k)?.q||0)){toast('Tu n\'en as pas plus dans ton stock');return}x.q+=+d;if(x.q<1)TR[a].splice(n,1);trSave();tradeView();return}
+  if(b=T('[data-trp]')){const [a,n]=b.dataset.trp.split('|'),x=TR[a][n];gSheet(`<h2>Prix de ${esc(x.fr||x.n)}</h2><div class="small">Cote en ${esc(x.et||'NM')} : ${trBase(x)!=null?eur(trBase(x)):'inconnue'}. Laisse vide pour la reprendre.</div><div class="eu"><input id="trPv" class="grQ" inputmode="decimal" autocomplete="off" value="${ieNum(x.v)}"><span>€</span></div><button class="addInv" data-trps="${a}|${n}">✓ Valider</button><button class="close" data-gclose="1">Fermer</button>`);setTimeout(()=>$('#trPv')?.focus(),60);return}
+  if(b=T('[data-trps]')){const [a,n]=b.dataset.trps.split('|'),t=$('#trPv').value.trim(),v=t?parseEur(t):null;if(t&&!(v>=0)){toast('Prix invalide');return}if(v==null)delete TR[a][n].v;else TR[a][n].v=v;trSave();gClose();tradeView();return}
+  if(T('#trOk')){trDone();return}if(T('#trUndo')){trUndo();return}if(T('#trX')){TR={g:[],r:[],cash:'',pc:TR.pc};trSave();tradeView();return}
+  if(b=T('[data-anar]')){anaR=+b.dataset.anar;anaView();return}if(b=T('[data-anak]')){invEdit(b.dataset.anak);return}
+  if(b=T('[data-dxg]')){dxG=+b.dataset.dxg;if(isf.q){isf.q='';$('#iQ').value=''}dexView();return}if(b=T('[data-dxf]')){dxF=b.dataset.dxf;dexView();return}
+  if(b=T('[data-dxp]')){dexSheet(+b.dataset.dxp);return}if(b=T('[data-dxc]')){const id=b.dataset.dxc;gClose();showCard(id,LANG);return}
+  if(T('[data-dblgo]')){const ks=dblGroups().flatMap(g=>g.x).filter(i=>!i.pub?.v).map(i=>i.k);if(ks.length){ANNQ={keys:ks,i:0,vt:1};annNext()}return}});
 /* ---------- Historique d'une carte (preuves en cas de litige) ---------- */
 async function histCard(k){const i=inv.find(x=>x.k===k);if(!i)return;const k0=i.from||i.k,pf=await idbGetK('kv','proof|'+k0);
   const D=t=>t?new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—',L=[];
@@ -4506,7 +4639,7 @@ function adText(i,plat){
   const L=[`${nm}${i.fr&&i.lang==='ja'&&i.n!==i.fr?` (${i.n})`:''} · ${i.lang==='ja'&&i.sn?i.sid+' – '+i.sn:se} · ${i.pr||i.no}`,''];
   if(i.gr){const tx=GRTX[i.gr.co]?.[i.gr.n];L.push(`Carte gradée : ${et}${tx?' ('+tx+')':''}`);if(i.gr.cert)L.push(`Certificat n° ${i.gr.cert}${GRURL[i.gr.co]?` (vérifiable sur le site de ${i.gr.co})`:''}`)}else if(et)L.push(`État : ${ETAT_TXT[et]} (${et})`);
   if(p)L.push('Prix : '+eur(p));
-  L.push('Langue : '+lg);if(ver)L.push('Version : '+ver);if(i.note&&!/^(Bon |Lot du )/.test(i.note))L.push('Remarque : '+i.note);
+  L.push('Langue : '+lg);if(ver)L.push('Version : '+ver);if(i.note&&!/^(Bon |Lot du |Échange du )/.test(i.note))L.push('Remarque : '+i.note);
   L.push('',i.gr?'Envoi soigné : boîtier emballé dans du papier bulle, en carton rigide, avec suivi.':'Envoi soigné : sleeve + toploader, sous enveloppe rigide.',plat==='ebay'?'Expédition rapide et suivie. Photos réelles de la carte vendue.':'N\'hésitez pas à regarder mes autres cartes, réduction sur les lots !');
   return {title,body:L.join('\n'),p};
 }
@@ -4610,7 +4743,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get LANG(){return LANG},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
