@@ -3149,7 +3149,27 @@ function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   <div class="small">Titre, description et prix sont prêts pour chaque carte. Dans l'ordre où tu as ajouté tes photos, puis les cartes sans photo.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
   <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${posN(i)}${esc(i.fr||i.n)}${i.q>1?` × ${i.q}`:''}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
-  ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
+  ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button><button class="sec" id="vtPack" style="width:100%">Préparer le dossier pour Claude</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
+// Dossier pour Claude : photos + annonces des cartes cochées, en un ou plusieurs fichiers (30 cartes chacun), pour remplir Vinted à la place d'Alex
+const VT_ETAT={NM:'Neuf sans étiquette',EX:'Très bon état',GD:'Bon état',LP:'Satisfaisant',PL:'Satisfaisant',PO:'Satisfaisant'};
+let VPK=null;
+async function vtPack(ks){const all=ks.map(k=>inv.find(i=>i.k===k)).filter(Boolean),L=all.filter(i=>hasPh(i)&&i.et&&saleP(i)!=null&&!i.gr),bad=all.filter(i=>!L.includes(i));
+  gSheet('<h2>Dossier pour Claude</h2><div class="spin"></div><div class="small" id="vpP">Préparation…</div><button class="close" data-gclose="1">Arrêter</button>');
+  const parts=[],lost=[];let F=[],A=[],me=VPK={};
+  const cut=async()=>{if(!A.length)return;const z=await zipFiles([new File([JSON.stringify({v:1,annonces:A},null,1)],'annonces.json'),...F]);parts.push(new File([z],`PokeAlex-Vinted-${parts.length+1}.zip`,{type:'application/zip'}));F=[];A=[]};
+  for(let n=0;n<L.length;n++){const i=L[n],el=$('#vpP');if(!el||VPK!==me)return;el.textContent=`Carte ${n+1} sur ${L.length}…`;await new Promise(r=>setTimeout(r,10));
+    try{const x=await phGet(i.k);if(!x){lost.push(i);continue}
+      const G={info:phInfo(i),F:await phA(x.f),B:await phA(x.b),O:x.o?.blob||null,cen:x.cen};await annBuild(G);G.urls.forEach(u=>URL.revokeObjectURL(u));
+      const a=adText(i,'vinted'),id=String(i.pos||n+1).padStart(3,'0'),ph=[];
+      for(let m=0;m<G.files.length;m++){const c=phShrink(await phCv(G.files[m]),1600),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.84)),nm=`${id}-${m+1}.jpg`;F.push(new File([b],nm));ph.push(nm)}
+      A.push({k:i.k,pos:i.pos||null,titre:a.title,description:a.body,prix:a.p,etat:i.et,etatVinted:VT_ETAT[i.et],langue:i.lang,q:i.q,photos:ph})}
+    catch(e){console.warn(e);lost.push(i)}
+    if(A.length===30)await cut()}
+  await cut();if(!$('#vpP')||VPK!==me)return;VPK={parts};const nb=L.length-lost.length,no=[...bad,...lost];
+  gSheet(`<h2>Dossier pour Claude</h2><div class="small">${nb?`<b>${nb} annonce${nb>1?'s':''} prête${nb>1?'s':''}</b>. Envoie ${parts.length>1?'ces fichiers':'ce fichier'} dans ta conversation avec Claude.`:'Aucune annonce prête.'}</div>
+    ${parts.map((f,n)=>`<button class="addInv" data-vpk="${n}">Envoyer le fichier${parts.length>1?` ${n+1} sur ${parts.length}`:''} · ${Math.max(1,Math.round(f.size/1e6))} Mo</button>`).join('')}
+    ${no.length?`<div class="small"><b>${no.length} carte${no.length>1?'s':''} à compléter</b> (photo, état ou prix manquant, ou carte gradée) : ${no.slice(0,12).map(i=>esc((i.pos?'n° '+i.pos+' ':'')+(i.fr||i.n))).join(', ')}${no.length>12?'…':''}</div>`:''}
+    <button class="close" data-gclose="1">Fermer</button>`)}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
   gSheet(`<h2>🛍️ Annonce Vinted</h2>
@@ -3181,6 +3201,10 @@ document.addEventListener('change',e=>{if(e.target.id==='vtAll'){document.queryS
 document.addEventListener('click',async e=>{
   if(e.target.closest('#iVinted')){vtSheet();return}
   if(e.target.closest('[data-vtshare]')&&ANN?.files){try{await navigator.share({files:ANN.files,title:ANN.info.n||'Photos'});toast('📸 Photos prêtes')}catch(x){if(x?.name!=='AbortError')toast('Partage impossible : touche chaque photo pour l\'enregistrer')}return}
+  if(e.target.closest('#vtPack')){const ks=[...document.querySelectorAll('.vtL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}vtPack(ks);return}
+  const vk=e.target.closest('[data-vpk]');if(vk&&VPK?.parts){const f=VPK.parts[+vk.dataset.vpk];
+    if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(x){if(x?.name!=='AbortError')toast('Envoi impossible : réessaie')}return}
+    const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('Fichier dans Téléchargements');return}
   if(e.target.closest('#vtGo')){const ks=[...document.querySelectorAll('.vtL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}ANNQ={keys:ks,i:0,vt:1};annNext();return}
   const c=e.target.closest('[data-vtc]');
   const ve=e.target.closest('[data-vte]');if(ve&&ANNQ){const i=inv.find(x=>x.k===ANNQ.keys[ANNQ.i]);if(i){i.et=ve.dataset.vte;touch(i);if(tab==='inv')invList();vtCard(i.k)}return}

@@ -50,6 +50,13 @@ with sync_playwright() as p:
         ok('une seule des 3 publiée', pg.evaluate("a=>__vt.inv.filter(i=>i.id===a&&i.pub&&i.pub.v).length", A) == 1); pg.click('#gIn .close'); pg.wait_for_timeout(200)
         pg.click('#nav button[data-t=inv]'); pg.wait_for_timeout(300); ok('numéros dans le stock', pg.locator('.essR .posN').count() == 5)
         if SHOTS: pg.screenshot(path=f'{SHOTS}/dbl-stock.png')
+        # dossier pour Claude : 1 fichier avec annonces + photos (la carte sans état est signalée)
+        import zipfile
+        pg.click('#nav button[data-t=ventes]'); pg.wait_for_timeout(200); pg.click('[data-essvt]'); pg.wait_for_timeout(200); pg.click('#vtPack'); pg.wait_for_selector('[data-vpk]')
+        with pg.expect_download() as dl: pg.click('[data-vpk]')
+        z = zipfile.ZipFile(dl.value.path()); J = json.loads(z.read('annonces.json'))['annonces']; ok('dossier pour Claude lisible', z.testzip() is None and [a['pos'] for a in J] == [3, 4, 5] and all(len(a['photos']) == 2 and a['etatVinted'] == 'Très bon état' and a['prix'] > 0 and all(5000 < len(z.read(f)) < 1.8e6 for f in a['photos']) for a in J), J)
+        if SHOTS: pg.screenshot(path=f'{SHOTS}/dbl-pack.png')
+        pg.click('#gIn .close'); pg.wait_for_timeout(200)
         # nouvelle pile, autre ordre : tout est renuméroté, aucune ligne en plus
         o = imp([4, 3, 2, 1, 0]); fix(o); pg.click('[data-phpile=new]'); pg.click('[data-phord=sel]'); pg.click('#phSave'); pg.wait_for_function("document.querySelector('#gSheet').hidden", timeout=60000)
         ok('nouvelle pile renumérotée', place() == pile[::-1] and len(inv()) == 5, inv())
