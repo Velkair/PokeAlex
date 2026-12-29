@@ -1794,7 +1794,7 @@ async function syncNow(){if(USER)return;
         if(!w.ok)throw new Error('Écriture refusée par GitHub ('+w.status+') : la clé doit avoir le droit « Contents : Read and write ».');
       }
       sync.last=Date.now();ls.set('sync',sync);syncMsg='';
-      pullServerPrices();
+      pullServerPrices();phResend();
       break;
     }
     if(tab==='inv')invList();sideUI&&sideUI();
@@ -3500,9 +3500,21 @@ async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=phUnpack(await idb
 // peu de photos gardées en mémoire vive : l'iPhone ferme l'appli au-delà (300 photos d'un coup)
 function phKeep(k,r){PHC.delete(k);PHC.set(k,r);while(PHC.size>8)PHC.delete(PHC.keys().next().value)}
 const blob64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
-async function phUp(k,rec){if(USER||!sync.on||!sync.token)return;
-  for(const s of ['f','b','o']){const x=rec[s];if(!x)continue;const p=phPath(k,s);let sha;const h=await ghApi(p);if(h.ok)sha=(await h.json()).sha;
-    await ghApi(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Photo '+({f:'recto',b:'verso',o:'photo'})[s]+' · '+k,content:await blob64(x.blob),...(sha?{sha}:{})})})}}
+async function phUp(k,rec,have){if(USER||!sync.on||!sync.token)return false;
+  for(const s of ['f','b','o']){const x=rec[s];if(!x)continue;const p=phPath(k,s);if(have?.get(p.slice(7))===x.blob.size)continue;let done=false;
+    // GitHub refuse deux écritures en même temps (autre appareil, stock enregistré) : on réessaie au lieu d'abandonner la photo
+    for(let n=0;n<5&&!done;n++){if(n)await new Promise(r=>setTimeout(r,800*2**n));
+      try{const h=await ghApi(p);if(h.status===401||h.status===403)return false;const sha=h.ok?(await h.json()).sha:null;
+        const w=await ghApi(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Photo '+({f:'recto',b:'verso',o:'photo'})[s]+' · '+k,content:await blob64(x.blob),...(sha?{sha}:{})})});done=w.ok}catch(e){}}
+    if(!done)return false}
+  const S=ls.get('phSent',{});S[k]=rec.t;ls.set('phSent',S);return true}
+// Photos prises sur cet appareil mais jamais arrivées en ligne (coupure, appli fermée) : renvoyées toutes seules après chaque synchronisation
+let phRsT=0;
+function phResend(){if(USER||!sync.on||!sync.token||Date.now()-phRsT<12e4)return;phRsT=Date.now();
+  phQ=phQ.then(async()=>{const S=ls.get('phSent',{}),L=inv.filter(i=>hasPh(i)&&S[i.k]!==i.ph.t);if(!L.length)return;let have=null;
+    for(const i of L){const x=phUnpack(await idbGetK('kv',phKey(i.k)));if(!x||x.t!==i.ph.t)continue;
+      if(!have){have=new Map();const r=await ghApi('photos');if(r.ok)for(const f of await r.json())have.set(f.name,f.size);else if(r.status!==404)return}
+      if(!await phUp(i.k,x,have))return}}).catch(e=>console.warn('photos non envoyées',e))}
 async function phDown(k,ph){const rec={t:ph.t,cen:ph.cen||null};
   for(const s of ['f','b','o']){const d=ph[s];if(!d)continue;const r=await ghApi(phPath(k,s),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return null;rec[s]={blob:await r.blob(),W:d[0],H:d[1],m:d[2]}}
   await phPut(k,rec);return rec}
@@ -3641,13 +3653,28 @@ async function phTwin(cv,k,i){const A=await phHalf(i);if(!A)return null;const U=
   for(const x of U){const B=PHH.get(x.lang+'|'+x.id)||await phHalf(x);if(B&&artSim(A,B)>=.6)T.push(x)}
   const c=phWarp(cv,k),m=txMap(c);c.width=0;const L=[];for(const x of [i,...T,...(await phAlt(i)).filter(a=>!T.some(t=>t.id===a.id&&t.lang===a.lang))]){const B=await txRef(x);if(B)L.push({i:x,s:txSim(m,B)})}L.sort((a,b)=>b.s-a.s);
   return L[0]?{i:L[0].i,s:L[0].s,gap:L[0].s-(L[1]?.s??-1),L}:null}
+/* Réimpression à l'identique (même carte dans deux séries) : seuls le code de série et le numéro, en bas à gauche, changent. On agrandit cette bande et on la compare. */
+const NBW=300,NBH=106,NBZ=[.03,.886,.42,.0996],PHN=new Map();
+function nbMap(src,sx,sy){const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height,c=document.createElement('canvas');c.width=NBW;c.height=NBH;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
+  x.drawImage(src,sw*NBZ[0],sh*NBZ[1],sw*NBZ[2],sh*NBZ[3],0,0,NBW,NBH);const d=x.getImageData(0,0,NBW,NBH).data,n=NBW*NBH,g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  const m=new Float32Array(n);for(let y=2;y<NBH-2;y++)for(let xx=2;xx<NBW-2;xx++){const i=y*NBW+xx,a=g[i+2]-g[i-2],b=g[i+2*NBW]-g[i-2*NBW];m[i]=Math.sqrt(Math.sqrt(a*a+b*b))}c.width=0;return m}
+async function nbRef(i){const k=i.lang+'|'+i.id;if(PHN.has(k))return PHN.get(k);let o=null;const U=photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang});for(const u of [...U.filter(u=>/\/low\.webp$/.test(u)).map(u=>u.replace('/low.','/high.')),...U]){try{const im=await loadImgCors(u);if(im.naturalWidth<360)continue;o=nbMap(im);break}catch(e){}}PHN.set(k,o);return o}
+// on ne note que les endroits où les deux références DIFFÈRENT : le reste (illustrateur, cadre) est commun et noierait l'écart
+function nbVote(m,A,B){const D=new Float32Array(NBW*NBH);let mx=0;for(let y=1;y<NBH-1;y++)for(let x=1;x<NBW-1;x++){let v=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const o=(y+j)*NBW+x+i;v+=Math.abs(A[o]-B[o])}D[y*NBW+x]=v;if(v>mx)mx=v}
+  const z=(R,dx,dy,P)=>{let sa=0,sb=0,aa=0,bb=0,ab=0,c=0;for(const o of P){const p=m[o+dy*NBW+dx],q=R[o];sa+=p;sb+=q;aa+=p*p;bb+=q*q;ab+=p*q;c++}return (ab-sa*sb/c)/(Math.sqrt((aa-sa*sa/c)*(bb-sb*sb/c))||1)};
+  const all=[],dif=[];for(let y=20;y<NBH-20;y++)for(let x=16;x<NBW-16;x++){const o=y*NBW+x;all.push(o);if(D[o]>mx*.3)dif.push(o)}if(dif.length<60)return null;
+  let b=[-1,0,0];for(let dy=-19;dy<=19;dy++)for(let dx=-15;dx<=15;dx++){const v=z(A,dx,dy,all)+z(B,dx,dy,all);if(v>b[0])b=[v,dx,dy]}
+  return [A,B].map(R=>{let t=-1;for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++){const X=b[1]+dx,Y=b[2]+dy;if(Math.abs(X)>15||Math.abs(Y)>19)continue;t=Math.max(t,z(R,X,Y,dif))}return t})}
+async function phNum(cv,k,a,b){const [A,B]=[await nbRef(a),await nbRef(b)];if(!A||!B)return null;const c=phWarp(cv,k),m=nbMap(c);c.width=0;return nbVote(m,A,B)}
 const isRev=i=>/reverse/i.test(i.lab||'');
 async function phVer(q,cv){let it=inv.find(x=>x.k===q.key);if(!it||!q.k)return;
   const tw=await phTwin(cv,q.k,it);if(tw){q.tw=tw.L.map(x=>[x.i.k||x.i.id,+x.s.toFixed(3)]);
     // la photo ressemble davantage à la version de l'autre langue, qui n'est pas dans le stock
     const me=tw.L.filter(x=>!x.i.alt),al=tw.L.find(x=>x.i.alt);if(!me[0])return;
     if(al&&al.s>=.57&&al.s-me[0].s>=.15){q.sure=false;q.ver=2;return}tw.i=me[0].i;tw.gap=me[0].s-(me[1]?.s??-1);
-    if(tw.i.id!==it.id||tw.i.lang!==it.lang){q.key=null;q.key=phBest(tw.i,PHI.q).k;it=tw.i}if(tw.gap<.04){q.sure=false;q.ver=1}}
+    if(tw.i.id!==it.id||tw.i.lang!==it.lang){q.key=null;q.key=phBest(tw.i,PHI.q).k;it=tw.i}if(tw.gap<.06&&me[1]&&me[1].i.lang===me[0].i.lang){const v=await phNum(cv,q.k,me[0].i,me[1].i);q.nb=v&&[me[0].i.id,me[1].i.id,...v];
+      if(v&&Math.max(...v)>=.35&&Math.abs(v[0]-v[1])>=.06){const w=v[0]>v[1]?me[0].i:me[1].i;tw.gap=1;if(w.id!==it.id||w.lang!==it.lang){q.key=null;q.key=phBest(w,PHI.q).k;it=w}}}
+    if(tw.gap<.04){q.sure=false;q.ver=1}}
   const L=phCards().filter(x=>x.id===it.id&&x.lang===it.lang);if(!L.some(isRev)||L.every(isRev))return;
   const c=phWarp(cv,q.k),v=await phRev(c,it);c.width=0;if(!v)return;q.rv=v;const sc=(v.x-1.1)/.15+(v.d-.18)/.08,rev=sc>0,near=Math.abs(sc)<1,M=L.filter(x=>isRev(x)===rev),u=k=>PHI.q.filter(z=>z!==q&&z.key===k).length;
   const b=M.find(x=>!hasPh(x)&&u(x.k)<x.q)||M.find(x=>u(x.k)<x.q)||M[0];if(b)q.key=b.k;if(near){q.sure=false;q.ver=1}}
@@ -3657,9 +3684,9 @@ async function phImport(files){
   if(!P.fixed){gSheet(`<h2>🖼️ Mes photos</h2><div class="spin"></div><div class="small">Lecture de ${files.length} photo${files.length>1?'s':''}…</div>`);for(let n=0;n<P.q.length;n+=8)await Promise.all(P.q.slice(n,n+8).map(async q=>{q.d=await phDate(q.f);q.sig=(q.f.name||'')+'|'+q.f.size+'|'+q.d}));if(PHI!==P)return;P.dated=P.q.length>1&&P.q.every(q=>q.d)&&P.q.some((q,n)=>n&&q.d<P.q[n-1].d);P.ord=P.dated?'date':'sel';phSort(P);P.pile=posMax()?'suite':'new';
     // mêmes photos que la dernière fois (import coupé ou refait) : on reprend la même pile
     const old=new Set(STK().map(i=>i.psig).filter(Boolean));if(old.size&&new Set(P.q.map(q=>q.sig).filter(x=>old.has(x))).size>=old.size*.8)P.pile='new'}
-  const memo=ls.get('phMemo',{}),t0=Date.now();let calc=0,wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  const memo=ls.get('phMemo2',{}),t0=Date.now();let calc=0,wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   const vis=()=>{if(document.visibilityState==='visible'&&P.busy)navigator.wakeLock?.request('screen').then(w=>{if(P.busy)wl=w;else w.release()}).catch(()=>{})};document.addEventListener('visibilitychange',vis);
-  const end=()=>{document.removeEventListener('visibilitychange',vis);wl?.release().catch(()=>{});ls.set('phMemo',Object.fromEntries(Object.entries(memo).slice(-700)))};P.t0=t0;
+  const end=()=>{document.removeEventListener('visibilitychange',vis);wl?.release().catch(()=>{});ls.set('phMemo2',Object.fromEntries(Object.entries(memo).slice(-700)))};P.t0=t0;
   phReview();
   for(const q of [...P.q]){if(PHI!==P){end();return}q.st='run';phReview();await new Promise(r=>setTimeout(r,30));
     try{const cv=await phCv(q.f);q.th=phShrink(cv,260).toDataURL('image/jpeg',.7);
@@ -3670,7 +3697,7 @@ async function phImport(files){
       calc++;
       // même support pour toute la série : on regarde d'abord là où étaient les cartes précédentes
       const pr=!P.fixed&&phPrior(P);if(pr){const L=await phLocate(cv,null,pr);if(L&&L.f>=.55){const c3=phWarp(cv,L.k),ot=L.f<.75&&await phOther(c3,L.i,L.f);c3.width=0;
-        if(!ot){q.key=phBest(L.i,P.q).k;q.k=L.k;q.conf=.9;q.f1=L.f;q.sure=true;await phVer(q,cv);if(q.sure){const z=inv.find(x=>x.k===q.key);memo[q.sig]={id:z.id,lang:z.lang,lab:z.lab||'',k:q.k.map(p=>p.map(v=>Math.round(v*10)/10)),f1:q.f1}}if(calc%10===0)ls.set('phMemo',memo);cv.width=0;q.st='ok';q.done=1;continue}}}
+        if(!ot){q.key=phBest(L.i,P.q).k;q.k=L.k;q.conf=.9;q.f1=L.f;q.sure=true;await phVer(q,cv);if(q.sure){const z=inv.find(x=>x.k===q.key);memo[q.sig]={id:z.id,lang:z.lang,lab:z.lab||'',k:q.k.map(p=>p.map(v=>Math.round(v*10)/10)),f1:q.f1}}if(calc%10===0)ls.set('phMemo2',memo);cv.width=0;q.st='ok';q.done=1;continue}}}
       let R=rectifyFile(cv),c2=null;
       if(!R.err){q.k=R.corners;q.conf=R.conf;c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0)}
       if(P.fixed){q.key=P.fixed;q.sure=true}
@@ -3688,7 +3715,7 @@ async function phImport(files){
       if(P.fixed&&it&&!it.gr&&(!q.k||q.conf<.8||(q.f1||0)<.45))await phFix(cv,q,it);
       if(q.conf<.8||(q.sure&&it&&!it.gr&&(q.f1||0)<.4)){q.k=null;q.conf=0} // contour douteux : photo seule plutôt que de faux coins
       if(!P.fixed&&q.sure&&q.k)await phVer(q,cv);
-      const ki=q.sure&&inv.find(x=>x.k===q.key);if(ki&&!P.fixed){memo[q.sig]={id:ki.id,lang:ki.lang,lab:ki.lab||'',k:q.k?.map(p=>p.map(v=>Math.round(v*10)/10))||null,f1:q.f1};if(calc%10===0)ls.set('phMemo',memo)}
+      const ki=q.sure&&inv.find(x=>x.k===q.key);if(ki&&!P.fixed){memo[q.sig]={id:ki.id,lang:ki.lang,lab:ki.lab||'',k:q.k?.map(p=>p.map(v=>Math.round(v*10)/10))||null,f1:q.f1};if(calc%10===0)ls.set('phMemo2',memo)}
       cv.width=0;if(c2)c2.width=0;q.st='ok'}
     catch(e){console.warn('photo illisible',e);q.st='ko'}
     q.done=1}
