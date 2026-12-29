@@ -1382,8 +1382,24 @@ function essStock(it){
     <span class="b"><b class="nm">${posN(i)}${esc(i.fr||i.n)}${i.q>1?` <em>× ${i.q}</em>`:''}</b><span class="st">${essSub(i)}</span><span class="ichips">${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="ic phMiss">état à choisir</span>'}${i.pub?.v?pubTag(i):stOf(i)==='garde'?'<span class="ic">⭐ Je garde</span>':''}</span></span>
     <span class="p"><b>${p?eur(p):'—'}</b>${mvTag(i)||''}</span></button></div>`}).join('')}</div>`+(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'')+iselBar()}
 function essRow(x,sub,btns){const g=[].concat(x),i=g[0],L=g.length>1;return `<div class="it essR essS" data-k="${esc(i.k)}"><button class="lnk" data-edit="1">${essImg(i)}<span class="b"><b class="nm">${L?'':posN(i)}${essNm(g)}</b><span class="st">${L?g.map(y=>posN(y)+esc(y.fr||y.n)).join(', '):`${i.gr?`<b>${esc(grTxt(i))}</b> · `:''}${esc(i.pr||i.no)}`}</span><span class="st">${sub}</span></span></button><span class="essB">${btns}</span></div>`}
+// Réponses toutes prêtes aux questions des acheteurs : un toucher copie le texte, à coller dans la messagerie Vinted (modifiables, gardées sur l'appareil)
+const REP0=[['Vous avez d\'autres cartes ?','Bonjour, toutes les cartes actuellement en vente sont affichées sur mon profil. Si plusieurs vous intéressent, je fais une réduction sur les lots !'],
+  ['Toujours disponible ?','Bonjour, oui, elle est toujours disponible !'],
+  ['Vous pouvez baisser le prix ?','Bonjour, à l\'unité le prix est déjà au plus juste. En revanche, je fais une réduction si vous prenez plusieurs cartes.'],
+  ['Quel est l\'état ?','Bonjour, l\'état est indiqué dans la description, et la 2e photo montre les 4 coins en gros plan.'],
+  ['Envoi : quand et comment ?','Bonjour, j\'expédie souvent sous 48 h. La carte part sous sleeve et toploader, dans une enveloppe rigide.'],
+  ['Merci pour l\'achat','Bonjour, merci pour votre achat ! Je prépare votre colis avec soin et je l\'expédie très vite.']];
+const reps=()=>{const R=ls.get('reps',null);return Array.isArray(R)&&R.length?R:REP0};
+function repSheet(ed){gSheet(`<h2>Réponses aux acheteurs</h2><div class="small">${ed?'Change les textes, puis enregistre.':'Touche une réponse pour la copier, puis colle-la dans la messagerie Vinted.'}</div>
+  <div class="repL">${reps().map(([q,t],n)=>ed?`<div class="repE"><input data-rq="${n}" value="${esc(q)}" aria-label="Question"><textarea data-rt="${n}" rows="3" aria-label="Réponse">${esc(t)}</textarea></div>`:`<button data-rep="${n}"><b>${esc(q)}</b><span>${esc(t)}</span></button>`).join('')}${ed?`<div class="repE"><input data-rq="new" placeholder="Nouvelle question" aria-label="Nouvelle question"><textarea data-rt="new" rows="3" placeholder="Ta réponse" aria-label="Nouvelle réponse"></textarea></div>`:''}</div>
+  ${ed?'<button class="addInv" id="repOk">Enregistrer</button><div class="small">Vide une réponse pour la supprimer.</div>':'<button class="sec" id="repEd" style="width:100%">Modifier les réponses</button>'}<button class="close" data-gclose="1">Fermer</button>`)}
+document.addEventListener('click',async e=>{const T=q=>e.target.closest(q);let b;
+  if(T('[data-reps]')){repSheet();return}if(T('#repEd')){repSheet(1);return}
+  if(T('#repOk')){const L=[...document.querySelectorAll('[data-rt]')].map(t=>[(document.querySelector(`[data-rq="${t.dataset.rt}"]`).value.trim()||t.value.trim().slice(0,40)),t.value.trim()]).filter(x=>x[1]);if(L.length)ls.set('reps',L);else ls.set('reps',null);repSheet();toast('Réponses enregistrées');return}
+  if(b=T('[data-rep]')){try{await navigator.clipboard.writeText(reps()[+b.dataset.rep][1]);document.querySelectorAll('[data-rep]').forEach(x=>x.classList.toggle('on',x===b));toast('Réponse copiée : colle-la dans Vinted')}catch(_){toast('Copie impossible')}}});
 function essSales(){
   const sec=(t,n,sub,body)=>n?`<section class="essSec"><h2>${t} <b>${n}</b></h2>${sub?`<p>${sub}</p>`:''}<div class="essL">${body}</div></section>`:'';
+  const rp='<button class="sec" data-reps="1" style="width:100%;margin:0 0 18px">Réponses aux acheteurs</button>';
   const pk=essGrp(essPack()),up=vtTodo(),low=essLow(),on=essOn().sort((a,b)=>a.pub.v-b.pub.v),due=essDue(),dg=essGrp(due),N=8;
   $('#iTot').innerHTML='';
   if(isf.vm==='todo'){$('#iList').innerHTML=
@@ -1391,7 +1407,7 @@ function essSales(){
     +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button><button class="sec essPhG" data-phgal="">${phLeft()?`Ajouter mes photos · ${phLeft()} carte${phLeft()>1?'s':''} sans photo`:'Refaire les photos de ma pile'}</button>${/iPhone|iPad|Android/.test(navigator.userAgent)?'':'<div class="small" style="margin:0 12px 8px">Tu peux en ajouter des centaines d\'un coup, ou les glisser ici depuis Photos.</div>'}`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
     +sec('Prix à baisser',low.length,'En vente depuis 60 jours ou plus. Pense à changer aussi le prix sur Vinted.',low.map(i=>essRow(i,`<strong>${eur(askP(i))}</strong> · ${ageD(i)} jours`,`<button data-lower="${esc(i.k)}">− ${dropPct(i)} %</button>`)).join(''))
     ||'<div class="msg"><b>Tout est à jour</b><br>Rien à expédier ni à mettre en ligne.</div>'}
-  else $('#iList').innerHTML=(STK().some(i=>stOf(i)!=='garde')?'<button class="addInv" data-esslot="sell" style="margin:0 0 18px">Vendre plusieurs cartes en lot</button>':'')+(
+  else $('#iList').innerHTML=rp+(STK().some(i=>stOf(i)!=='garde')?'<button class="addInv" data-esslot="sell" style="margin:0 0 18px">Vendre plusieurs cartes en lot</button>':'')+(
     sec('En ligne',on.length,`Total demandé : <strong>${eur(on.reduce((a,i)=>a+(saleP(i)||0)*i.q,0))}</strong>`,on.map(i=>essRow(i,`${saleP(i)!=null?`<strong>${eur(saleP(i))}</strong> · `:''}${essDays(i.pub.v)}`,`<button class="pri" data-esssell="${esc(i.k)}">Vendue</button><button class="q" data-unpub="${esc(i.k)}">Retirer</button>`)).join(''))
     +sec('Argent à recevoir',dg.length,`Total : <strong>${eur(due.reduce((a,i)=>a+netDue(i),0))}</strong>`,dg.map(g=>[g,g[0]]).map(([g,i])=>essRow(g,`<strong>${eur(g.reduce((a,x)=>a+netDue(x),0))}</strong> · ${shOf(i)==='recv'?'reçue':'expédiée'}${i.buyer?' · '+esc(i.buyer):''}`,`<button class="pri" data-essship="${esc(i.k)}">${shOf(i)==='sent'?'Reçue':'Payée'}</button>`)).join(''))
     ||'<div class="msg"><b>Aucune vente en cours</b><br>Mets une carte en ligne depuis « À faire ».</div>')}
@@ -3154,7 +3170,16 @@ function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   <div class="small">Titre, description et prix sont prêts pour chaque carte. Dans l'ordre où tu as ajouté tes photos, puis les cartes sans photo.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
   <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${posN(i)}${esc(i.fr||i.n)}${i.q>1?` × ${i.q}`:''}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo prête</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
-  ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button><button class="sec" id="vtPack" style="width:100%">Préparer le dossier pour Claude</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
+  ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button><button class="sec" id="vtPack" style="width:100%">Préparer le dossier pour Claude</button><button class="sec" id="vtDone" style="width:100%">✓ Elles sont déjà publiées sur Vinted</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
+// Annonces publiées sur Vinted sans passer par la série : les marquer toutes d'un coup (annulable)
+let VTU=null;
+function vtMark(ks){const L=ks.map(k=>inv.find(i=>i.k===k)).filter(i=>i&&!i.pub?.v);if(!L.length)return;VTU=[];const t=Date.now();
+  for(const i of L){VTU.push({k:i.k,pub:i.pub,st:i.st,lw:i.lw});i.pub={...(i.pub||{}),v:t};if(stOf(i)==='stock')i.st='vente';i.lw=t;i.u=t}saveInv();if(tab==='inv')invList();essReady&&tab==='ventes'&&essNav();
+  gSheet(`<h2>${L.length} carte${L.length>1?'s':''} publiée${L.length>1?'s':''}</h2><div class="msg">Elles sont marquées en ligne dans l'appli. Rien n'a été envoyé à Vinted.</div><button class="sec" id="vtUndo" style="width:100%">↩ Annuler</button><button class="close" data-gclose="1">Fermer</button>`)}
+document.addEventListener('click',e=>{const T=q=>e.target.closest(q);let b;
+  if(b=T('#vtDone')){const ks=b.dataset.n?VPK?.ks||[]:[...document.querySelectorAll('.vtL input:checked')].map(x=>x.value);if(!ks.length){toast('Coche au moins une carte');return}
+    if(!b.classList.contains('arm')){const o=b.textContent;b.classList.add('arm');b.textContent=`Marquer ${ks.length} carte${ks.length>1?'s':''} en ligne ? Touche encore`;setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent=o}},4000);return}vtMark(ks);return}
+  if(T('#vtUndo')&&VTU){for(const u of VTU){const i=inv.find(x=>x.k===u.k);if(i){i.pub=u.pub;i.st=u.st;i.lw=u.lw;i.u=Date.now()}}VTU=null;saveInv();gClose();if(tab==='inv')invList();if(tab==='ventes')essNav();toast('Annulé')}});
 // Dossier pour Claude : photos + annonces des cartes cochées, en un ou plusieurs fichiers (30 cartes chacun), pour remplir Vinted à la place d'Alex
 const VT_ETAT={NM:'Neuf sans étiquette',EX:'Très bon état',GD:'Bon état',LP:'Satisfaisant',PL:'Satisfaisant',PO:'Satisfaisant'};
 let VPK=null;
@@ -3170,10 +3195,11 @@ async function vtPack(ks){const all=ks.map(k=>inv.find(i=>i.k===k)).filter(Boole
       A.push({k:i.k,pos:i.pos||null,titre:a.title,description:a.body,prix:a.p,etat:i.et,etatVinted:VT_ETAT[i.et],langue:i.lang,q:i.q,photos:ph})}
     catch(e){console.warn(e);lost.push(i)}
     if(A.length===30)await cut()}
-  await cut();if(!$('#vpP')||VPK!==me)return;VPK={parts};const nb=L.length-lost.length,no=[...bad,...lost];
+  await cut();if(!$('#vpP')||VPK!==me)return;VPK={parts,ks:L.filter(i=>!lost.includes(i)).map(i=>i.k)};const nb=L.length-lost.length,no=[...bad,...lost];
   gSheet(`<h2>Dossier pour Claude</h2><div class="small">${nb?`<b>${nb} annonce${nb>1?'s':''} prête${nb>1?'s':''}</b>. Envoie ${parts.length>1?'ces fichiers':'ce fichier'} dans ta conversation avec Claude.`:'Aucune annonce prête.'}</div>
     ${parts.map((f,n)=>`<button class="addInv" data-vpk="${n}">Envoyer le fichier${parts.length>1?` ${n+1} sur ${parts.length}`:''} · ${Math.max(1,Math.round(f.size/1e6))} Mo</button>`).join('')}
     ${no.length?`<div class="small"><b>${no.length} carte${no.length>1?'s':''} à compléter</b> (photo, état ou prix manquant, ou carte gradée) : ${no.slice(0,12).map(i=>esc((i.pos?'n° '+i.pos+' ':'')+(i.fr||i.n))).join(', ')}${no.length>12?'…':''}</div>`:''}
+    ${nb?'<button class="sec" id="vtDone" data-n="1" style="width:100%">✓ Elles sont publiées sur Vinted</button>':''}
     <button class="close" data-gclose="1">Fermer</button>`)}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
@@ -3499,10 +3525,11 @@ let phQ=Promise.resolve();
 async function phSave(k,F,B,cen,o){
   const f=await phJpeg(F),b=B?await phJpeg(B):null,rec={t:Date.now(),f,b,o:o||null,cen:cen||null};
   await phPut(k,rec);phKeep(k,rec);
-  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,a:vtOrd(i)||rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen};touch(i)}
+  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,a:vtOrd(i)||rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen,z:[f.blob.size,b?b.blob.size:0,o?o.blob.size:0]};touch(i)}
   phQ=phQ.then(async()=>{const x=phUnpack(await idbGetK('kv',phKey(k)));if(x)await phUp(k,x)}).catch(e=>console.warn('photos non envoyées',e));return rec}
-async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=phUnpack(await idbGetK('kv',phKey(k)));
-  if(!r){const i=inv.find(x=>x.k===k);if(i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null)}
+// Photo refaite sur un autre appareil : celle gardée ici est périmée, on reprend la nouvelle (sinon l'annonce part avec l'ancienne)
+async function phGet(k){const i=inv.find(x=>x.k===k),old=r=>!!r&&!!i?.ph&&r.t<i.ph.t,m=PHC.get(k);if(m&&!old(m))return m;let r=phUnpack(await idbGetK('kv',phKey(k)));
+  if((!r||old(r))&&i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null);
   if(r)phKeep(k,r);return r}
 // peu de photos gardées en mémoire vive : l'iPhone ferme l'appli au-delà (300 photos d'un coup)
 function phKeep(k,r){PHC.delete(k);PHC.set(k,r);while(PHC.size>8)PHC.delete(PHC.keys().next().value)}
@@ -3523,7 +3550,8 @@ function phResend(){if(USER||!sync.on||!sync.token||Date.now()-phRsT<12e4)return
       if(!have){have=new Map();const r=await ghApi('photos');if(r.ok)for(const f of await r.json())have.set(f.name,f.size);else if(r.status!==404)return}
       if(!await phUp(i.k,x,have))return}}).catch(e=>console.warn('photos non envoyées',e))}
 async function phDown(k,ph){const rec={t:ph.t,cen:ph.cen||null};
-  for(const s of ['f','b','o']){const d=ph[s];if(!d)continue;const r=await ghApi(phPath(k,s),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return null;rec[s]={blob:await r.blob(),W:d[0],H:d[1],m:d[2]}}
+  for(const s of ['f','b','o']){const d=ph[s];if(!d)continue;const r=await ghApi(phPath(k,s),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return null;const bl=await r.blob(),z=ph.z?.['fbo'.indexOf(s)];if(z&&bl.size!==z)return null; // l'autre appareil n'a pas fini d'envoyer la nouvelle photo
+    rec[s]={blob:bl,W:d[0],H:d[1],m:d[2]}}
   await phPut(k,rec);return rec}
 async function phA(x){if(!x)return null;const bm=await createImageBitmap(x.blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close?.();return {c,W:x.W,H:x.H,m:x.m,hs:x.H}}
 const phInfo=i=>({n:i.fr||i.n,no:i.pr||i.no,sn:i.sn||i.sid,lang:i.lang,et:i.et,k:i.k});
@@ -5043,16 +5071,22 @@ document.addEventListener('click',e=>{if(e.target.closest('#compCsv')){
 // version seulement si elle change la carte (Reverse, 1re édition…). État = celui du stock, jamais inventé s'il n'est pas renseigné.
 const adVer=i=>{const l=String(i.lab||'').trim();return !l||i.gr||l.includes(' / ')||/^(normale?|holo|\d+)$/i.test(l)?'':l};
 const adEt=i=>i.gr?`${i.gr.co} ${String(i.gr.n).replace('.',',')}`:i.et&&ETAT_TXT[i.et]?i.et:'';
+// Vinted refuse les titres avec des caractères japonais ou trop de majuscules
+const JPX=/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+/g;
+const capR=t=>{const l=[...t].filter(c=>/\p{L}/u.test(c));return l.length?l.filter(c=>c!==c.toLowerCase()).length/l.length:0};
+function vtTitle(t){if(capR(t)<=.5)return t;t=t.replace(/\p{Lu}{3,}(?=\d*\b)/gu,w=>w[0]+w.slice(1).toLowerCase());return t}
+const JA_TR={'覚醒のドラム':'Tambour Éveil','ガラスのラッパ':'Trompette de Verre','ファイトゴング':'Gong de Combat','Nのポイントアップ':'PP Plus de N'}; // Dresseurs sans nom français dans l'index
+const jaName=i=>{const n=i.fr||JA_TR[i.n]||i.n;if(i.lang!=='ja')return n;const t=n.replace(/^かがやく\s*(\S+)$/,'$1 Radieux').replace(JPX,' ').replace(/\s+/g,' ').trim();return !t||/^(ex|V|N|VMAX|VSTAR|GX)$/.test(t)?'Carte Dresseur':t};
 function adText(i,plat){
-  const p=saleP(i),lg={fr:'français',ja:'japonais',en:'anglais'}[i.lang]||'',nm=i.fr||i.n,ver=adVer(i),et=adEt(i);
-  const se=i.lang==='ja'?i.sid:i.sn,L3=i.lang==='ja'?' JAP':i.lang==='en'?' EN':'';
+  const p=saleP(i),lg={fr:'français',ja:'japonais',en:'anglais'}[i.lang]||'',nm=jaName(i),ver=adVer(i),et=adEt(i);
+  const se=i.lang==='ja'?i.sid:i.sn,L3=i.lang==='ja'?' Jap':i.lang==='en'?' EN':'';
   let title=`${nm} ${se} ${i.pr||i.no}${L3}${ver?' '+ver:''}`.replace(/\s+/g,' ').trim()+(et?' - '+et:'');
-  if(plat==='ebay')title=('Carte Pokémon '+title).slice(0,80);
-  const L=[`${nm}${i.fr&&i.lang==='ja'&&i.n!==i.fr?` (${i.n})`:''} · ${i.lang==='ja'&&i.sn?i.sid+' – '+i.sn:se} · ${i.pr||i.no}`,''];
+  title=plat==='ebay'?('Carte Pokémon '+title).slice(0,80):vtTitle(title);
+  const L=[`${nm}${i.lang==='ja'&&i.n!==nm?` (${i.n})`:''} · ${i.lang==='ja'&&i.sn?i.sid+' – '+i.sn:se} · ${i.pr||i.no}`,''];
   if(i.gr){const tx=GRTX[i.gr.co]?.[i.gr.n];L.push(`Carte gradée : ${et}${tx?' ('+tx+')':''}`);if(i.gr.cert)L.push(`Certificat n° ${i.gr.cert}${GRURL[i.gr.co]?` (vérifiable sur le site de ${i.gr.co})`:''}`)}else if(et)L.push(`État : ${ETAT_TXT[et]} (${et})`);
   if(p)L.push('Prix : '+eur(p));
   L.push('Langue : '+lg);if(ver)L.push('Version : '+ver);if(i.note&&!/^(Bon |Lot du |Échange du )/.test(i.note))L.push('Remarque : '+i.note);
-  L.push('',i.gr?'Envoi soigné : boîtier emballé dans du papier bulle, en carton rigide, avec suivi.':'Envoi soigné : sleeve + toploader, sous enveloppe rigide.',plat==='ebay'?'Expédition rapide et suivie. Photos réelles de la carte vendue.':'N\'hésitez pas à regarder mes autres cartes, réduction sur les lots !');
+  L.push('',i.gr?'Envoi soigné : boîtier emballé dans du papier bulle, en carton rigide, avec suivi.':'Envoi soigné : sleeve + toploader, sous enveloppe rigide.',plat==='ebay'?'Expédition rapide et suivie. Photos réelles de la carte vendue.':'Toutes mes cartes en vente sont affichées sur mon profil, réduction sur les lots !');
   return {title,body:L.join('\n'),p};
 }
 // Prix changé à la main dans l'annonce → la ligne « Prix » de la description suit
@@ -5153,7 +5187,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{

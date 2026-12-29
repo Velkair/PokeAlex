@@ -1805,3 +1805,10 @@ ol.steps li{margin-bottom:8px;overflow-wrap:anywhere}
 #phBz progress{width:100%;height:10px;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--ca-soft,var(--s2))}#phBz progress::-webkit-progress-bar{background:var(--ca-soft,var(--s2))}#phBz progress::-webkit-progress-value{background:var(--ca-pri,#4338CA);border-radius:99px}#phBz progress::-moz-progress-bar{background:#4338CA}
 .phLast{display:flex;gap:8px;margin:14px 0;min-height:96px}.phLast>div{width:72px;height:96px;border-radius:10px;overflow:hidden;border:2px solid var(--warn,#C2410C)}.phLast>div.ok{border-color:#22A05A}.phLast img{width:100%;height:100%;object-fit:cover;display:block}
 .phH{font-size:16px;margin:16px 0 0}.phR{content-visibility:auto;contain-intrinsic-size:auto 130px}
+
+/* Réponses aux acheteurs */
+.repL{display:grid;gap:8px;margin:12px 0}
+.repL>button{display:grid;gap:4px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:400 14px/1.4 inherit;font-family:inherit;cursor:pointer}
+.repL>button b{font-size:14px}.repL>button span{color:var(--mut,var(--ink));opacity:.85}
+.repL>button.on{border-color:#09B1BA;box-shadow:0 0 0 2px #09B1BA}
+.repE{display:grid;gap:6px;margin-bottom:6px}.repE input,.repE textarea{width:100%;box-sizing:border-box;font-size:16px}
