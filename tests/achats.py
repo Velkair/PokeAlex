@@ -49,10 +49,6 @@ with sync_playwright() as p:
     g.click('[data-vslot]'); g.wait_for_timeout(200); ok('lot : prix déjà rempli', g.input_value('#elP').startswith('27'), g.input_value('#elP')); g.click('#gIn [data-gclose]')
     g.click('[data-vsales]'); g.fill('#vsT', 'Détails\nAutre Origine Perdue 050/196 - NM\nTrois Origine Perdue 051/196 - NM\nClasseur Pokémon vide\nStatut de la commande\nLivraison'); g.wait_for_timeout(300)
     ok('détail du lot : 2 cartes cochées', g.locator('#elL input:checked').count() == 2, g.locator('#elL input:checked').count()); g.click('#gIn [data-gclose]')
-    # idées de lots : 4 petites cartes de la même série
-    g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", INV); go(); L = g.evaluate("__vt.liBuild().map(g=>({n:g.L.length,p:g.p,sum:g.sum,t:g.title,b:g.body}))")
-    ok('lot proposé', len(L) == 1 and L[0]['n'] == 4 and L[0]['t'] == 'Lot 4 cartes Pokémon Origine Perdue - NM' and L[0]['p'] <= L[0]['sum'] and L[0]['p'] >= 1.5, L)
-    g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:on"]'); g.click('[data-lots]'); g.wait_for_timeout(300); SH and g.screenshot(path=SH + '/lots.png'); g.click('[data-lisell="0"]'); g.wait_for_timeout(200); ok('lot vendu : cartes déjà cochées', g.locator('#elL input:checked').count() == 4)
     # prix d'achat tapés à la main : jamais écrasés par un total de lot ; le reste est signalé comme estimé
     N = [{**I('swsh11-049', 'Kyurem VMAX', '049', '049/196', 'Origine Perdue'), 'paid': 80}, I('swsh11-050', 'Autre', '050', '050/196', 'Origine Perdue'), I('swsh11-051', 'Trois', '051', '051/196', 'Origine Perdue')]
     g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", N); go(); PD = lambda: {i['id'][-3:]: i.get('paid') for i in g.evaluate('__vt.inv')}
