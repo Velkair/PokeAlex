@@ -21,6 +21,12 @@ with sync_playwright() as p:
     ok('même certificat = une seule ligne, sans certificat = rien de supprimé', K() == want, K())
     g.evaluate("i=>__vt.invImport(new File([JSON.stringify({inv:i})],'s.json'))", [i for i in INV if i['k'] in want]); g.wait_for_timeout(300)
     ok('réimporter la sauvegarde ne crée aucun double', K() == want, K())
+    # une carte déjà en ligne ne réclame plus de photo, nulle part
+    g.evaluate("()=>{const L=JSON.parse(localStorage.getItem('inv'));L.find(i=>i.k==='fr|svp-175|').pub={v:Date.now()};localStorage.setItem('inv',JSON.stringify(L))}"); go()
+    g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:todo"]'); g.wait_for_timeout(300)
+    ok('seules les cartes pas en ligne sont comptées', '1 carte sans photo' in g.inner_text('.essPhG'), g.inner_text('.essPhG'))
+    g.click('[data-essm="vm:on"]'); g.wait_for_timeout(200); ok('la carte en ligne ne demande rien', g.locator('#iList .phMiss').count() == 0 and 'sans photo' not in g.inner_text('#iList'), g.inner_text('#iList'))
+    g.click('[data-k="fr|svp-175|"] [data-edit]'); g.wait_for_timeout(400); ok('fiche en ligne sans demande de photo', g.locator('#invEd').is_visible() and g.locator('#invEd .edPh').count() == 0)
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))

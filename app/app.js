@@ -1531,7 +1531,7 @@ let edK=null,edSell=false;
 function invEdit(k){if(USER)return colEdit(k);edK=k;edSell=false;delete $('#invEd').dataset.ad;drawEd();$('#invSheet').hidden=false}
 // Frise des étapes de vente : où en est la carte, et un bouton pour l'étape suivante
 function saleSteps(i){if(i.st==='vendu'||stOf(i)==='garde')return '';
-  const S=[['📦','En stock',true,''],...(i.gr?[]:[['📸','Photos',hasPh(i),`data-phgal="${esc(i.k)}"`]]),['🏷️','En vente',stOf(i)==='vente',`data-est="vente"`],['🌍','Publiée',!!i.pub?.v,`data-annpub="${esc(i.k)}"`],['💶','Vendue',false,'data-edsell="1"']];
+  const S=[['📦','En stock',true,''],...(i.gr?[]:[['📸','Photos',hasPh(i)||!!i.pub?.v,`data-phgal="${esc(i.k)}"`]]),['🏷️','En vente',stOf(i)==='vente',`data-est="vente"`],['🌍','Publiée',!!i.pub?.v,`data-annpub="${esc(i.k)}"`],['💶','Vendue',false,'data-edsell="1"']];
   const cur=S.findIndex(x=>!x[2]);
   return `<div class="steps" role="list">${S.map(([ic,l,ok,a],n)=>`<button role="listitem" class="stp${ok?' ok':''}${n===cur?' cur':''}" ${n===cur?a:'disabled'} ${n===cur?`aria-label="Étape suivante : ${l}"`:''}><span class="sd">${ok?'✓':ic}</span><span class="sl">${l}</span></button>`).join('')}</div>${cur>=0?`<div class="stNext">Étape suivante : <b>${S[cur][1]}</b> · touche-la ci-dessus</div>`:''}`}
 function drawEd(){
@@ -1543,7 +1543,7 @@ function drawEd(){
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
   ${saleSteps(i)}
-  ${posT(i)}${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
+  ${posT(i)}${i.gr||(i.pub?.v&&!hasPh(i))?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
     :`<div class="edPhT">Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'le recto suffit : les 4 coins sont faits tout seuls'}</i></div><div class="srow"><button class="sec edPhB" data-phgal="${esc(i.k)}" style="flex:2;margin:0">🖼️ Ma galerie</button><button class="sec" data-phshoot="${esc(i.k)}" style="flex:1;margin:0">📸 Prendre</button></div>`}</div>`}
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
@@ -3139,7 +3139,7 @@ document.addEventListener('click',async e=>{
 /* ---------- Bouton VINTED du stock : mise en ligne rapide, carte après carte ---------- */
 const VT_NEW='https://www.vinted.fr/items/new';
 // Ordre : celui où les photos ont été ajoutées ; puis les cartes sans photo, de la première ajoutée au stock à la dernière
-const phLeft=()=>phCards().filter(i=>stOf(i)!=='garde').reduce((a,i)=>a+(hasPh(i)?i.q-1:i.q),0);
+const phLeft=()=>phCards().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).reduce((a,i)=>a+(hasPh(i)?i.q-1:i.q),0);
 const vtOrd=i=>i.ph?.a||i.ph?.t||0;
 // Place de la carte dans la pile photographiée ; « après … » = la carte encore en stock juste avant elle (reste juste quand des cartes sont parties)
 const posN=i=>i?.pos?`<span class="posN">n° ${i.pos}</span>`:'';
@@ -3147,7 +3147,7 @@ function posT(i){if(!i?.pos)return '';let a=null;for(const x of STK())if(x.pos&&
   return `<div class="posT">${posN(i)}<span>dans ta pile${a?`, juste après <b>${esc(a.fr||a.n)}</b> (n° ${a.pos})`:', tout au début'}</span></div>`}
 const vtTodo=()=>{const at=new Map(inv.map((i,n)=>[i.k,n]));return STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>{if(a.pos||b.pos)return (a.pos||1e9)-(b.pos||1e9);const x=vtOrd(a),y=vtOrd(b);return x&&y?x-y:x||y?(x?-1:1):(a.t||0)-(b.t||0)||at.get(b.k)-at.get(a.k)})};
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;
-  b.hidden=USER||CLIENT||isf.mode!=='stock';const g=$('#iPhGal');if(g){g.hidden=b.hidden;const m=phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;g.lastElementChild.textContent=m?`${m} carte${m>1?'s':''} sans photo`:'toutes tes cartes ont leur photo ✓'}
+  b.hidden=USER||CLIENT||isf.mode!=='stock';const g=$('#iPhGal');if(g){g.hidden=b.hidden;const m=phCards().filter(wantPh).length;g.lastElementChild.textContent=m?`${m} carte${m>1?'s':''} sans photo`:'aucune photo à ajouter ✓'}
   $('#iVintedN').textContent=n?`${n} carte${n>1?'s':''} à mettre en ligne${on?` · ${on} déjà en ligne`:''}`:`Tout est en ligne${on?` (${on} annonce${on>1?'s':''})`:''} ✓`;b.classList.toggle('done',!n)}
 function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
@@ -3486,7 +3486,9 @@ document.addEventListener('click',async e=>{
 /* ---------- Photos du stock : recto + verso gardés pour chaque carte (sur l'appareil + dépôt privé, pour le Mac et l'iPhone) ---------- */
 const phReq=()=>ls.get('phObl',false); // photos recto + verso obligatoires avant la mise en vente (facultatif : les photos viennent de la galerie)
 const PHC=new Map(),phKey=k=>'ph|'+k,phPath=(k,s)=>'photos/'+k.replace(/[^\w.-]+/g,'_')+'-'+s+'.jpg';
-const hasPh=i=>!!i?.ph?.t,needPh=i=>phReq()&&!!i&&!i.gr&&!hasPh(i)&&stOf(i)!=='garde';
+const hasPh=i=>!!i?.ph?.t,needPh=i=>phReq()&&wantPh(i);
+// Une carte déjà en ligne a ses photos sur Vinted : on n'en redemande jamais
+function wantPh(i){return !!i&&!i.gr&&!hasPh(i)&&!i.pub?.v&&stOf(i)!=='garde'}
 async function phJpeg(A,maxH=1500){const s=Math.min(1,maxH/A.c.height),c=document.createElement('canvas');c.width=Math.round(A.c.width*s);c.height=Math.round(A.c.height*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(A.c,0,0,c.width,c.height);
   return {blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),W:Math.round(A.W*s),H:Math.round(A.H*s),m:Math.round(A.m*s)}}
@@ -3557,7 +3559,7 @@ async function phOther(cv,i,f){
   const A=gradMap(cv),R=(await Promise.all(top.filter(t=>t[1]!==i.id).map(async([,id])=>{const no=id.slice(id.lastIndexOf('-')+1),B=await stkGrad({id,no,sid:id.slice(0,id.lastIndexOf('-')),lang:i.lang});return B?{id,B,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
   const me=await stkGrad(i),diff=R.find(r=>r.f>f+.04&&!(me&&r.B&&fineOf(r.B,me)>=.5));return diff||null}
 // exemplaires de la même carte (états / versions différents) : d'abord celui qui n'a pas encore de photo
-const phBest=(i,Q)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang&&(!Q.keep||(x.lab||'')===(i.lab||''))).sort((a,b)=>(a.pos||1e9)-(b.pos||1e9)),u=k=>Q.filter(q=>q.key===k).length;
+const phBest=(i,Q)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang&&(!Q.keep||(x.lab||'')===(i.lab||''))).sort((a,b)=>!!a.pub?.v-!!b.pub?.v||(a.pos||1e9)-(b.pos||1e9)),u=k=>Q.filter(q=>q.key===k).length;
   return L.find(x=>!hasPh(x)&&u(x.k)<x.q)||L.find(x=>u(x.k)<x.q)||L[0]};
 // Date de prise de vue (écrite dans la photo) : remet les photos dans l'ordre de la pile, même si elles ont été choisies dans le désordre
 async function phDate(f){try{const t=new TextDecoder('latin1').decode(await f.slice(0,524288).arrayBuffer()),d=(t.match(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g)||[]).sort();return d[0]||''}catch(e){return ''}}
