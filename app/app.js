@@ -1098,6 +1098,10 @@ document.addEventListener('keydown',e=>{
   if(c)c.click();else s.hidden=true;
 },true);
 const AZ={'&':'1','é':'2','"':'3',"'":'4','(':'5','§':'6','è':'7','!':'8','ç':'9','à':'0',':':'/'};
+// Même chose dans toutes les cases de prix et de nombre : & é " ' ( § è ! ç à écrivent 1 à 0 sans Maj, et « ; » la virgule
+const AZP={...AZ,'’':'4','É':'2','È':'7','Ç':'9','À':'0',';':',',':':',',...(/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?{}:{'-':'6','_':'8'})};
+document.addEventListener('beforeinput',e=>{const t=e.target;if(e.isComposing||!/^insertText$/.test(e.inputType)||t.tagName!=='INPUT'||!/^(decimal|numeric)$/.test(t.inputMode||t.getAttribute('inputmode')||''))return;const d=AZP[e.data];if(!d)return;
+  e.preventDefault();if(d===','&&(t.inputMode==='numeric'||/[.,]/.test(t.value.slice(0,t.selectionStart)+t.value.slice(t.selectionEnd))))return;document.execCommand('insertText',false,d)},true);
 document.addEventListener('keydown',e=>{
   if(tab!=='recherche'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.target.closest&&e.target.closest('input,textarea,select'))return;

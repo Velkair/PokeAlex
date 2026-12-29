@@ -85,6 +85,17 @@ with sync_playwright() as p:
     EV[0] = EV[0] + [{'id': 'x1', 'k': 'etat', 'd': D + 3000000, 't': 'Autre Origine Perdue 050/196 - NM', 's': 'x'}]; g.evaluate('__vt.vmPull()'); g.wait_for_timeout(400); ok('annulation proposée, pas faite', 'Vente annulée' in g.inner_text('#iList') and 'swsh11-050' in S()); g.click('[data-vmx]'); g.wait_for_timeout(300); g.evaluate('__vt.vmPull()'); g.wait_for_timeout(400); ok('remises en stock, pas revendues', not any('swsh11-05' in k for k in S()), S())
     g.evaluate("i=>{localStorage.setItem('inv',JSON.stringify(i));localStorage.removeItem('vms')}", INV); go(); g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:on"]'); g.click('[data-vsales]'); g.fill('#vsT', 'Kyurem VMAX Origine Perdue 049/196 - NM\n2,50 €\nLe paiement a été validé'); g.wait_for_timeout(300); g.click('#vsOk'); g.wait_for_timeout(200); g.fill('#vmU', U); g.click('#vmOn'); g.wait_for_timeout(700)
     K = [i for i in g.evaluate('__vt.inv') if i['id'] == 'swsh11-049']; ok('vente déjà collée : complétée, pas doublée', len(K) == 1 and K[0]['buyer'] == 'lea' and K[0]['d'] == D and K[0]['sp'] == 2.5, K)
+    # clavier AZERTY : les touches & é " ' ( § è ! ç à écrivent des chiffres dans toutes les cases de prix
+    m = b.new_context(service_workers='block', viewport={'width': 1280, 'height': 800}); m.add_init_script("localStorage.setItem('admH',JSON.stringify('" + H + "'));Object.defineProperty(navigator,'platform',{get:()=>'MacIntel'})")
+    k = m.new_page(); k.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200])); k.goto(URL); k.wait_for_function('window.__vt', timeout=60000); k.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", INV); k.goto(URL + '?z=1'); k.wait_for_function('window.__vt'); k.wait_for_timeout(500)
+    def frappe(sel, t):
+        k.click(sel); k.keyboard.press('ControlOrMeta+a')
+        for x in t: k.keyboard.insert_text(x) if x not in '&"\'(!;' else k.keyboard.type(x)
+        return k.input_value(sel)
+    k.click('#nav button[data-t=ventes]'); k.click('[data-essm="vm:on"]'); k.click('[data-esslot=sell]')
+    ok('prix d\'un lot : chiffres sans Maj', frappe('#elP', '&é"\'(;§è') == '12345,67', k.input_value('#elP')); ok('les autres touches', frappe('#elP', '!çà') == '890', k.input_value('#elP')); ok('le texte reste du texte', frappe('#elB', 'é&') == 'é&', k.input_value('#elB')); k.click('#gIn [data-gclose]')
+    k.click('#nav button[data-t=inv]'); k.wait_for_timeout(300); X = k.evaluate("()=>{const L=[...document.querySelectorAll('#iList input')].filter(i=>i.type!=='checkbox'&&i.offsetParent);L.forEach((i,n)=>i.dataset.z=n);return L.map(i=>i.inputMode)}"); ok('cases du tableau du stock', len(X) >= 6 and all(x == 'decimal' for x in X), X)
+    A0 = k.evaluate('JSON.stringify(__vt.inv.map(i=>[i.paid,i.vp]))'); frappe('[data-z="0"]', 'è'); k.keyboard.press('Tab'); k.wait_for_timeout(300); A1 = k.evaluate('JSON.stringify(__vt.inv.map(i=>[i.paid,i.vp]))'); ok('prix du tableau enregistré', A0 != A1 and '7' in A1, A1); m.close()
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))
