@@ -5828,7 +5828,9 @@ function sigOf(src,sx,sy,sw,sh){
   return v;
 }
 const sigSim=(a,b)=>{let t=0;for(let k=0;k<3;k++){let s=0;const A=a[k],B=b[k];for(let i=0;i<A.length;i++)s+=A[i]*B[i];t+=s}return t/3};
-function loadImgCors(u){return new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=ko;i.src=u;setTimeout(ko,9000)})}
+const imgCors=u=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=ko;i.src=u;setTimeout(ko,9000)});
+// Limitless (la plupart des cartes japonaises) laisse afficher ses images mais pas les analyser : on passe par wsrv.nl, un service public d'images qui l'autorise
+const loadImgCors=u=>/digitaloceanspaces\.com/.test(u)?imgCors('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=400&output=webp').catch(()=>imgCors(u)):imgCors(u);
 async function refSig(o){
   if(SIGC.has(o.id))return SIGC.get(o.id);
   const p=(async()=>{for(const u of photos({...imgObj(o),lang:o.lang||LANG})){try{const im=await loadImgCors(u);return sigOf(im,0,0,im.naturalWidth,im.naturalHeight)}catch(e){}}return null})();
