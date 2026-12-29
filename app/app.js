@@ -3148,7 +3148,7 @@ function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
   <div class="small">Titre, description et prix sont prêts pour chaque carte. Dans l'ordre où tu as ajouté tes photos, puis les cartes sans photo.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${posN(i)}${esc(i.fr||i.n)}${i.q>1?` × ${i.q}`:''}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${posN(i)}${esc(i.fr||i.n)}${i.q>1?` × ${i.q}`:''}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo prête</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button><button class="sec" id="vtPack" style="width:100%">Préparer le dossier pour Claude</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
 // Dossier pour Claude : photos + annonces des cartes cochées, en un ou plusieurs fichiers (30 cartes chacun), pour remplir Vinted à la place d'Alex
 const VT_ETAT={NM:'Neuf sans étiquette',EX:'Très bon état',GD:'Bon état',LP:'Satisfaisant',PL:'Satisfaisant',PO:'Satisfaisant'};
@@ -3452,9 +3452,9 @@ async function annOpen(info){
   }catch(e){console.error(e);gSheet(`<h2>📸 Photos de l'annonce</h2><div class="small">Impossible de préparer les images : reprends les photos.</div><button class="close" data-gclose="1">Fermer</button>`)}
 }
 async function annBuild(A){
-  const L=A.O&&!A.B?[['Photo',A.O],['Coins',annCorners(A.F,A.info,'recto',A.cen?.f)]] // photo de la galerie : telle quelle + planche des 4 coins
+  const L=A.O&&!A.B?[['Photo',A.O],...(A.cen?.nc?[]:[['Coins',annCorners(A.F,A.info,'recto',A.cen?.f)]])] // photo de la galerie : telle quelle + planche des 4 coins
     :[['Recto',annCover(A.F,A.info,'RECTO')],...(A.B?[['Verso',annCover(A.B,A.info,'VERSO')]]:[]),['Coins du recto',annCorners(A.F,A.info,'recto',A.cen?.f)],...(A.B?[['Coins du verso',annCorners(A.B,A.info,'verso',A.cen?.b)]]:[])];
-  A.cor=L.find(x=>/^Coins/.test(x[0]))[1];const bl=await Promise.all(L.map(x=>x[1] instanceof Blob?x[1]:annBlob(x[1]))),lbs=L.map(x=>x[0]),base=(A.info.n||'carte').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-'+String(A.info.no||'').replace(/[^\w]+/g,'-');
+  A.cor=L.find(x=>/^Coins/.test(x[0]))?.[1]||null;const bl=await Promise.all(L.map(x=>x[1] instanceof Blob?x[1]:annBlob(x[1]))),lbs=L.map(x=>x[0]),base=(A.info.n||'carte').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-'+String(A.info.no||'').replace(/[^\w]+/g,'-');
   const nm=lbs.map((l,n)=>`${n+1}-`+l.toLowerCase().replace(/ du /,'-'));A.files=bl.map((b,i)=>new File([b],`${base}-${nm[i]}.jpg`,{type:'image/jpeg'}));(A.urls||[]).forEach(u=>URL.revokeObjectURL(u));A.urls=bl.map(b=>URL.createObjectURL(b));A.lbs=lbs;return A}
 const annThumbs=A=>`<div class="annG">${A.urls.map((u,i)=>`<a href="${u}" download="${A.files[i].name}" class="annT" draggable="true" data-n="${i}"><img src="${u}" alt="" draggable="false"><span>${A.lbs[i]}</span></a>`).join('')}</div>`;
 async function annDraw(){
@@ -3471,7 +3471,7 @@ async function annDraw(){
     ${A.info.k?`<button class="sec" data-anncopy="1" style="width:100%">📋 Copier titre + description</button>`:''}
     ${A.info.k&&!inv.find(x=>x.k===A.info.k)?.pub?.v?`<button class="addInv" data-annpub="${esc(A.info.k)}" style="width:100%">✓ Publiée sur Vinted${ANNQ?(ANNQ.i+1<ANNQ.keys.length?` · carte suivante (${ANNQ.i+2}/${ANNQ.keys.length})`:' · terminer'):''}</button>`:''}
     ${ANNQ?`<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>`:A.info.k?`<button class="sec" id="annAd" style="width:100%">📝 Revenir à l'annonce</button>`:''}<button class="close" data-gclose="1">Fermer</button>`);
-  if(A.info.k&&!A.saved){A.saved=1;try{const c=A.cor,t=document.createElement('canvas');t.width=540;t.height=675;t.getContext('2d').drawImage(c,0,0,540,675);idbPutK('kv','proof|'+A.info.k,{t:Date.now(),img:t.toDataURL('image/jpeg',.72)})}catch(e){}}
+  if(A.info.k&&!A.saved&&A.cor){A.saved=1;try{const c=A.cor,t=document.createElement('canvas');t.width=540;t.height=675;t.getContext('2d').drawImage(c,0,0,540,675);idbPutK('kv','proof|'+A.info.k,{t:Date.now(),img:t.toDataURL('image/jpeg',.72)})}catch(e){}}
 }
 document.addEventListener('change',e=>{if(!ANN)return;if(e.target.id==='annCen'||e.target.id==='annWm'){ANNOPT={...ANNOPT,[e.target.id==='annCen'?'cen':'wm']:e.target.checked};ls.set('annOpt',ANNOPT);annDraw()}});
 document.addEventListener('click',async e=>{
@@ -3493,12 +3493,14 @@ const phUnpack=r=>{if(!r)return r;const o={...r};for(const s of ['f','b','o'])if
 let phQ=Promise.resolve();
 async function phSave(k,F,B,cen,o){
   const f=await phJpeg(F),b=B?await phJpeg(B):null,rec={t:Date.now(),f,b,o:o||null,cen:cen||null};
-  await phPut(k,rec);PHC.set(k,rec);
+  await phPut(k,rec);phKeep(k,rec);
   const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,a:vtOrd(i)||rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen};touch(i)}
-  phQ=phQ.then(()=>phUp(k,rec)).catch(e=>console.warn('photos non envoyées',e));return rec}
+  phQ=phQ.then(async()=>{const x=phUnpack(await idbGetK('kv',phKey(k)));if(x)await phUp(k,x)}).catch(e=>console.warn('photos non envoyées',e));return rec}
 async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=phUnpack(await idbGetK('kv',phKey(k)));
   if(!r){const i=inv.find(x=>x.k===k);if(i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null)}
-  if(r)PHC.set(k,r);return r}
+  if(r)phKeep(k,r);return r}
+// peu de photos gardées en mémoire vive : l'iPhone ferme l'appli au-delà (300 photos d'un coup)
+function phKeep(k,r){PHC.delete(k);PHC.set(k,r);while(PHC.size>8)PHC.delete(PHC.keys().next().value)}
 const blob64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
 async function phUp(k,rec){if(USER||!sync.on||!sync.token)return;
   for(const s of ['f','b','o']){const x=rec[s];if(!x)continue;const p=phPath(k,s);let sha;const h=await ghApi(p);if(h.ok)sha=(await h.json()).sha;
@@ -3520,7 +3522,7 @@ const PHG=new Map();
 const phPick=(key,back)=>{let x=$('#phIn');if(!x){document.body.insertAdjacentHTML('beforeend','<input type="file" id="phIn" accept="image/*" hidden>');x=$('#phIn')}x.multiple=!key;x.value='';PHI={q:[],fixed:key||null,back:back||null};x.click()};
 async function phCv(f){const bm=await createImageBitmap(f),s=Math.min(1,2400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,c.width,c.height);bm.close?.();return c}
 const phShrink=(c,h)=>{const s=Math.min(1,h/c.height),t=document.createElement('canvas');t.width=Math.round(c.width*s);t.height=Math.round(c.height*s);const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,t.width,t.height);return t};
-function stkGrad(i){const g=i.lang+'|'+i.id;if(!PHG.has(g))PHG.set(g,(async()=>{for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})());return PHG.get(g)}
+function stkGrad(i){const g=i.lang+'|'+i.id;if(PHG.size>450&&!PHG.has(g))for(const o of [...PHG.keys()].slice(0,150))PHG.delete(o);if(!PHG.has(g))PHG.set(g,(async()=>{for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})());return PHG.get(g)}
 const phCards=()=>STK().filter(i=>!i.gr);
 // Quelle carte du stock est sur la photo ? empreinte (si l'index est disponible) puis comparaison fine
 async function phMatch(cv){
@@ -3550,66 +3552,136 @@ const posMax=()=>STK().reduce((a,i)=>Math.max(a,i.pos||0),0);
 function phLine(k,done){const i=inv.find(x=>x.k===k);if(!i)return null;
   if(i.q>1){const {ph,pub,pos,...o}=i,n={...o,k:i.k.split('#p')[0]+'#p'+Date.now().toString(36)+(phLine.n=(phLine.n||0)+1),q:1,u:Date.now()};i.q--;i.u=Date.now();inv.splice(inv.indexOf(i),0,n);done.add(n.k);return n}
   if(done.has(k))return null;done.add(k);return i}
+/* Carte introuvable par ses bords (pochette, fond clair, table encombrée, main…) : on cherche directement son ILLUSTRATION dans la photo.
+   La photo est réduite à plusieurs tailles et penchée de quelques degrés ; à chaque endroit, l'empreinte est comparée aux cartes du stock (ou à la seule carte demandée),
+   puis les meilleurs endroits sont vérifiés et calés coin par coin sur l'image officielle. */
+const PHD=new Map();
+async function phDescs(U){const X={},out=[];for(const lg of new Set(U.map(i=>i.lang))){const x=X[lg]=await loadVis(lg).catch(()=>null);if(x&&!x.at)x.at=new Map(x.ids.map((id,n)=>[id,n]))}
+  await Promise.all(U.map(async i=>{const x=X[i.lang],n=x?.at?.get(i.id);if(n!=null){out.push({i,d:x.b.subarray(n*VIS_N,(n+1)*VIS_N)});return}
+    const g=i.lang+'|'+i.id;if(!PHD.has(g)){let d=null;for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{const im=await loadImgCors(u);d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);break}catch(e){}}PHD.set(g,d)}
+    const d=PHD.get(g);if(d)out.push({i,d})}));return out}
+async function phLocate(cv,only){
+  const S=only?[only]:phCards(),U=[...new Map(S.map(i=>[i.lang+'|'+i.id,i])).values()],D=await phDescs(U);if(!D.length)return null;
+  const N=D.length,T=new Float32Array(N*63);D.forEach((c,n)=>{let q=0;for(let k=0;k<63;k++)q+=c.d[k]**2;q=Math.sqrt(q)||1;for(let k=0;k<63;k++)T[n*63+k]=c.d[k]/q});
+  if(!DCTC)visDesc(cv,0,0,cv.width,cv.height);
+  const sw=cv.width,sh=cv.height,sm=phShrink(cv,Math.round(sh*Math.min(1,640/Math.max(sw,sh)))),z=sm.width/sw,W=sm.width,H=sm.height,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),top=[];
+  const run=async(angs,scs)=>{for(const deg of angs){const a=deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),RWd=Math.abs(W*ca)+Math.abs(H*sa),RHt=Math.abs(W*sa)+Math.abs(H*ca);
+    await new Promise(r=>setTimeout(r,0));
+    for(const f of scs){const ch=Math.min(H,W/.716)*f,cw=ch*.716,fx=32/(cw*.84),fy=32/(ch*.42),w=Math.ceil(RWd*fx),h=Math.ceil(RHt*fy);if(w<33||h<33)continue;
+      c.width=w;c.height=h;x.imageSmoothingQuality='high';x.setTransform(fx,0,0,fy,0,0);x.translate(RWd/2,RHt/2);x.rotate(-a);x.drawImage(sm,-W/2,-H/2);x.setTransform(1,0,0,1,0,0);
+      const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+      const nx=(w-32)>>1,ro=new Float32Array(8*(nx+1)*h);
+      for(let y=0;y<h;y++)for(let px=0;px<=nx;px++){const o=y*w+px*2,q=(y*(nx+1)+px)*8;for(let u=0;u<8;u++){let v=0;const b=u*32;for(let n=0;n<32;n++)v+=g[o+n]*DCTC[b+n];ro[q+u]=v}}
+      const e=new Float32Array(63);
+      for(let y=0;y+32<=h;y+=2)for(let px=0;px<=nx;px++){
+        // la carte entière (pas seulement l'illustration) doit tenir dans la photo, à un petit débord près
+        const X0=px*2/fx-cw*.08,Y0=y/fy-ch*.1;const mx=X0+cw/2-RWd/2,my=Y0+ch/2-RHt/2,cx=mx*ca-my*sa+W/2,cy=mx*sa+my*ca+H/2;if(cx-cw/2<-cw*.09||cx+cw/2>W+cw*.09||cy-ch/2<-ch*.09||cy+ch/2>H+ch*.09)continue;
+        let k=0,q=0;for(let v=0;v<8;v++){const b=v*32;for(let u=v?0:1;u<8;u++){let t=0;for(let n=0;n<32;n++)t+=ro[((y+n)*(nx+1)+px)*8+u]*DCTC[b+n];e[k++]=t;q+=t*t}}
+        q=Math.sqrt(q);if(q<200)continue;let bs=-1,bn=0;for(let n=0;n<N;n++){let t=0;const o=n*63;for(let j=0;j<63;j++)t+=e[j]*T[o+j];if(t>bs){bs=t;bn=n}}
+        bs/=q;if(top.length<160||bs>top[top.length-1].s){top.push({s:bs,n:bn,cx,cy,cw,ch,a});top.sort((p,r)=>r.s-p.s);if(top.length>160)top.pop()}}}}};
+  const SC=[];for(let f=1;f>.3;f/=1.1)SC.push(f);
+  await run([0,-6,6,-12,12],SC);if(!(top[0]?.s>=.6))await run([90,-90,180],SC);
+  // on garde un seul endroit par carte et par zone
+  const pick=[];for(const t of top){if(pick.some(p=>p.n===t.n&&Math.hypot(p.cx-t.cx,p.cy-t.cy)<t.cw*.12&&Math.abs(p.ch/t.ch-1)<.08&&Math.abs(p.a-t.a)<.05))continue;pick.push(t);if(pick.length===24)break}
+  const full=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data,C=[];
+  for(const t of pick){const i=D[t.n].i,B=await stkGrad(i);if(!B)continue;const ca=Math.cos(t.a),sa=Math.sin(t.a),k=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const u=a*t.cw/2,v=b*t.ch/2;return [(t.cx+u*ca-v*sa)/z,(t.cy+u*sa+v*ca)/z]});
+    const tmp=document.createElement('canvas');tmp.width=FW*2;tmp.height=FH*2;tmp.getContext('2d').putImageData(warp(full,sw,sh,homog([[0,0],[FW*2,0],[FW*2,FH*2],[0,FH*2]],k),FW*2,FH*2),0,0);C.push({i,B,k,f:fineOf(gradMap(tmp),B)})}
+  C.sort((a,b)=>b.f-a.f);let R=null;
+  for(const t of C.slice(0,5)){const a=await alignQuad(cv,t.k,null,full,t.B);await new Promise(r=>setTimeout(r,0));if(a&&(!R||a.f>R.f))R={i:t.i,k:a.k,f:a.f};if(R?.f>=.6)break}
+  return R}
+// Coins sûrs = calés sur l'image officielle. Sinon on garde la photo seule (sans zoom sur les coins) : jamais de coins à placer à la main.
+async function phFix(cv,q,only){const L=await phLocate(cv,only);if(!L)return null;if(L.f>=.45&&L.f>(q.f1||0)-.02){q.k=L.k;q.conf=.9;q.f1=L.f}return L}
+// carte choisie ou confirmée à la main : ses coins sont cherchés tout seuls, en arrière-plan
+function phCoins(q){const P=PHI,it=inv.find(x=>x.k===q.key);if(!it||it.gr)return;
+  const me=q.loc=(async()=>{try{const L=await phLocate(await phCv(q.f),it);if(q.loc===me&&L&&L.f>=.45){q.k=L.k;q.conf=.9;q.f1=L.f}}catch(e){console.warn(e)}if(q.loc===me){q.loc=null;if(PHI===P&&!$('#phPg')&&!P.busy)phReview()}})()}
 async function phImport(files){
   files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||''));if(!files.length)return;
   const P=PHI=PHI||{q:[]};if(P.fixed)files=files.slice(0,1);P.q=files.map((f,sel)=>({f,sel,st:'wait'}));P.busy=true;
-  if(!P.fixed){await Promise.all(P.q.map(async q=>{q.d=await phDate(q.f)}));if(PHI!==P)return;P.dated=P.q.length>1&&P.q.every(q=>q.d)&&P.q.some((q,n)=>n&&q.d<P.q[n-1].d);P.ord=P.dated?'date':'sel';phSort(P);P.pile=posMax()?'suite':'new'}
+  if(!P.fixed){gSheet(`<h2>🖼️ Mes photos</h2><div class="spin"></div><div class="small">Lecture de ${files.length} photo${files.length>1?'s':''}…</div>`);for(let n=0;n<P.q.length;n+=8)await Promise.all(P.q.slice(n,n+8).map(async q=>{q.d=await phDate(q.f);q.sig=(q.f.name||'')+'|'+q.f.size+'|'+q.d}));if(PHI!==P)return;P.dated=P.q.length>1&&P.q.every(q=>q.d)&&P.q.some((q,n)=>n&&q.d<P.q[n-1].d);P.ord=P.dated?'date':'sel';phSort(P);P.pile=posMax()?'suite':'new';
+    // mêmes photos que la dernière fois (import coupé ou refait) : on reprend la même pile
+    const old=new Set(STK().map(i=>i.psig).filter(Boolean));if(old.size&&new Set(P.q.map(q=>q.sig).filter(x=>old.has(x))).size>=old.size*.8)P.pile='new'}
+  const memo=ls.get('phMemo',{}),t0=Date.now();let calc=0,wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  const vis=()=>{if(document.visibilityState==='visible'&&P.busy)navigator.wakeLock?.request('screen').then(w=>{if(P.busy)wl=w;else w.release()}).catch(()=>{})};document.addEventListener('visibilitychange',vis);
+  const end=()=>{document.removeEventListener('visibilitychange',vis);wl?.release().catch(()=>{});ls.set('phMemo',Object.fromEntries(Object.entries(memo).slice(-700)))};P.t0=t0;
   phReview();
-  for(const q of P.q){if(PHI!==P)return;q.st='run';phReview();await new Promise(r=>setTimeout(r,30));
+  for(const q of [...P.q]){if(PHI!==P){end();return}q.st='run';phReview();await new Promise(r=>setTimeout(r,30));
     try{const cv=await phCv(q.f);q.th=phShrink(cv,260).toDataURL('image/jpeg',.7);
-      let R=rectifyFile(cv),c2=null;q.dim=[cv.width,cv.height];
+      q.dim=[cv.width,cv.height];
+      // photo déjà analysée : résultat repris tout de suite
+      const m=!P.fixed&&memo[q.sig],mi=m&&phCards().find(x=>x.id===m.id&&x.lang===m.lang);
+      if(mi){q.key=phBest(mi,P.q).k;q.sure=true;q.k=m.k;q.conf=m.k?.9:0;q.f1=m.f1;q.st='ok';q.done=1;cv.width=0;continue}
+      let R=rectifyFile(cv),c2=null;calc++;
       if(!R.err){q.k=R.corners;q.conf=R.conf;c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0)}
       if(P.fixed){q.key=P.fixed;q.sure=true}
       else{let M=c2&&await phMatch(c2);
-        if(!M||M.f1<.35){const z=await phMatch(cv);if(z&&(!M||z.f1>M.f1))M=z} // photo déjà recadrée au bord de la carte
+        if(!M||M.f1<.35){const z=await phMatch(cv);if(z&&(!M||z.f1>M.f1)){M=z;if(z.f1>=.35){q.k=[[0,0],[cv.width,0],[cv.width,cv.height],[0,cv.height]];q.conf=.6;c2=cv}}} // photo déjà recadrée au bord de la carte
         if(M&&M.f1>=.25){const b=phBest(M.F[0].i,P.q);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;
-          if(q.sure&&M.f1<.75&&await phOther(M.cv,M.F[0].i,M.f1))q.sure=false}}
+          if(q.sure&&M.f1<.75&&await phOther(M.cv,M.F[0].i,M.f1))q.sure=false}
+        if(!q.sure||q.conf<.8){const L=await phLocate(cv);
+          if(L&&L.f>=.45&&L.f>(q.f1||0)-.02){const c3=document.createElement('canvas');c3.width=RW;c3.height=RH;c3.getContext('2d').putImageData(rectifyAt(cv,L.k).img,0,0);
+            const same=q.key&&(z=>z&&z.id===L.i.id&&z.lang===L.i.lang)(inv.find(x=>x.k===q.key));if(!same){q.key=null;q.key=phBest(L.i,P.q).k}
+            q.k=L.k;q.conf=.9;q.f1=L.f;q.sure=L.f>=.75||!await phOther(c3,L.i,L.f);c2=c3}}}
       // contour vérifié sur l'image officielle : mal calé, il est ajusté coin par coin
       const it=q.key&&q.sure&&inv.find(x=>x.k===q.key),B=it&&q.k&&!it.gr&&await stkGrad(it);
       if(B){const f0=q.f1??fineOf(gradMap(c2),B);if(f0<.72){const a=await alignQuad(cv,q.k,null,null,B);if(a&&a.f>f0+.03){q.k=a.k;q.f1=a.f;if(a.f>=.5)q.conf=Math.max(q.conf,.85)}else q.f1=f0}else q.f1=f0;if(P.fixed&&q.f1<.35)q.conf=Math.min(q.conf,.7)}
-      q.st='ok'}
+      if(P.fixed&&it&&!it.gr&&(!q.k||q.conf<.8||(q.f1||0)<.45))await phFix(cv,q,it);
+      if(q.conf<.8||(q.sure&&it&&!it.gr&&(q.f1||0)<.4)){q.k=null;q.conf=0} // contour douteux : photo seule plutôt que de faux coins
+      const ki=q.sure&&inv.find(x=>x.k===q.key);if(ki&&!P.fixed){memo[q.sig]={id:ki.id,lang:ki.lang,k:q.k?.map(p=>p.map(v=>Math.round(v*10)/10))||null,f1:q.f1};if(calc%10===0)ls.set('phMemo',memo)}
+      cv.width=0;if(c2)c2.width=0;q.st='ok'}
     catch(e){console.warn('photo illisible',e);q.st='ko'}
     q.done=1}
-  if(PHI!==P)return;P.busy=false;
-  if(P.fixed&&P.q[0].st==='ok'&&P.q[0].k&&P.q[0].conf>=.8){phStore();return}
+  end();if(PHI!==P)return;P.busy=false;
+  if(P.fixed&&P.q[0].st==='ok'){phStore();return}
   phReview()}
-const phOk=q=>q.st==='ok'&&q.key&&q.k&&q.sure; // un doute = rien d'enregistré sans confirmation
-function phReview(){const P=PHI;if(!P)return;const L=phCards().sort((a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')),n=P.q.filter(phOk).length,dn=P.q.filter(q=>q.done).length;
-  const over=q=>{const i=inv.find(z=>z.k===q.key);return !!i&&P.q.filter(z=>z.key===q.key&&z.st==='ok').indexOf(q)>=i.q},p0=P.pile==='suite'?posMax():0,nm=i=>`${i.pos?'n° '+i.pos+' · ':''}${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0;
+const phOk=q=>q.st==='ok'&&q.key&&q.sure; // un doute = rien d'enregistré sans confirmation
+function phBusy(P){const N=P.q.length,dn=P.q.filter(q=>q.done).length,okN=P.q.filter(phOk).length,el=(Date.now()-P.t0)/1000,left=dn>2?el/dn*(N-dn):0,lt=left>90?`environ ${Math.round(left/60)} min`:left>5?`environ ${Math.round(left/5)*5} s`:'';
+  if(!$('#phBz')){gSheet('<h2>🖼️ Mes photos</h2><div id="phBz"></div><button class="close" data-gclose="1">Arrêter</button>');$('#gIn').dataset.phi='1'}
+  $('#phBz').innerHTML=`<div class="phPr"><b>${dn} sur ${N}</b><span>${lt?'encore '+lt:'je cherche tes cartes…'}</span></div><progress max="${N}" value="${dn}"></progress>
+    <div class="phLast">${P.q.filter(q=>q.done&&q.th).slice(-4).map(q=>`<div class="${phOk(q)?'ok':''}"><img src="${q.th}" alt=""></div>`).join('')}</div>
+    <div class="small">${okN} carte${okN>1?'s':''} reconnue${okN>1?'s':''}${dn-okN?` · ${dn-okN} à vérifier à la fin`:''}. ${N>15?'Garde l\'appli ouverte. Si elle se ferme, choisis les mêmes photos : elle reprend où elle en était.':''}</div>`}
+function phReview(){const P=PHI;if(!P)return;if(P.busy&&!P.fixed){phBusy(P);return}const L=phCards().sort((a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')),n=P.q.filter(phOk).length,dn=P.q.filter(q=>q.done).length;
+  const over=q=>{const i=inv.find(z=>z.k===q.key);return !!i&&P.q.filter(z=>z.key===q.key&&z.st==='ok').indexOf(q)>=i.q},p0=P.pile==='suite'?posMax():0,nm=i=>`${i.pos?'n° '+i.pos+' · ':''}${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0,big=P.q.length>20;let nw=0;
+  const ro=P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':over(q)?`Tu as ${i.q} exemplaire${i.q>1?'s':''} en stock, et une photo de plus`:'';
+    if(w)nw++;const sel=!big||w||q.ed;return [w?0:1,`<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
+      ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
+      <div class="phM">${P.fixed?'':`<span class="posN">n° ${p0+x+1}</span>`}${q.st==='ok'?(P.fixed||(!sel&&i)?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
+        ${w?`<i>${w}</i>`:q.st==='ok'?`<i class="g">✓ Carte reconnue${q.loc?' · je cale les coins…':q.k?'':' · photo seule, sans zoom sur les coins'}</i>`:''}
+        <div class="phA">${q.st==='ok'&&i&&!q.sure?`<button class="y" data-phyes="${x}">✓ C'est elle</button>`:''}${q.st==='ok'&&i&&!P.fixed&&over(q)?`<button class="y" data-phplus="${esc(i.k)}">+1 en stock</button>`:''}${q.st==='ok'?`<button data-phcrop="${x}">✂️ Coins</button>`:''}${sel?'':`<button data-phed="${x}">Changer</button>`}${q.done?`<button data-phrm="${x}">Retirer</button>`:''}</div></div></div>`]}),A=ro.filter(z=>!z[0]).map(z=>z[1]),O=ro.filter(z=>z[0]).map(z=>z[1]);
+  // beaucoup de photos : d'abord celles à vérifier (25 à la fois), les autres repliées
+  const lst=big?`${A.length?`<h3 class="phH">À vérifier · ${A.length}</h3><div class="phL">${A.slice(0,25).join('')}</div>${A.length>25?`<div class="small">Les ${A.length-25} suivantes s'affichent au fur et à mesure.</div>`:''}`:''}${O.length?`<button class="sec" data-phall="1" style="width:100%">${P.all?'Masquer':'Voir'} les ${O.length} cartes reconnues</button>${P.all?`<div class="phL">${O.join('')}</div>`:''}`:''}`:`<div class="phL">${ro.map(z=>z[1]).join('')}</div>`;
   gSheet(`<h2>🖼️ Mes photos</h2><div class="small">${P.busy?`<b>Photo ${Math.min(dn+1,P.q.length)} sur ${P.q.length}</b> : je cherche la carte dans ton stock…`:P.fixed?'Vérifie que les 4 coins sont bien placés.':`<b>${n} photo${n>1?'s':''} prête${n>1?'s':''}</b> sur ${P.q.length}. Vérifie la carte proposée ; corrige-la dans la liste si besoin.`}</div>
   ${P.busy||P.fixed?'':`${P.dated?`<div class="phOpt"><span>Ordre</span><div class="chips seg"><button data-phord="date" class="${P.ord==='date'?'on':''}">Prise de vue</button><button data-phord="sel" class="${P.ord==='sel'?'on':''}">Mon choix</button></div></div>`:''}${posMax()?`<div class="phOpt"><span>Ta pile</span><div class="chips seg"><button data-phpile="suite" class="${P.pile==='suite'?'on':''}">À la suite</button><button data-phpile="new" class="${P.pile==='new'?'on':''}">Nouvelle pile</button></div></div>`:''}`}
-  <div class="phL">${P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!q.k?'Carte non détourée : place les 4 coins':q.conf<.8?'Contour incertain : vérifie les 4 coins':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':over(q)?`Tu as ${i.q} exemplaire${i.q>1?'s':''} en stock, et une photo de plus`:'';
-    return `<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
-      ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
-      <div class="phM">${P.fixed?'':`<span class="posN">n° ${p0+x+1}</span>`}${q.st==='ok'?(P.fixed?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
-        ${w?`<i>${w}</i>`:q.st==='ok'?'<i class="g">✓ Carte reconnue</i>':''}
-        <div class="phA">${q.st==='ok'&&i&&!q.sure?`<button class="y" data-phyes="${x}">✓ C'est elle</button>`:''}${q.st==='ok'&&i&&!P.fixed&&over(q)?`<button class="y" data-phplus="${esc(i.k)}">+1 en stock</button>`:''}${q.st==='ok'?`<button data-phcrop="${x}">✂️ Coins</button>`:''}${q.done?`<button data-phrm="${x}">Retirer</button>`:''}</div></div></div>`}).join('')}</div>
+  ${lst}
   ${P.busy?'':`<button class="addInv" id="phSave" ${n?'':'disabled'}>${n?`✓ Enregistrer ${n} photo${n>1?'s':''}`:'Rien à enregistrer'}</button>`}<button class="close" data-gclose="1">${P.busy?'Arrêter':'Fermer'}</button>`);
   const g=$('#gIn');g.dataset.phi='1';if(top)g.scrollTop=top}
 async function phStore(){const P=PHI;if(!P)return;const Q=P.q.filter(phOk);if(!Q.length)return;const b=$('#phSave');if(b){b.disabled=true}
+  await Promise.all(Q.map(q=>q.loc));if(PHI!==P)return;
   gSheet(`<h2>🖼️ Mes photos</h2><div class="spin"></div><div class="small" id="phPg">Préparation des coins…</div>`);let n=0,no=0,last=null;const done=new Set(),p0=P.pile==='suite'?posMax():0;
   if(!P.fixed&&P.pile==='new')for(const i of STK())if(i.pos){delete i.pos;i.u=Date.now()}
-  for(const q of Q){const pg=$('#phPg');if(pg)pg.textContent=`Préparation des coins : ${n+1} sur ${Q.length}…`;await new Promise(r=>setTimeout(r,20));
-    try{const cv=await phCv(q.f),F=annWarp({src:cv,k:q.k}),o=phShrink(cv,cv.height>cv.width?1800:1400);
+  for(const q of Q){const pg=$('#phPg');if(pg)pg.textContent=`Enregistrement : ${n+1} sur ${Q.length}. Garde l'appli ouverte.`;await new Promise(r=>setTimeout(r,20));
+    try{const cv=await phCv(q.f),F=annWarp({src:cv,k:q.k||[[0,0],[cv.width,0],[cv.width,cv.height],[0,cv.height]]}),o=phShrink(cv,cv.height>cv.width?1800:1400);
       const i=P.fixed?inv.find(x=>x.k===q.key):phLine(q.key,done);if(!i){no++;continue}
-      if(!P.fixed)i.pos=p0+P.q.indexOf(q)+1;
-      last=i.k;await phSave(i.k,F,null,null,{blob:await new Promise(r=>o.toBlob(r,'image/jpeg',.88)),W:o.width,H:o.height});n++}
+      if(!P.fixed){i.pos=p0+P.q.indexOf(q)+1;if(q.sig)i.psig=q.sig}
+      last=i.k;await phSave(i.k,F,null,q.k?null:{nc:1},{blob:await new Promise(r=>o.toBlob(r,'image/jpeg',.88)),W:o.width,H:o.height});cv.width=0;o.width=0;n++}
     catch(e){console.error(e);toast('Une photo n\'a pas pu être enregistrée')}}
   const back=P.back,one=Q.length===1&&last;PHI=null;toast(`✓ ${n} photo${n>1?'s':''} enregistrée${n>1?'s':''}, coins prêts${no?` · ${no} photo${no>1?'s':''} en trop ignorée${no>1?'s':''}`:''}`);if(tab==='inv')invList();
   if(back==='vt'&&ANNQ?.vt){vtCard(ANNQ.keys[ANNQ.i]);return}
   if(one&&n){phOpen(one);return}gClose()}
 document.addEventListener('change',e=>{
   if(e.target.id==='phIn'){const fs=[...e.target.files];e.target.value='';if(fs.length){$('#invSheet').hidden=true;phImport(fs)}return}
-  const s=e.target.closest('[data-phsel]');if(s&&PHI){const q=PHI.q[+s.dataset.phsel];q.key=s.value||null;q.sure=true;if(!PHI.busy)phReview()}});
+  const s=e.target.closest('[data-phsel]');if(s&&PHI){const q=PHI.q[+s.dataset.phsel];q.key=s.value||null;q.sure=true;const P=PHI;if(q.key&&!P.busy){q.k=null;q.f1=0;phCoins(q)}
+    if(!P.busy)phReview()}});
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-phgal]');if(g){phPick(g.dataset.phgal||null,g.dataset.phback);return}
   if(!PHI)return;if(e.target.closest('#phSave')){phStore();return}
+  if(e.target.closest('[data-phall]')){PHI.all=!PHI.all;phReview();return}
+  const ed=e.target.closest('[data-phed]');if(ed){PHI.q[+ed.dataset.phed].ed=true;phReview();return}
   const od=e.target.closest('[data-phord]');if(od){PHI.ord=od.dataset.phord;phSort(PHI);phReview();return}
   const pl=e.target.closest('[data-phpile]');if(pl){PHI.pile=pl.dataset.phpile;phReview();return}
   const pp=e.target.closest('[data-phplus]');if(pp){const i=inv.find(x=>x.k===pp.dataset.phplus);if(i){i.q++;touch(i);phReview()}return}
   const r=e.target.closest('[data-phrm]');if(r){if(PHI.busy)return;PHI.q.splice(+r.dataset.phrm,1);if(PHI.q.length)phReview();else{PHI=null;gClose()}return}
-  const y=e.target.closest('[data-phyes]');if(y){PHI.q[+y.dataset.phyes].sure=true;if(!PHI.busy)phReview();return}
-  const c=e.target.closest('[data-phcrop]');if(c&&!PHI.busy){const q=PHI.q[+c.dataset.phcrop];const cv=await phCv(q.f),k=await cropUI(cv,q.k||null,'Photo',q.conf<.8);if(k&&PHI){q.k=k;q.conf=.95;
+  const y=e.target.closest('[data-phyes]');if(y){const q=PHI.q[+y.dataset.phyes];q.sure=true;if(!PHI.busy){if(!q.k)phCoins(q);phReview()}return}
+  const c=e.target.closest('[data-phcrop]');if(c&&!PHI.busy){const q=PHI.q[+c.dataset.phcrop];const cv=await phCv(q.f),k=await cropUI(cv,q.k||null,'Photo',q.conf<.8);if(k&&PHI){q.loc=null;q.k=k;q.conf=.95;
     if(!q.key){const t=document.createElement('canvas');t.width=RW;t.height=RH;t.getContext('2d').putImageData(rectifyAt(cv,k).img,0,0);const M=await phMatch(t).catch(()=>null);if(M&&M.f1>=.25&&PHI){q.key=phBest(M.F[0].i,PHI.q).k;q.sure=M.f1>=.42&&M.gap>=.08}}
     if(PHI)phReview()}}});
 // Mac : glisser ses photos (Photos, Finder) sur la page Stock
