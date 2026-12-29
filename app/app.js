@@ -6026,7 +6026,9 @@ function sigOf(src,sx,sy,sw,sh){
   return v;
 }
 const sigSim=(a,b)=>{let t=0;for(let k=0;k<3;k++){let s=0;const A=a[k],B=b[k];for(let i=0;i<A.length;i++)s+=A[i]*B[i];t+=s}return t/3};
-const imgCors=u=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=ko;i.src=u;setTimeout(ko,9000)});
+const imgCors0=u=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=ko;i.src=u;setTimeout(ko,9000)});
+// image déjà affichée ailleurs : le navigateur en garde parfois une copie affichable mais pas lisible → on la redemande en version lisible
+const imgCors=u=>imgCors0(u).catch(async e=>{if(navigator.onLine===false||!/^https:/.test(u))throw e;const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{mode:'cors',credentials:'omit',cache:'reload',signal:c.signal});if(!r.ok)throw e;const o=URL.createObjectURL(await r.blob());try{return await imgCors0(o)}finally{URL.revokeObjectURL(o)}}finally{clearTimeout(t)}});
 // Limitless (la plupart des cartes japonaises) laisse afficher ses images mais pas les analyser : on passe par wsrv.nl, un service public d'images qui l'autorise
 const loadImgCors=u=>/digitaloceanspaces\.com/.test(u)?imgCors('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=400&output=webp').catch(()=>imgCors(u)):imgCors(u);
 async function refSig(o){

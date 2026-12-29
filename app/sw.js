@@ -15,7 +15,7 @@ self.addEventListener('fetch',e=>{
     const cors=e.request.mode==='cors';
     e.respondWith(caches.open(IMG).then(c=>c.match(e.request.url).then(hit=>{
       if(hit&&!(cors&&hit.type==='opaque'))return hit;
-      return fetch(e.request).then(r=>{if(r.ok||(!cors&&r.type==='opaque'&&!hit)){c.put(e.request.url,r.clone());trim()}return r}).catch(()=>hit||Response.error());
+      return (hit?fetch(e.request.url,{mode:'cors',credentials:'omit',cache:'reload'}):fetch(e.request)).then(r=>{if(r.ok||(!cors&&r.type==='opaque'&&!hit)){c.put(e.request.url,r.clone());trim()}return r}).catch(()=>hit||Response.error());
     })));
     return;
   }
