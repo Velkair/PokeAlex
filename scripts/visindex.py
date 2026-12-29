@@ -25,6 +25,11 @@ with sync_playwright() as pw:
             return c, p
         c, p = page()
         ids = p.evaluate('window.__scanDbg.allIds()')
+        # photo corrigée à la main (IMGX) ou écartée (IMGBAD) depuis le dernier passage : son empreinte est refaite, ou retirée
+        fx = dict(p.evaluate('l => window.__scanDbg.imgFix(l)', lang)); was = (man.get('fix') or {}).get(lang, {})
+        for i, u in fx.items():
+            if was.get(i) != u or not u: old.pop(i, None)
+        bad = {i for i, u in fx.items() if not u}; ids = [i for i in ids if i not in bad]
         todo = [i for i in ids if i not in old]
         print(f'{lang} : {len(ids)} cartes, {len(old)} déjà calculées, {len(todo)} à calculer', flush=True)
         got = 0; k = 0; fails = 0
@@ -46,6 +51,7 @@ with sync_playwright() as pw:
             json.dump({'n': N, 'v': v, 'ids': keep}, open(os.path.join(d, f'vis-{lang}.json'), 'w'), separators=(',', ':'))
             open(os.path.join(d, f'vis-{lang}.bin'), 'wb').write(blob)
         man[lang] = {'v': v, 'n': len(keep)}
+        man.setdefault('fix', {})[lang] = {i: u for i, u in fx.items() if not u or i in old}
         print(f'  {lang} : {len(keep)}/{len(ids)} cartes dans l\'index (+{got})', flush=True)
         try: c.close()
         except Exception: pass
