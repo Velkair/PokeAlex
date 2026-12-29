@@ -52,6 +52,15 @@ with sync_playwright() as p:
     g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", INV); go(); L = g.evaluate("__vt.liBuild().map(g=>({n:g.L.length,p:g.p,sum:g.sum,t:g.title,b:g.body}))")
     ok('lot proposé', len(L) == 1 and L[0]['n'] == 4 and L[0]['t'] == 'Lot 4 cartes Pokémon Origine Perdue - NM' and L[0]['p'] <= L[0]['sum'] and L[0]['p'] >= 1.5, L)
     g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:on"]'); g.click('[data-lots]'); g.wait_for_timeout(300); SH and g.screenshot(path=SH + '/lots.png'); g.click('[data-lisell="0"]'); g.wait_for_timeout(200); ok('lot vendu : cartes déjà cochées', g.locator('#elL input:checked').count() == 4)
+    # prix d'achat tapés à la main : jamais écrasés par un total de lot ; le reste est signalé comme estimé
+    N = [{**I('swsh11-049', 'Kyurem VMAX', '049', '049/196', 'Origine Perdue'), 'paid': 80}, I('swsh11-050', 'Autre', '050', '050/196', 'Origine Perdue'), I('swsh11-051', 'Trois', '051', '051/196', 'Origine Perdue')]
+    g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", N); go(); PD = lambda: {i['id'][-3:]: i.get('paid') for i in g.evaluate('__vt.inv')}
+    g.click('#nav button[data-t=inv]'); g.click('[data-esslot=buy]')
+    for x in g.locator('#elL input[type=checkbox]').all(): x.check()
+    g.fill('#elP', '70'); ok('total plus petit que le prix tapé : refusé', g.is_disabled('#elOk')); g.fill('#elP', '100'); ok('prix tapé annoncé', '80,00' in g.inner_text('#elS') and '20,00' in g.inner_text('#elS'), g.inner_text('#elS')); g.click('#elOk'); g.wait_for_timeout(300)
+    ok('80 € gardés, 20 € répartis', PD() == {'049': 80, '050': 10, '051': 10}, PD())
+    ok('2 prix estimés signalés', '2 prix d' in g.inner_text('[data-pdv]'), g.inner_text('#iMv')); g.click('[data-pdv]'); SH and g.screenshot(path=SH + '/pd.png'); g.locator('[data-pdk]').first.fill('3,50'); g.locator('[data-pdk]').first.press('Tab'); g.wait_for_timeout(200); go(); g.click('#nav button[data-t=inv]')
+    ok('prix corrigé enregistré, plus signalé', 3.5 in PD().values() and '1 prix d' in g.inner_text('[data-pdv]'), PD())
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))
