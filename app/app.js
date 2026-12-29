@@ -1726,7 +1726,7 @@ function invExport(){
 }
 async function invImport(file){
   try{const d=JSON.parse(await file.text());const list=d.inv||d;if(!Array.isArray(list))throw 0;
-    let n=0;for(const x of list){if(!x.id||!x.lang)continue;const k=invKey(x.id,x.lang,x.lab);const old=inv.find(i=>i.k===k);if(old)Object.assign(old,x,{k,u:Date.now()});else inv.push({...x,k,u:Date.now()});delete invDel[k];n++}
+    let n=0;for(const x of list){if(!x.id||!x.lang)continue;const k=x.k||invKey(x.id,x.lang,x.lab);const old=inv.find(i=>i.k===k);if(old)Object.assign(old,x,{k,u:Date.now()});else inv.push({...x,k,u:Date.now()});delete invDel[k];n++}
     saveInv();$('#invMsg').textContent=`✓ ${n} cartes restaurées.`;}
   catch(e){$('#invMsg').textContent='Fichier illisible : choisis un fichier pokealex-stock-….json.'}
 }
@@ -1743,6 +1743,10 @@ const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,''))
 function ghApi(path,opt={}){
   return fetch('https://api.github.com/repos/'+sync.repo+'/contents/'+path,{...opt,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+sync.token,...(opt.headers||{})}});
 }
+// Un certificat = un seul boîtier. Une gradée enregistrée deux fois (ancienne sauvegarde réimportée) ne garde qu'une ligne : la vendue d'abord, sinon celle qui a ses photos, sinon la plus ancienne clé.
+function grUniq(L,del){const g=new Map(),rm=new Set();for(const i of L){const c=(i.gr?.cert||'').trim();if(!c)continue;const k=[i.lang,i.id,i.gr.co,c].join('|');g.set(k,[...(g.get(k)||[]),i])}
+  for(const G of g.values())if(G.length>1){const w=i=>(i.st==='vendu'?4:0)+(i.ph?.t?2:0)+(i.k.includes('#')?1:0);G.sort((a,b)=>w(b)-w(a));for(const x of G.slice(1)){rm.add(x);del[x.k]=Date.now()}}
+  return rm.size?L.filter(i=>!rm.has(i)):L}
 function mergeInv(remote){
   const del={...(remote.del||{})};for(const[k,t]of Object.entries(invDel))if(!del[k]||del[k]<t)del[k]=t;
   const m=new Map();
@@ -1753,7 +1757,7 @@ function mergeInv(remote){
     if((l.pt||0)>(w.pt||0)){w.price=l.price;w.pt=l.pt;if(l.pid)w.pid=l.pid}
     if((l.rt||0)>(w.rt||0)||(w.ref==null&&l.ref!=null)){w.ref=l.ref;w.rt=l.rt}
     m.set(it.k,w)}
-  const out=[...m.values()].filter(it=>!(del[it.k]&&del[it.k]>=(it.u||it.t||0)));
+  const out=grUniq([...m.values()].filter(it=>!(del[it.k]&&del[it.k]>=(it.u||it.t||0))),del);
   for(const k of Object.keys(del))if(Date.now()-del[k]>90*864e5)delete del[k]; // on oublie les suppressions de plus de 3 mois
   out.sort((a,b)=>b.t-a.t);
   const rm=new Map();for(const b of [...(remote.reg||[]),...reg]){const o=rm.get(b.k);if(!o||(o.u||0)<(b.u||0))rm.set(b.k,b)}
@@ -1843,6 +1847,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#syncGo')){syncNow();return}
   if(e.target.closest('#syncOff')){sync.on=false;sync.token='';ls.set('sync',sync);syncUI();toast('Synchronisation désactivée sur cet appareil');return}
 });
+{const n=inv.length,L=grUniq(inv,invDel);if(L.length<n){inv=L;ls.set('inv',inv);ls.set('invDel',invDel)}}
 // synchronise au démarrage, au retour sur l'app, et 2,5 s après chaque modification du stock
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 window.addEventListener('focus',()=>{if(Date.now()-(sync.last||0)>15000)syncNow()});
@@ -5144,7 +5149,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
