@@ -17,7 +17,7 @@ ADMIN_H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'
 SEED = open(os.environ.get('INV_SEED', os.path.join(os.path.dirname(__file__), 'inv_seed.js'))).read()
 ENGINES = os.environ.get('ENGINES', 'chromium,webkit').split(',')
 SKIP = re.compile(r'suppr|effac|réinit|reinit|vider|tout retirer|déconnect|oublier|supprimer|🗑|annuler la vente|restaurer|importer|réparer', re.I)
-TABS = ['recherche', 'inv', 'marche', 'bilan', 'reglages']
+TABS = ['recherche', 'inv', 'ventes', 'marche', 'bilan', 'reglages']
 problems = []; clicks = 0; dead = []
 SIG_JS = "(()=>{const h=document.body.innerHTML;let x=0;for(let i=0;i<h.length;i+=7)x=(x*31+h.charCodeAt(i))|0;return [h.length,x,window.__op,location.hash,document.activeElement?.id||'',(document.querySelector('.toast,#toast')?.textContent||'')].join('|')})()"
 SKIPEFF = re.compile(r'^$|^[0-9]$|^00$|^C$|^/$', re.I)
@@ -40,7 +40,7 @@ def run(pw, engine, vp, nm, role):
     global clicks
     b = getattr(pw, engine).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, has_touch=vp[0] < 600, accept_downloads=True, service_workers='block')
-    if role != 'public': ctx.add_init_script("localStorage.setItem('fullApp','true');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    if role != 'public': ctx.add_init_script("localStorage.setItem('fullApp','" + ('false' if os.environ.get('SIMPLE') else 'true') + "');localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     if role == 'client': ctx.add_init_script("sessionStorage.setItem('client','1')")
     ctx.add_init_script(SEED)
     ctx.add_init_script("window.__op=0;window.open=()=>{window.__op++;return null};navigator.share=undefined;window.print=()=>{window.__op++};")
