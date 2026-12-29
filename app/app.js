@@ -3585,7 +3585,7 @@ async function phOther(cv,i,f){
   const top=[];for(let n=0;n<X.ids.length;n++){let m=-1;for(const q of qs){const v=visSim(q,0,X.b,n*VIS_N);if(v>m)m=v}if(top.length<8||m>top[7][0]){top.push([m,X.ids[n]]);top.sort((a,b)=>b[0]-a[0]);top.length=Math.min(8,top.length)}}
   if(top[0]?.[1]===i.id)return null;
   const A=gradMap(cv),R=(await Promise.all(top.filter(t=>t[1]!==i.id).map(async([,id])=>{const no=id.slice(id.lastIndexOf('-')+1),B=await stkGrad({id,no,sid:id.slice(0,id.lastIndexOf('-')),lang:i.lang});return B?{id,B,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
-  const me=await stkGrad(i),diff=R.find(r=>r.f>f+.04&&!(me&&r.B&&fineOf(r.B,me)>=.5));return diff||null}
+  const me=await stkGrad(i),diff=R.find(r=>r.f>f+.04&&!(me&&r.B&&fineOf(r.B,me)>=.5&&zncc(r.B,me,.22,.5,.1,.9)>=.35));return diff||null} // même cadre (Dresseurs, Énergies) mais dessin différent = une autre carte
 // exemplaires de la même carte (états / versions différents) : d'abord celui qui n'a pas encore de photo
 const phBest=(i,Q)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang&&(!Q.keep||(x.lab||'')===(i.lab||''))).sort((a,b)=>!!a.pub?.v-!!b.pub?.v||(a.pos||1e9)-(b.pos||1e9)),u=k=>Q.filter(q=>q.key===k).length;
   return L.find(x=>!hasPh(x)&&u(x.k)<x.q)||L.find(x=>u(x.k)<x.q)||L[0]};
