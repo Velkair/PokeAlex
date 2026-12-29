@@ -1388,7 +1388,7 @@ function essSales(){
   $('#iTot').innerHTML='';
   if(isf.vm==='todo'){$('#iList').innerHTML=
     sec('À expédier',pk.length,'',pk.map(g=>[g,g[0]]).map(([g,i])=>essRow(g,`avant le ${new Date(shDue(i)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${i.buyer?' · '+esc(i.buyer):''}`,`<button class="pri" data-essship="${esc(i.k)}">Expédiée</button>`)).join(''))
-    +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button>`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
+    +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button>${phLeft()?`<button class="sec essPhG" data-phgal="">Ajouter mes photos · ${phLeft()} carte${phLeft()>1?'s':''} sans photo</button>`:''}`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
     +sec('Prix à baisser',low.length,'En vente depuis 60 jours ou plus. Pense à changer aussi le prix sur Vinted.',low.map(i=>essRow(i,`<strong>${eur(askP(i))}</strong> · ${ageD(i)} jours`,`<button data-lower="${esc(i.k)}">− ${dropPct(i)} %</button>`)).join(''))
     ||'<div class="msg"><b>Tout est à jour</b><br>Rien à expédier ni à mettre en ligne.</div>'}
   else $('#iList').innerHTML=(STK().some(i=>stOf(i)!=='garde')?'<button class="addInv" data-esslot="sell" style="margin:0 0 18px">Vendre plusieurs cartes en lot</button>':'')+(
@@ -3134,6 +3134,7 @@ document.addEventListener('click',async e=>{
 /* ---------- Bouton VINTED du stock : mise en ligne rapide, carte après carte ---------- */
 const VT_NEW='https://www.vinted.fr/items/new';
 // Ordre : celui où les photos ont été ajoutées ; puis les cartes sans photo, de la première ajoutée au stock à la dernière
+const phLeft=()=>phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;
 const vtOrd=i=>i.ph?.a||i.ph?.t||0;
 const vtTodo=()=>{const at=new Map(inv.map((i,n)=>[i.k,n]));return STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>{const x=vtOrd(a),y=vtOrd(b);return x&&y?x-y:x||y?(x?-1:1):(a.t||0)-(b.t||0)||at.get(b.k)-at.get(a.k)})};
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;

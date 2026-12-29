@@ -33,6 +33,14 @@ with sync_playwright() as p:
         go('bilan'); pg.wait_for_timeout(1200); ben = sum((i['sp'] - i['paid']) * i['q'] for i in L); ok(nm + ' bénéfice du bilan', f'{ben:.2f}'.replace('.', ',') in pg.inner_text('#bTot'), (ben, pg.inner_text('#bTot')))
         go('ventes'); pg.click('[data-essm="vm:done"]'); pg.click('[data-essv]'); pg.click('#esU'); pg.click('#esU'); pg.wait_for_timeout(300)
         ok(nm + ' annulation du lot', len(inv()) == 3 and all(i.get('st') != 'vendu' for i in inv()), inv())
+        # --- Photos : ajout en série depuis Ventes, puis annonces dans l'ordre d'ajout des photos
+        pg.click('[data-essm="vm:todo"]'); pg.wait_for_timeout(200); ok(nm + ' bouton « Ajouter mes photos »', '3 cartes sans photo' in pg.inner_text('.essPhG'), pg.inner_text('#iList')[:200])
+        with pg.expect_file_chooser() as fc: pg.click('.essPhG')
+        ok(nm + ' plusieurs photos à la fois', fc.value.is_multiple())
+        W = ['fr|sv03.5-151|', 'fr|sv03.5-006|']
+        pg.evaluate('''async W=>{const c=document.createElement('canvas');c.width=630;c.height=880;c.getContext('2d').fillRect(0,0,630,880);for(const k of W){await __vt.phSave(k,{c,W:630,H:880,m:30,hs:880},null,null);await new Promise(r=>setTimeout(r,5))}__vt.invList()}''', W)
+        pg.wait_for_timeout(300); ok(nm + ' compteur mis à jour', '1 carte sans photo' in pg.inner_text('.essPhG')); pg.click('[data-essvt]'); pg.wait_for_timeout(300)
+        o = pg.evaluate("[...document.querySelectorAll('.vtL input')].map(x=>x.value)"); ok(nm + ' annonces dans l\'ordre des photos', o == W + ['fr|sv03.5-003|'], o); pg.click('#gIn .close'); pg.wait_for_timeout(200)
         # --- Toutes les fonctions : le réglage les fait revenir
         pg.evaluate("localStorage.setItem('fullApp','true')"); pg.reload(); pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=25000)
         ok(nm + ' appli complète', pg.locator('#nav button[data-t=marche]').is_visible() and not pg.locator('#nav button[data-t=ventes]').is_visible())

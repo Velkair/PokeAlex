@@ -1797,3 +1797,4 @@ ol.steps li{margin-bottom:8px;overflow-wrap:anywhere}
 .essPx .etRow{grid-template-columns:repeat(3,1fr)!important}
 @media (min-width:1024px){.essPx .etRow{grid-template-columns:repeat(6,1fr)!important}.essL .it.essR>.essB{width:auto!important}}
 [data-ess] .iselTop .lnk2{min-height:40px;padding:0 4px}
+#vInv #iList .essPhG{width:calc(100% - 24px)!important;margin:-4px 12px 8px!important;border-radius:16px;background:var(--ca-soft,var(--s2))!important;box-shadow:none!important}
