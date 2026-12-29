@@ -3428,7 +3428,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-chist]');i
 /* ---------- Photos d'annonce : 1 photo par face → couverture recto, planche des 8 coins, verso ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-annscan]');if(!b)return;const id=b.dataset.annscan,o=byId.get(id),S=scanEtFor(id);if(!o)return;
   annOpen({n:o.n,no:printed(o.no,o.sid).replace(/<[^>]+>/g,''),sn:setOf(o.sid).n||o.sid,lang:LANG,et:S?(S.man||gradeReport(S)?.et):null})});
-let ANNOPT=ls.get('annOpt',{cen:true,wm:true}),ANN=null;
+let ANNOPT=ls.get('annOpt',{cen:true}),ANN=null;
 // carte redressée en haute définition, avec une marge autour (pour voir le bord réel des coins)
 function annWarp(sh){const cv=sh.src,k=sh.k,dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),hs=(dd(k[0],k[3])+dd(k[1],k[2]))/2;
   const H=Math.round(Math.max(880,Math.min(1760,hs*1.15))),W=Math.round(H*RW/RH),m=Math.round(W*.035),full=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;
@@ -3438,10 +3438,9 @@ function annCard(x,A,X,Y,w){const h=w*A.H/A.W,r=w*.045;x.save();x.shadowColor='r
   x.save();annRR(x,X,Y,w,h,r);x.clip();x.imageSmoothingQuality='high';x.drawImage(A.c,A.m,A.m,A.W,A.H,X,Y,w,h);x.restore();return h}
 function annBg(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b1f27');g.addColorStop(1,'#0c0e12');x.fillStyle=g;x.fillRect(0,0,W,H)}
 const annFont=(w,sz)=>`${w} ${sz}px Inter,-apple-system,system-ui,sans-serif`;
-function annWm(x,W,H,info){if(!ANNOPT.wm)return;x.save();x.font=annFont(600,24);x.fillStyle='rgba(255,255,255,.55)';x.textAlign='center';x.fillText(`${brand.name||'PokéAlex'} · ${info.n} ${info.no||''} · photo non retouchée`,W/2,H-28);x.restore()}
 function annCover(A,info,face){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');annBg(x,W,H);
   const w=Math.min(W-150,(H-190)*A.W/A.H),h=w*A.H/A.W;annCard(x,A,(W-w)/2,(H-h)/2-18,w);
-  x.font=annFont(700,22);x.fillStyle='rgba(255,255,255,.7)';x.textAlign='left';x.fillText(face,40,52);annWm(x,W,H,info);return c}
+  x.font=annFont(700,22);x.fillStyle='rgba(255,255,255,.7)';x.textAlign='left';x.fillText(face,40,52);return c}
 const annBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
 async function annOpen(info){
   const L=LASTSHOTS;if(!L?.f){toast('Prends d\'abord la photo du recto');return}
@@ -3466,14 +3465,13 @@ async function annDraw(){
     <button class="addInv" id="annDir">📁 ${canDir()?'Créer le dossier de la carte':/iPhone|iPad|Android/.test(navigator.userAgent)?'Enregistrer les photos':'Télécharger le dossier de la carte'}</button>${canDir()?'<button class="lnk" id="annDirPick">Choisir un autre emplacement pour les dossiers</button>':''}
     ${A.low?'<div class="small" style="color:var(--warn,#e8a33a)">⚠️ Image peu détaillée : pour des zooms nets, prends la photo avec l\'appareil photo de l\'iPhone (à 20 cm, sans zoom) puis 🖼️ Galerie.</div>':''}
     <label class="annO"><input type="checkbox" id="annCen" ${ANNOPT.cen?'checked':''}> Afficher le centrage mesuré</label>
-    <label class="annO"><input type="checkbox" id="annWm" ${ANNOPT.wm?'checked':''}> Filigrane ${esc(brand.name||'PokéAlex')} (anti-copie)</label>
     ${share?`<button class="sec" id="annShare" style="width:100%">📤 Partager les photos</button>`:''}
     ${A.info.k?`<button class="sec" data-anncopy="1" style="width:100%">📋 Copier titre + description</button>`:''}
     ${A.info.k&&!inv.find(x=>x.k===A.info.k)?.pub?.v?`<button class="addInv" data-annpub="${esc(A.info.k)}" style="width:100%">✓ Publiée sur Vinted${ANNQ?(ANNQ.i+1<ANNQ.keys.length?` · carte suivante (${ANNQ.i+2}/${ANNQ.keys.length})`:' · terminer'):''}</button>`:''}
     ${ANNQ?`<button class="sec" data-annskip="1" style="width:100%">Passer cette carte</button>`:A.info.k?`<button class="sec" id="annAd" style="width:100%">📝 Revenir à l'annonce</button>`:''}<button class="close" data-gclose="1">Fermer</button>`);
   if(A.info.k&&!A.saved&&A.cor){A.saved=1;try{const c=A.cor,t=document.createElement('canvas');t.width=540;t.height=675;t.getContext('2d').drawImage(c,0,0,540,675);idbPutK('kv','proof|'+A.info.k,{t:Date.now(),img:t.toDataURL('image/jpeg',.72)})}catch(e){}}
 }
-document.addEventListener('change',e=>{if(!ANN)return;if(e.target.id==='annCen'||e.target.id==='annWm'){ANNOPT={...ANNOPT,[e.target.id==='annCen'?'cen':'wm']:e.target.checked};ls.set('annOpt',ANNOPT);annDraw()}});
+document.addEventListener('change',e=>{if(!ANN)return;if(e.target.id==='annCen'){ANNOPT={...ANNOPT,cen:e.target.checked};ls.set('annOpt',ANNOPT);annDraw()}});
 document.addEventListener('click',async e=>{
   if(!ANN)return;
   if(e.target.closest('#annShare')){try{await navigator.share({files:ANN.files,title:ANN.info.n||'Photos'});toast('📸 Photos prêtes')}catch(x){if(x?.name!=='AbortError')toast('Partage impossible : touche chaque photo pour l\'enregistrer')}return}
@@ -3522,7 +3520,7 @@ const PHG=new Map();
 const phPick=(key,back)=>{let x=$('#phIn');if(!x){document.body.insertAdjacentHTML('beforeend','<input type="file" id="phIn" accept="image/*" hidden>');x=$('#phIn')}x.multiple=!key;x.value='';PHI={q:[],fixed:key||null,back:back||null};x.click()};
 async function phCv(f){const bm=await createImageBitmap(f),s=Math.min(1,2400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,c.width,c.height);bm.close?.();return c}
 const phShrink=(c,h)=>{const s=Math.min(1,h/c.height),t=document.createElement('canvas');t.width=Math.round(c.width*s);t.height=Math.round(c.height*s);const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,t.width,t.height);return t};
-function stkGrad(i){const g=i.lang+'|'+i.id;if(PHG.size>450&&!PHG.has(g))for(const o of [...PHG.keys()].slice(0,150))PHG.delete(o);if(!PHG.has(g))PHG.set(g,(async()=>{for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})());return PHG.get(g)}
+function stkGrad(i){const g=i.lang+'|'+i.id;if(PHG.size>700&&!PHG.has(g))for(const o of [...PHG.keys()].slice(0,250))PHG.delete(o);if(!PHG.has(g))PHG.set(g,(async()=>{for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})());return PHG.get(g)}
 const phCards=()=>STK().filter(i=>!i.gr);
 // Quelle carte du stock est sur la photo ? empreinte (si l'index est disponible) puis comparaison fine
 async function phMatch(cv){
@@ -3539,10 +3537,10 @@ async function phOther(cv,i,f){
   const W=cv.width,H=cv.height,qs=[];for(const dy of [-.015,0,.015])for(const dx of [-.015,0,.015])qs.push(visDesc(cv,W*dx,H*dy,W,H));
   const top=[];for(let n=0;n<X.ids.length;n++){let m=-1;for(const q of qs){const v=visSim(q,0,X.b,n*VIS_N);if(v>m)m=v}if(top.length<8||m>top[7][0]){top.push([m,X.ids[n]]);top.sort((a,b)=>b[0]-a[0]);top.length=Math.min(8,top.length)}}
   if(top[0]?.[1]===i.id)return null;
-  const A=gradMap(cv),R=(await Promise.all(top.filter(t=>t[1]!==i.id).map(async([,id])=>{const no=id.slice(id.lastIndexOf('-')+1),B=await stkGrad({id,no,sid:id.slice(0,id.lastIndexOf('-')),lang:i.lang});return B?{id,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
-  return R[0]&&R[0].f>f+.04?R[0]:null}
+  const A=gradMap(cv),R=(await Promise.all(top.filter(t=>t[1]!==i.id).map(async([,id])=>{const no=id.slice(id.lastIndexOf('-')+1),B=await stkGrad({id,no,sid:id.slice(0,id.lastIndexOf('-')),lang:i.lang});return B?{id,B,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
+  const me=await stkGrad(i),diff=R.find(r=>r.f>f+.04&&!(me&&r.B&&fineOf(r.B,me)>=.5));return diff||null}
 // exemplaires de la même carte (états / versions différents) : d'abord celui qui n'a pas encore de photo
-const phBest=(i,Q)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang).sort((a,b)=>(a.pos||1e9)-(b.pos||1e9)),u=k=>Q.filter(q=>q.key===k).length;
+const phBest=(i,Q)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang&&(!Q.keep||(x.lab||'')===(i.lab||''))).sort((a,b)=>(a.pos||1e9)-(b.pos||1e9)),u=k=>Q.filter(q=>q.key===k).length;
   return L.find(x=>!hasPh(x)&&u(x.k)<x.q)||L.find(x=>u(x.k)<x.q)||L[0]};
 // Date de prise de vue (écrite dans la photo) : remet les photos dans l'ordre de la pile, même si elles ont été choisies dans le désordre
 async function phDate(f){try{const t=new TextDecoder('latin1').decode(await f.slice(0,524288).arrayBuffer()),d=(t.match(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g)||[]).sort();return d[0]||''}catch(e){return ''}}
@@ -3560,13 +3558,22 @@ async function phDescs(U){const X={},out=[];for(const lg of new Set(U.map(i=>i.l
   await Promise.all(U.map(async i=>{const x=X[i.lang],n=x?.at?.get(i.id);if(n!=null){out.push({i,d:x.b.subarray(n*VIS_N,(n+1)*VIS_N)});return}
     const g=i.lang+'|'+i.id;if(!PHD.has(g)){let d=null;for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{const im=await loadImgCors(u);d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);break}catch(e){}}PHD.set(g,d)}
     const d=PHD.get(g);if(d)out.push({i,d})}));return out}
-async function phLocate(cv,only){
+const PHH=new Map();
+async function phHalf(i){const k=i.lang+'|'+i.id;if(PHH.has(k))return PHH.get(k);const B=await stkGrad(i),w=FW>>1,h=FH>>1;let o=null;
+  if(B){o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=2*y*FW+2*x;o[y*w+x]=(B[j]+B[j+1]+B[j+FW]+B[j+FW+1])/4}}PHH.set(k,o);return o}
+let phHB=null,phHM=null;
+function phHalfSim(g,W,H,p,f,B){if(!phHB){phHB=new Float32Array((FW>>1)*(FH>>1));phHM=new Float32Array((FW>>1)*(FH>>1))}const w=FW>>1,h=FH>>1,ca=Math.cos(p.a)*p.cw*f/w,sa=Math.sin(p.a)*p.cw*f/w,cb=Math.cos(p.a)*p.ch*f/h,sb=Math.sin(p.a)*p.ch*f/h,q=phHB,m=phHM;
+  for(let y=0;y<h;y++){const v=y+.5-h/2;for(let x=0;x<w;x++){const u=x+.5-w/2,X=p.cx+u*ca-v*sb-.5,Y=p.cy+u*sa+v*cb-.5;if(X<0||Y<0||X>=W-1||Y>=H-1){q[y*w+x]=128;continue}const x0=X|0,y0=Y|0,a=X-x0,b=Y-y0,o=y0*W+x0;q[y*w+x]=(g[o]*(1-a)+g[o+1]*a)*(1-b)+(g[o+W]*(1-a)+g[o+W+1]*a)*b}}
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,gx=q[i+1]-q[i-1],gy=q[i+w]-q[i-w];m[i]=Math.sqrt(Math.sqrt(gx*gx+gy*gy))}
+  const z=(y0,y1,x0,x1)=>{let best=-1;for(let dy=-2;dy<=2;dy+=2)for(let dx=-2;dx<=2;dx+=2){let sa=0,sb=0,aa=0,bb=0,ab=0,n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const A=m[y*w+x],C=B[(y+dy)*w+x+dx];sa+=A;sb+=C;aa+=A*A;bb+=C*C;ab+=A*C;n++}const v=(ab-sa*sb/n)/(Math.sqrt((aa-sa*sa/n)*(bb-sb*sb/n))||1);if(v>best)best=v}return best};
+  return .6*z(9,45,5,58)+.4*z(47,82,5,58)}
+async function phLocate(cv,only,pr){ // pr : place habituelle de la carte dans cette série de photos (même support) → recherche limitée à cet endroit
   const S=only?[only]:phCards(),U=[...new Map(S.map(i=>[i.lang+'|'+i.id,i])).values()],D=await phDescs(U);if(!D.length)return null;
   const N=D.length,T=new Float32Array(N*35),DC=new Float32Array(6*16);
   // recherche rapide : 16×16 points et les 35 formes les plus larges (mêmes empreintes que l'index, 4 fois moins de calcul)
   for(let u=0;u<6;u++)for(let n=0;n<16;n++)DC[u*16+n]=Math.cos(Math.PI*(n+.5)*u/16);
   D.forEach((c,n)=>{let q=0,k=0;for(let v=0;v<6;v++)for(let u=v?0:1;u<6;u++){const t=c.d[v*8+u-1];T[n*35+k++]=t;q+=t*t}q=Math.sqrt(q)||1;for(let j=0;j<35;j++)T[n*35+j]/=q});
-  const sw=cv.width,sh=cv.height,sm=phShrink(cv,Math.round(sh*Math.min(1,640/Math.max(sw,sh)))),z=sm.width/sw,W=sm.width,H=sm.height,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),top=[];
+  const sw=cv.width,sh=cv.height,sm=phShrink(cv,Math.round(sh*Math.min(1,640/Math.max(sw,sh)))),z=sm.width/sw,W=sm.width,H=sm.height,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),S1=new Float64Array(N),S2=new Float64Array(N),B1=new Float32Array(N).fill(-1),P1=[],P2=[],P3=[];let nw=0;
   const run=async(angs,scs)=>{for(const deg of angs){const a=deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),RWd=Math.abs(W*ca)+Math.abs(H*sa),RHt=Math.abs(W*sa)+Math.abs(H*ca);
     await new Promise(r=>setTimeout(r,0));
     for(const f of scs){const ch=Math.min(H,W/.716)*f,cw=ch*.716,fx=16/(cw*.84),fy=16/(ch*.42),w=Math.ceil(RWd*fx),h=Math.ceil(RHt*fy);if(w<17||h<17)continue;
@@ -3577,19 +3584,27 @@ async function phLocate(cv,only){
       const e=new Float32Array(35),st=(nx+1)*6;
       for(let y=0;y+16<=h;y++)for(let px=0;px<=nx;px++){
         // la carte entière (pas seulement l'illustration) doit tenir dans la photo, à un petit débord près
-        const X0=px/fx-cw*.08,Y0=y/fy-ch*.1;const mx=X0+cw/2-RWd/2,my=Y0+ch/2-RHt/2,cx=mx*ca-my*sa+W/2,cy=mx*sa+my*ca+H/2;if(cx-cw/2<-cw*.09||cx+cw/2>W+cw*.09||cy-ch/2<-ch*.09||cy+ch/2>H+ch*.09)continue;
+        const X0=px/fx-cw*.08,Y0=y/fy-ch*.1;const mx=X0+cw/2-RWd/2,my=Y0+ch/2-RHt/2,cx=mx*ca-my*sa+W/2,cy=mx*sa+my*ca+H/2;if(cx-cw/2<-cw*.09||cx+cw/2>W+cw*.09||cy-ch/2<-ch*.09||cy+ch/2>H+ch*.09)continue;if(pr&&(Math.abs(cx/W-pr.x)>.09||Math.abs(cy/H-pr.y)>.09))continue;
         let k=0,q=0;for(let v=0;v<6;v++){const b=v*16;for(let u=v?0:1;u<6;u++){let t=0,o=y*st+px*6+u;for(let n=0;n<16;n++,o+=st)t+=ro[o]*DC[b+n];e[k++]=t;q+=t*t}}
-        q=Math.sqrt(q);if(q<50)continue;let bs=-1,bn=0;for(let n=0;n<N;n++){let t=0;const o=n*35;for(let j=0;j<35;j++)t+=e[j]*T[o+j];if(t>bs){bs=t;bn=n}}
-        bs/=q;if(top.length<160||bs>top[top.length-1].s){top.push({s:bs,n:bn,cx,cy,cw,ch,a});top.sort((p,r)=>r.s-p.s);if(top.length>160)top.pop()}}}}};
+        q=Math.sqrt(q);if(q<50)continue;nw++;
+        // meilleur endroit de CHAQUE carte : une carte au dessin flou ressemble un peu à tout et prendrait toutes les places
+        for(let n=0;n<N;n++){let t=0;const o=n*35;for(let j=0;j<35;j++)t+=e[j]*T[o+j];t/=q;S1[n]+=t;S2[n]+=t*t;if(t>B1[n]){if(!P1[n]||Math.abs(P1[n].cx-cx)>cw*.1||Math.abs(P1[n].cy-cy)>ch*.1||Math.abs(P1[n].ch/ch-1)>.12){P3[n]=P2[n];P2[n]=P1[n]}B1[n]=t;P1[n]={n,cx,cy,cw,ch,a}}}}}}};
   const SC=[];for(let f=1;f>.3;f/=1.1)SC.push(f);
-  await run([0,-6,6,-12,12],SC);if(!(top[0]?.s>=.6))await run([90,-90,180],SC);
-  // on garde un seul endroit par carte et par zone
-  const pick=[];for(const t of top){if(pick.some(p=>p.n===t.n&&Math.hypot(p.cx-t.cx,p.cy-t.cy)<t.cw*.12&&Math.abs(p.ch/t.ch-1)<.08&&Math.abs(p.a-t.a)<.05))continue;pick.push(t);if(pick.length===24)break}
+  if(pr){const f=pr.h*H/Math.min(H,W/.716);await run([pr.a,pr.a-3,pr.a+3],[f*1.12,f*1.06,f,f*.94,f*.88].filter(v=>v<=1.02))}else await run([0,-6,6,-12,12],SC);
+  // note d'une carte = de combien son meilleur endroit dépasse sa ressemblance habituelle avec le reste de la photo
+  const zs=()=>D.map((_,n)=>{const m=S1[n]/nw,v=Math.sqrt(Math.max(1e-6,S2[n]/nw-m*m));return {n,z:(B1[n]-m)/v+4*B1[n]}}).filter(t=>P1[t.n]).sort((a,b)=>b.z-a.z);
+  if(!pr&&(!nw||!(Math.max(...B1)>=.7)))await run([90,-90,180],SC);if(!nw)return null;
+  // 2e tri : contours comparés en petit (63×88) pour chaque carte, à ses meilleurs endroits et à 3 tailles proches
+  const gs=(()=>{const d=sm.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,g=new Float32Array(W*H);for(let i=0;i<W*H;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;return g})();
+  const cand=zs().slice(0,500);for(let i=0;i<cand.length;i+=24)await Promise.all(cand.slice(i,i+24).map(async t=>{t.h=await phHalf(D[t.n].i)}));
+  let pick=[];for(let i=0;i<cand.length;i++){const t=cand[i];if(!t.h)continue;let bs=-1,bp=null;for(const p of [P1[t.n],P2[t.n],P3[t.n]])if(p)for(const f of [.94,1,1.065]){const v=phHalfSim(gs,W,H,p,f,t.h);if(v>bs){bs=v;bp={...p,cw:p.cw*f,ch:p.ch*f}}}
+    if(bp){bp.s=bs;pick.push(bp)}if(i%60===59)await new Promise(r=>setTimeout(r,0))}
+  pick=pick.sort((a,b)=>b.s-a.s).slice(0,14);
   const full=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data,C=[];
   for(const t of pick){const i=D[t.n].i,B=await stkGrad(i);if(!B)continue;const ca=Math.cos(t.a),sa=Math.sin(t.a),k=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const u=a*t.cw/2,v=b*t.ch/2;return [(t.cx+u*ca-v*sa)/z,(t.cy+u*sa+v*ca)/z]});
     const tmp=document.createElement('canvas');tmp.width=FW*2;tmp.height=FH*2;tmp.getContext('2d').putImageData(warp(full,sw,sh,homog([[0,0],[FW*2,0],[FW*2,FH*2],[0,FH*2]],k),FW*2,FH*2),0,0);C.push({i,B,k,f:fineOf(gradMap(tmp),B)});if(C.length%6===0)await new Promise(r=>setTimeout(r,0))}
   C.sort((a,b)=>b.f-a.f);let R=null;
-  for(const t of C.slice(0,5)){if(R?.f>=.45&&t.f<C[0].f-.05)break;const a=alignFast(full,sw,sh,t.k,t.B);await new Promise(r=>setTimeout(r,0));if(a&&(!R||a.f>R.f))R={i:t.i,k:a.k,f:a.f,B:t.B};if(R?.f>=.6)break}
+  for(const t of C.slice(0,8)){if(R?.f>=.45&&t.f<C[0].f-.05)break;const a=alignFast(full,sw,sh,t.k,t.B);await new Promise(r=>setTimeout(r,0));if(a&&(!R||a.f>R.f))R={i:t.i,k:a.k,f:a.f,B:t.B};if(R?.f>=.6)break}
   // coins encore un peu à côté : calage fin
   if(R&&R.f>=.4&&R.f<.88){const a=await alignQuad(cv,R.k,null,full,R.B);if(a&&a.f>R.f){R.k=a.k;R.f=a.f}}
   return R}
@@ -3598,6 +3613,44 @@ async function phFix(cv,q,only){const L=await phLocate(cv,only);if(!L)return nul
 // carte choisie ou confirmée à la main : ses coins sont cherchés tout seuls, en arrière-plan
 function phCoins(q){const P=PHI,it=inv.find(x=>x.k===q.key);if(!it||it.gr)return;
   const me=q.loc=(async()=>{try{const L=await phLocate(await phCv(q.f),it);if(q.loc===me&&L&&L.f>=.45){q.k=L.k;q.conf=.9;q.f1=L.f}}catch(e){console.warn(e)}if(q.loc===me){q.loc=null;if(PHI===P&&!$('#phPg')&&!P.busy)phReview()}})()}
+// place, taille et inclinaison d'un contour, en proportion de la photo
+const phPose=(k,W,H)=>({x:k.reduce((s,p)=>s+p[0],0)/4/W,y:k.reduce((s,p)=>s+p[1],0)/4/H,h:(Math.hypot(k[3][0]-k[0][0],k[3][1]-k[0][1])+Math.hypot(k[2][0]-k[1][0],k[2][1]-k[1][1]))/2/H,a:Math.atan2(k[1][1]-k[0][1]+k[2][1]-k[3][1],k[1][0]-k[0][0]+k[2][0]-k[3][0])*180/Math.PI});
+function phPrior(P){const L=P.q.filter(q=>q.sure&&q.k&&(q.f1||0)>=.55&&q.dim).slice(-15).map(q=>phPose(q.k,q.dim[0],q.dim[1]));if(L.length<2)return null;
+  const m=k=>L.map(o=>o[k]).sort((a,b)=>a-b)[L.length>>1];return {x:m('x'),y:m('y'),h:m('h'),a:m('a')}}
+const phWarp=(cv,k)=>{const c=document.createElement('canvas');c.width=RW;c.height=RH;c.getContext('2d').putImageData(rectifyAt(cv,k).img,0,0);return c};
+/* Normale ou reverse : même dessin, mais le motif brillant couvre le texte. On mesure les contours en trop autour de l'illustration. */
+async function phRev(c,i){const B=await stkGrad(i);if(!B)return null;const A=gradMap(c),e=(M,y0,y1)=>{let s=0,n=0;for(let y=Math.round(FH*y0);y<FH*y1;y++)for(let x=Math.round(FW*.1);x<FW*.9;x++){s+=M[y*FW+x];n++}return s/n};
+  const art=e(A,.16,.48)/e(B,.16,.48),c1=zncc(A,B,.55,.86,.07,.93),c0=zncc(A,B,.14,.5,.08,.92);return {x:e(A,.55,.86)/e(B,.55,.86)/(art||1),d:c0-c1}}
+/* Même dessin en plusieurs versions dans le stock (français / japonais, réimpression) : on compare le TEXTE, en plus grand, zone par zone. */
+const TXW=252,TXH=352,PHX=new Map();
+function txMap(src){const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height,c=document.createElement('canvas');c.width=TXW;c.height=TXH;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,sw,sh,0,0,TXW,TXH);
+  const d=x.getImageData(0,0,TXW,TXH).data,n=TXW*TXH,g=new Float32Array(n),m=new Float32Array(n);for(let i=0;i<n;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  for(let y=1;y<TXH-1;y++)for(let xx=1;xx<TXW-1;xx++){const i=y*TXW+xx,a=g[i+1]-g[i-1],b=g[i+TXW]-g[i-TXW];m[i]=Math.sqrt(Math.sqrt(a*a+b*b))}c.width=0;return m}
+async function txRef(i){const k=i.lang+'|'+i.id;if(PHX.has(k))return PHX.get(k);let o=null;for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{o=txMap(await loadImgCors(u));break}catch(e){}}if(PHX.size>60)PHX.clear();PHX.set(k,o);return o}
+function txZ(a,b,y0,y1,x0,x1){let best=-1;const Y0=Math.round(TXH*y0),Y1=Math.round(TXH*y1),X0=Math.round(TXW*x0),X1=Math.round(TXW*x1);
+  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let sa=0,sb=0,aa=0,bb=0,ab=0,n=0;for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const p=a[y*TXW+x],q=b[(y+dy)*TXW+x+dx]||0;sa+=p;sb+=q;aa+=p*p;bb+=q*q;ab+=p*q;n++}const v=(ab-sa*sb/n)/(Math.sqrt((aa-sa*sa/n)*(bb-sb*sb/n))||1);if(v>best)best=v}return best}
+const txSim=(a,b)=>(1.5*txZ(a,b,.045,.105,.24,.72)+txZ(a,b,.52,.62,.08,.92)+txZ(a,b,.62,.72,.08,.92)+txZ(a,b,.72,.84,.08,.92))/4.5;
+const artSim=(a,b)=>{const w=FW>>1;let best=-1;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){let sa=0,sb=0,aa=0,bb=0,ab=0,n=0;for(let y=14;y<42;y++)for(let x=7;x<56;x++){const p=a[y*w+x],q=b[(y+dy)*w+x+dx];sa+=p;sb+=q;aa+=p*p;bb+=q*q;ab+=p*q;n++}const v=(ab-sa*sb/n)/(Math.sqrt((aa-sa*sa/n)*(bb-sb*sb/n))||1);if(v>best)best=v}return best};
+// même illustration dans l'autre langue (même absente du stock) : sert à voir si la photo est japonaise ou française
+const PHO=new Map();
+async function phAlt(i){const key=i.lang+'|'+i.id;if(PHO.has(key))return PHO.get(key);const lg=i.lang==='ja'?'fr':'ja',D=(await phDescs([i]))[0],X=await loadVis(lg).catch(()=>null),A=await phHalf(i),out=[];
+  if(D&&X&&A){const top=[],d=D.d;for(let n=0;n<X.ids.length;n++){const v=visSim(d,0,X.b,n*VIS_N);if(top.length<6||v>top[5][0]){top.push([v,X.ids[n]]);top.sort((a,b)=>b[0]-a[0]);top.length=Math.min(6,top.length)}}
+    for(const [,id] of top){const c=id.lastIndexOf('-'),x={id,no:id.slice(c+1),sid:id.slice(0,c),lang:lg,alt:1},B=await phHalf(x);if(B&&artSim(A,B)>=.6){out.push(x);if(out.length===2)break}}}
+  PHO.set(key,out);return out}
+async function phTwin(cv,k,i){const A=await phHalf(i);if(!A)return null;const U=[...new Map(phCards().map(x=>[x.lang+'|'+x.id,x])).values()].filter(x=>!(x.id===i.id&&x.lang===i.lang)),T=[];
+  for(const x of U){const B=PHH.get(x.lang+'|'+x.id)||await phHalf(x);if(B&&artSim(A,B)>=.6)T.push(x)}
+  const c=phWarp(cv,k),m=txMap(c);c.width=0;const L=[];for(const x of [i,...T,...(await phAlt(i)).filter(a=>!T.some(t=>t.id===a.id&&t.lang===a.lang))]){const B=await txRef(x);if(B)L.push({i:x,s:txSim(m,B)})}L.sort((a,b)=>b.s-a.s);
+  return L[0]?{i:L[0].i,s:L[0].s,gap:L[0].s-(L[1]?.s??-1),L}:null}
+const isRev=i=>/reverse/i.test(i.lab||'');
+async function phVer(q,cv){let it=inv.find(x=>x.k===q.key);if(!it||!q.k)return;
+  const tw=await phTwin(cv,q.k,it);if(tw){q.tw=tw.L.map(x=>[x.i.k||x.i.id,+x.s.toFixed(3)]);
+    // la photo ressemble davantage à la version de l'autre langue, qui n'est pas dans le stock
+    const me=tw.L.filter(x=>!x.i.alt),al=tw.L.find(x=>x.i.alt);if(!me[0])return;
+    if(al&&al.s>=.57&&al.s-me[0].s>=.15){q.sure=false;q.ver=2;return}tw.i=me[0].i;tw.gap=me[0].s-(me[1]?.s??-1);
+    if(tw.i.id!==it.id||tw.i.lang!==it.lang){q.key=null;q.key=phBest(tw.i,PHI.q).k;it=tw.i}if(tw.gap<.04){q.sure=false;q.ver=1}}
+  const L=phCards().filter(x=>x.id===it.id&&x.lang===it.lang);if(!L.some(isRev)||L.every(isRev))return;
+  const c=phWarp(cv,q.k),v=await phRev(c,it);c.width=0;if(!v)return;q.rv=v;const sc=(v.x-1.1)/.15+(v.d-.18)/.08,rev=sc>0,near=Math.abs(sc)<1,M=L.filter(x=>isRev(x)===rev),u=k=>PHI.q.filter(z=>z!==q&&z.key===k).length;
+  const b=M.find(x=>!hasPh(x)&&u(x.k)<x.q)||M.find(x=>u(x.k)<x.q)||M[0];if(b)q.key=b.k;if(near){q.sure=false;q.ver=1}}
 async function phImport(files){
   files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||''));if(!files.length)return;
   const P=PHI=PHI||{q:[]};if(P.fixed)files=files.slice(0,1);P.q=files.map((f,sel)=>({f,sel,st:'wait'}));P.busy=true;
@@ -3612,9 +3665,13 @@ async function phImport(files){
     try{const cv=await phCv(q.f);q.th=phShrink(cv,260).toDataURL('image/jpeg',.7);
       q.dim=[cv.width,cv.height];
       // photo déjà analysée : résultat repris tout de suite
-      const m=!P.fixed&&memo[q.sig],mi=m&&phCards().find(x=>x.id===m.id&&x.lang===m.lang);
-      if(mi){q.key=phBest(mi,P.q).k;q.sure=true;q.k=m.k;q.conf=m.k?.9:0;q.f1=m.f1;q.st='ok';q.done=1;cv.width=0;continue}
-      let R=rectifyFile(cv),c2=null;calc++;
+      const m=!P.fixed&&memo[q.sig],mi=m&&(phCards().find(x=>x.id===m.id&&x.lang===m.lang&&(x.lab||'')===(m.lab||''))||phCards().find(x=>x.id===m.id&&x.lang===m.lang));
+      if(mi){q.key=phBest(mi,Object.assign([...P.q],{keep:1})).k;q.sure=true;q.k=m.k;q.conf=m.k?.9:0;q.f1=m.f1;q.st='ok';q.done=1;cv.width=0;continue}
+      calc++;
+      // même support pour toute la série : on regarde d'abord là où étaient les cartes précédentes
+      const pr=!P.fixed&&phPrior(P);if(pr){const L=await phLocate(cv,null,pr);if(L&&L.f>=.55){const c3=phWarp(cv,L.k),ot=L.f<.75&&await phOther(c3,L.i,L.f);c3.width=0;
+        if(!ot){q.key=phBest(L.i,P.q).k;q.k=L.k;q.conf=.9;q.f1=L.f;q.sure=true;await phVer(q,cv);if(q.sure){const z=inv.find(x=>x.k===q.key);memo[q.sig]={id:z.id,lang:z.lang,lab:z.lab||'',k:q.k.map(p=>p.map(v=>Math.round(v*10)/10)),f1:q.f1}}if(calc%10===0)ls.set('phMemo',memo);cv.width=0;q.st='ok';q.done=1;continue}}}
+      let R=rectifyFile(cv),c2=null;
       if(!R.err){q.k=R.corners;q.conf=R.conf;c2=document.createElement('canvas');c2.width=RW;c2.height=RH;c2.getContext('2d').putImageData(R.img,0,0)}
       if(P.fixed){q.key=P.fixed;q.sure=true}
       else{let M=c2&&await phMatch(c2);
@@ -3630,10 +3687,14 @@ async function phImport(files){
       if(B){const f0=q.f1??fineOf(gradMap(c2),B);if(f0<.72){const a=await alignQuad(cv,q.k,null,null,B);if(a&&a.f>f0+.03){q.k=a.k;q.f1=a.f;if(a.f>=.5)q.conf=Math.max(q.conf,.85)}else q.f1=f0}else q.f1=f0;if(P.fixed&&q.f1<.35)q.conf=Math.min(q.conf,.7)}
       if(P.fixed&&it&&!it.gr&&(!q.k||q.conf<.8||(q.f1||0)<.45))await phFix(cv,q,it);
       if(q.conf<.8||(q.sure&&it&&!it.gr&&(q.f1||0)<.4)){q.k=null;q.conf=0} // contour douteux : photo seule plutôt que de faux coins
-      const ki=q.sure&&inv.find(x=>x.k===q.key);if(ki&&!P.fixed){memo[q.sig]={id:ki.id,lang:ki.lang,k:q.k?.map(p=>p.map(v=>Math.round(v*10)/10))||null,f1:q.f1};if(calc%10===0)ls.set('phMemo',memo)}
+      if(!P.fixed&&q.sure&&q.k)await phVer(q,cv);
+      const ki=q.sure&&inv.find(x=>x.k===q.key);if(ki&&!P.fixed){memo[q.sig]={id:ki.id,lang:ki.lang,lab:ki.lab||'',k:q.k?.map(p=>p.map(v=>Math.round(v*10)/10))||null,f1:q.f1};if(calc%10===0)ls.set('phMemo',memo)}
       cv.width=0;if(c2)c2.width=0;q.st='ok'}
     catch(e){console.warn('photo illisible',e);q.st='ko'}
     q.done=1}
+  // 2e chance pour les photos passées avant de connaître la place de la carte
+  const p2=!P.fixed&&phPrior(P);if(p2)for(const q of P.q)if(PHI===P&&q.st==='ok'&&!q.sure&&!q.ver){try{const cv=await phCv(q.f),L=await phLocate(cv,null,p2);if(L&&L.f>=.45&&L.f>(q.f1||0)){const c3=phWarp(cv,L.k);
+    if(L.f>=.75||!await phOther(c3,L.i,L.f)){q.key=null;q.key=phBest(L.i,P.q).k;q.k=L.k;q.conf=.9;q.f1=L.f;q.sure=true;await phVer(q,cv)}c3.width=0}cv.width=0}catch(e){console.warn(e)}phReview()}
   end();if(PHI!==P)return;P.busy=false;
   if(P.fixed&&P.q[0].st==='ok'){phStore();return}
   phReview()}
@@ -3644,8 +3705,8 @@ function phBusy(P){const N=P.q.length,dn=P.q.filter(q=>q.done).length,okN=P.q.fi
     <div class="phLast">${P.q.filter(q=>q.done&&q.th).slice(-4).map(q=>`<div class="${phOk(q)?'ok':''}"><img src="${q.th}" alt=""></div>`).join('')}</div>
     <div class="small">${okN} carte${okN>1?'s':''} reconnue${okN>1?'s':''}${dn-okN?` · ${dn-okN} à vérifier à la fin`:''}. ${N>15?'Garde l\'appli ouverte. Si elle se ferme, choisis les mêmes photos : elle reprend où elle en était.':''}</div>`}
 function phReview(){const P=PHI;if(!P)return;if(P.busy&&!P.fixed){phBusy(P);return}const L=phCards().sort((a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')),n=P.q.filter(phOk).length,dn=P.q.filter(q=>q.done).length;
-  const over=q=>{const i=inv.find(z=>z.k===q.key);return !!i&&P.q.filter(z=>z.key===q.key&&z.st==='ok').indexOf(q)>=i.q},p0=P.pile==='suite'?posMax():0,nm=i=>`${i.pos?'n° '+i.pos+' · ':''}${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0,big=P.q.length>20;let nw=0;
-  const ro=P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':over(q)?`Tu as ${i.q} exemplaire${i.q>1?'s':''} en stock, et une photo de plus`:'';
+  const over=q=>{const i=inv.find(z=>z.k===q.key);return !!i&&P.q.filter(z=>z.key===q.key&&z.st==='ok').indexOf(q)>=i.q},p0=P.pile==='suite'?posMax():0,nm=i=>`${i.pos?'n° '+i.pos+' · ':''}${i.fr||i.n} · ${i.pr||i.no}${i.lab?' · '+i.lab:''}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0,big=P.q.length>20;let nw=0;
+  const ro=P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!i?'Carte non trouvée dans ton stock : choisis-la':q.ver===2&&!q.sure?'Cette photo semble être la version '+(i.lang==='ja'?'française':'japonaise')+', absente de ton stock':q.ver&&!q.sure?'Plusieurs versions se ressemblent : choisis la bonne dans la liste':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':over(q)?`Tu as ${i.q} exemplaire${i.q>1?'s':''} en stock, et une photo de plus`:'';
     if(w)nw++;const sel=!big||w||q.ed;return [w?0:1,`<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
       ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
       <div class="phM">${P.fixed?'':`<span class="posN">n° ${p0+x+1}</span>`}${q.st==='ok'?(P.fixed||(!sel&&i)?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
@@ -3773,7 +3834,7 @@ function annCorners(A,info,face,cen){const W=1080,H=1350,c=document.createElemen
     x.save();annRR(x,X,Y,z,z,26);x.clip();x.imageSmoothingQuality='high';x.drawImage(A.c,src[i][0],src[i][1],s,s,X,Y,z,z);x.restore();
     x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=3;annRR(x,X,Y,z,z,26);x.stroke();
     x.font=annFont(700,18);const tw=x.measureText(lab[i]).width+22,ly=i<2?Y+z+12:Y-40;x.fillStyle='rgba(255,255,255,.1)';annRR(x,X+(z-tw)/2,ly,tw,30,15);x.fill();x.fillStyle='rgba(255,255,255,.85)';x.textAlign='center';x.fillText(lab[i],X+z/2,ly+21)});
-  annWm(x,W,H,info);return c}
+  return c}
 /* --- viseur caméra --- */
 function camUI(){
   if($('#cam'))return;
