@@ -1399,7 +1399,7 @@ document.addEventListener('click',async e=>{const T=q=>e.target.closest(q);let b
   if(b=T('[data-rep]')){try{await navigator.clipboard.writeText(reps()[+b.dataset.rep][1]);document.querySelectorAll('[data-rep]').forEach(x=>x.classList.toggle('on',x===b));toast('Réponse copiée : colle-la dans Vinted')}catch(_){toast('Copie impossible')}}});
 function essSales(){
   const sec=(t,n,sub,body)=>n?`<section class="essSec"><h2>${t} <b>${n}</b></h2>${sub?`<p>${sub}</p>`:''}<div class="essL">${body}</div></section>`:'';
-  const rp='<button class="sec" data-reps="1" style="width:100%;margin:0 0 18px">Réponses aux acheteurs</button>';
+  const rp='<div class="essTwo" style="margin:0 0 10px"><button class="gradeBtn" data-vsales="1">Coller mes ventes Vinted</button><button class="gradeBtn" data-lots="1">Idées de lots</button></div><button class="sec" data-reps="1" style="width:100%;margin:0 0 18px">Réponses aux acheteurs</button>';
   const pk=essGrp(essPack()),up=vtTodo(),low=essLow(),on=essOn().sort((a,b)=>a.pub.v-b.pub.v),due=essDue(),dg=essGrp(due),N=8;
   $('#iTot').innerHTML='';
   if(isf.vm==='todo'){$('#iList').innerHTML=
@@ -1422,8 +1422,8 @@ function blAdd(k,q){const e=BL.find(x=>x.k===k);if(e)e.q+=q;else BL.push({k,q});
 function essPaid(i,q,u){const o=i.q-q;i.paid=Math.round((o>0&&i.paid!=null?(i.paid*o+u*q)/i.q:u)*1e4)/1e4;i.u=Date.now()}
 const essNoPd=()=>STK().filter(i=>i.paid==null);
 function essBuyBar(){const n=blOk().reduce((a,x)=>a+x.q,0),m=essNoPd().length;
-  return n?`<button class="essBar on" data-esslot="buy"><span><b>Lot d'achat en cours : ${n} carte${n>1?'s':''}</b><i>Touche ici quand toutes les cartes sont ajoutées</i></span><em>Mettre le prix</em></button>`
-  :m?`<button class="essBar" data-esslot="buy"><span><b>${m} carte${m>1?'s':''} sans prix d'achat</b><i>Seule ou en lot, pour un bénéfice juste</i></span><em>Compléter</em></button>`:''}
+  const w=cmoWait();return `<button class="essBar${w.length?' on':''}" data-cmo="1"><span><b>${w.length?`${w.length} commande${w.length>1?'s':''} en route · ${w.reduce((a,o)=>a+o.ln.reduce((x,l)=>x+l.q,0),0)} cartes`:'Commande Cardmarket'}</b><i>${w.length?'Touche ici quand elle arrive':'Prix trop chers repérés, puis ajout au stock'}</i></span><em>${w.length?'Ouvrir':'Coller'}</em></button>`+(n?`<button class="essBar on" data-esslot="buy"><span><b>Lot d'achat en cours : ${n} carte${n>1?'s':''}</b><i>Touche ici quand toutes les cartes sont ajoutées</i></span><em>Mettre le prix</em></button>`
+  :m?`<button class="essBar" data-esslot="buy"><span><b>${m} carte${m>1?'s':''} sans prix d'achat</b><i>Seule ou en lot, pour un bénéfice juste</i></span><em>Compléter</em></button>`:'')}
 // Demandé à chaque ajout au stock
 function essAsk(k,q){const i=inv.find(x=>x.k===k);if(!i)return;
   if(BL.length){blAdd(k,q);const n=blOk().reduce((a,x)=>a+x.q,0);toast(`Ajoutée au lot d'achat (${n} cartes)`);return}
@@ -1449,10 +1449,134 @@ function elSum(){const S=LOT.m==='sell',L=elItems(),n=L.reduce((a,x)=>a+x.q,0),p
 function elSave(){const L=elItems(),p=parseEur($('#elP').value);if(!L.length||p==null||p<0)return;const part=essSplit(p,L),n=L.reduce((a,x)=>a+x.q,0);
   if(LOT.m==='buy'){L.forEach((x,j)=>essPaid(x.i,x.q,part[j]/x.q));const ks=new Set(L.map(x=>x.i.k));BL=BL.filter(x=>!ks.has(x.k));blSave();toast(`✓ ${eur(p)} répartis sur ${n} carte${n>1?'s':''}`)}
   else{const now=Date.now(),id='L'+now,by=($('#elB').value||'').trim();L.forEach((x,j)=>{const i=x.i,{k,st,vp,...rest}=i;
-      inv.unshift({...rest,k:'v|'+now+'|'+i.k,from:i.k,st:'vendu',sh:'pack',sht:{pack:now},q:x.q,sp:Math.round(part[j]/x.q*1e4)/1e4,fee:0,ask:saleP(i)??null,plat:'Vinted',buyer:by,...(L.length>1?{lotv:id}:{}),d:now,t:now,u:now});
+      inv.unshift({...rest,k:'v|'+now+'|'+i.k,from:i.k,st:'vendu',sh:'pack',sht:{pack:now},q:x.q,sp:Math.round(part[j]/x.q*1e4)/1e4,fee:0,ask:saleP(i)??null,plat:'Vinted',buyer:by,...(L.length>1||LOT.vt?{lotv:id}:{}),...(LOT.vt?{vt:LOT.vt,sh:LOT.sh,sht:{[LOT.sh]:now}}:{}),d:now,t:now,u:now});
       if(x.q>=i.q)delItem(i);else{i.q-=x.q;i.u=now}});
     toast(`💶 Lot vendu : ${eur(p)}`);isf.vm='todo'}
   saveInv();gClose();LOT=null;if(tab==='inv')invView()}
+/* ---------- Commandes Cardmarket : coller un panier ou une commande → prix comparés à la cote, frais répartis, puis ajout au stock ---------- */
+let CMO=ls.get('cmo',[]),CMX=null; // CMO = commandes gardées {id,who,t,u,fee,ln,st:'wait'|'got'|'del'} (synchronisées) ; CMX = fenêtre ouverte
+const cmoSave=()=>{ls.set('cmo',CMO);syncSoon()},cmoWait=()=>CMO.filter(o=>o.st==='wait');
+function cmoMerge(R){const m=new Map();for(const o of [...(Array.isArray(R)?R:[]),...CMO]){const x=m.get(o.id);if(!x||(x.u||0)<(o.u||0)||(x.st==='wait'&&o.st==='got'))m.set(o.id,o)}CMO=[...m.values()].sort((a,b)=>b.t-a.t).slice(0,120);ls.set('cmo',CMO)}
+const cmNum=s=>parseEur(String(s).replace(/\.(?=\d{3}\b)/g,''));
+// Texte copié depuis Cardmarket (tout sélectionner, copier) : une carte = « Nom (CODE numéro) » suivi de son état puis de son prix
+function cmParse(txt){const T=String(txt||'').replace(/[\u00a0\u202f]/g,' '),re=/(?:(\d{1,3})\s*x\s+)?([^\n\t(]{2,60}?(?:\([^)\n]{1,40}\)[^\n\t(]*?)?)\s*\(([A-Za-z0-9.&-]{2,8}) ([A-Za-z0-9\/.-]{1,10})\)/g,M=[...T.matchAll(re)],ln=[];
+  M.forEach((m,n)=>{const c=T.slice(m.index+m[0].length,n<M.length-1?M[n+1].index:undefined),p=c.match(/(\d[\d .]*,\d\d)\s*€/);if(!p)return;const h=c.slice(0,p.index),et=(h.match(/(?:^|\s)(MT|NM|EX|GD|LP|PL|PO)(?=\s|$)/)||[])[1];if(!et)return;
+    ln.push({q:+(m[1]||1),nm:m[2].trim(),ab:m[3],no:m[4],et:et==='MT'?'NM':et,p:cmNum(p[1])})});
+  const at=M.length?T.slice(M[0].index):T,sum=ln.reduce((a,l)=>a+l.p*l.q,0),g=(s,r)=>{const m=s.match(r);return m?cmNum(m[1]):null};
+  // frais = port + service, sinon total moins cartes
+  const port=g(T,/Frais de port\s*:?\s*(\d[\d .]*,\d\d)\s*€/),tru=g(T,/Trustee Service\s*:?\s*(\d[\d .]*,\d\d)\s*€/),tot=g(T,/(?:^|\n)\s*Total\s*:?\s*(\d[\d .]*,\d\d)\s*€/);
+  const fee=port!=null?port+(tru||0):tot!=null&&tot>=sum?tot-sum:0,id=(T.match(/(?:Achat|Commande)\s*#\s*(\d{6,})/)||[])[1]||null;
+  const who=id?(T.match(new RegExp('#\\s*'+id+'\\s*\\n+\\s*([^\\s#:]{2,40})\\s*\\n'))||[])[1]||'':'';
+  return {ln,fee:Math.round(fee*100)/100,id,who}}
+const cmN=s=>String(s).toUpperCase().split('/')[0].replace(/(^|\D)0+(?=\d)/g,'$1');
+function cmFind(l){const n=cmN(l.no),ab=fold2(l.ab),w=fold2(l.nm),near=o=>{const a=fold2(o.n),b=o.fr?fold2(o.fr):'';return a===w||(b&&b===w)?2:a&&(w.includes(a)||a.includes(w))||fold(l.nm).split(/[^a-z0-9]+/).some(x=>x.length>3&&(a.includes(x)||b.includes(x)))?1:0};
+  const C=DB.cards.map(c=>byId.get(c[0])).filter(o=>o&&(cmN(o.no)===n||cmN(o.no)===cmN(l.ab+l.no))),S=C.filter(o=>fold2(setOf(o.sid).ab||'')===ab||fold2(o.sid)===ab);
+  const P=S.length?S:C.filter(o=>near(o)===2);if(!P.length)return null;P.sort((a,b)=>near(b)-near(a));
+  if(!S.length&&P.length>1)return null;return {o:P[0],sure:near(P[0])>0}}
+async function cmLine(l){const f=cmFind(l);if(!f)return {...l,x:null};
+  try{const r=await fetchCard(f.o.id),had=CS.get(f.o.id),st=makeState(r.d),x=invFromState(st);if(had)CS.set(f.o.id,had);x.et=l.et;x.paid=null;return {...l,x,sure:f.sure}}catch(e){return {...l,x:null}}}
+const cmSum=()=>CMX.ln.reduce((a,l)=>a+l.p*l.q,0);
+// coût réel d'un exemplaire : son prix + sa part des frais, au prorata du prix
+function cmCost(l){const s=cmSum();return Math.round((l.p+(s>0?CMX.fee*l.p/s:CMX.fee/CMX.ln.reduce((a,x)=>a+x.q,0)))*1e4)/1e4}
+function cmVer(l){const v=l.x?VP(l.x):null,c=cmCost(l);if(v==null)return {k:'na',v,c};const s=cmSum(),r=s>0?1+CMX.fee/s:1,even=Math.floor(v/r*100)/100;return {v,c,d:Math.round((v-c)*100)/100,even,k:c>v+.004?'ko':c<=bid(v)+.004?'ok':'mid'}}
+function cmSheet(){CMX=CMX||{ln:null,l0:LANG,fee:0};const W=cmoWait();
+  gSheet(`<h2>Commande Cardmarket</h2>${W.length?`<h3>En route</h3><div class="cmW">${W.map(o=>`<div><span><b>${esc(o.who||'Commande')}</b><i>${o.ln.reduce((a,l)=>a+l.q,0)} cartes · ${eur(o.ln.reduce((a,l)=>a+l.p*l.q,0)+o.fee)}</i></span><button class="pri" data-cmgot="${esc(o.id)}">Reçue</button><button data-cmsee="${esc(o.id)}">Voir</button></div>`).join('')}</div>`:''}
+  <div class="small">Avant de payer ou à la réception : sur la page du panier ou de la commande, sélectionne tout (⌘A), copie (⌘C), puis colle ici. Chaque prix est comparé à la cote du jour, frais compris.</div>
+  <div class="chips cmLg">${Object.entries(LANGS).map(([k,x])=>`<button data-cmlg="${k}" class="${k===LANG?'on':''}">${x.flag} Cartes ${x.code}</button>`).join('')}</div>
+  <textarea id="cmT" rows="4" placeholder="Colle ici le texte de la page Cardmarket"></textarea><div id="cmR"></div><button class="close" data-gclose="1">Fermer</button>`)}
+async function cmRead(txt){const P=cmParse(txt),R=$('#cmR');if(!P.ln.length){if(R)R.innerHTML=String(txt).trim().length>20?'<div class="msg">Aucune carte trouvée dans ce texte. Copie bien toute la page, avec les prix.</div>':'';CMX.ln=null;return}
+  const my=CMX.run=(CMX.run||0)+1;R.innerHTML=`<div class="msg"><span class="spin"></span> ${P.ln.length} cartes : recherche des cotes…</div>`;await loadDB();
+  const out=[];for(let n=0;n<P.ln.length;n+=6){out.push(...await Promise.all(P.ln.slice(n,n+6).map(cmLine)));if(!CMX||CMX.run!==my)return}
+  Object.assign(CMX,{ln:out,fee:P.fee,id:P.id,who:P.who});cmDraw()}
+function cmDraw(){const R=$('#cmR');if(!R||!CMX?.ln)return;const L=CMX.ln,V=L.map(cmVer),n=L.reduce((a,l)=>a+l.q,0),s=cmSum(),ko=V.map((v,j)=>({v,l:L[j]})).filter(z=>z.v.k==='ko'),over=ko.reduce((a,z)=>a-z.v.d*z.l.q,0),kn=V.map((v,j)=>({v,l:L[j]})).filter(z=>z.v.v!=null),val=kn.reduce((a,z)=>a+z.v.v*z.l.q,0),cost=kn.reduce((a,z)=>a+z.v.c*z.l.q,0),na=L.filter(l=>!l.x).length,was=CMX.id&&CMO.find(o=>o.id===CMX.id&&o.st!=='del');
+  R.innerHTML=`<div class="cmS ${ko.length?'ko':'ok'}"><b>${ko.length?`${ko.length} carte${ko.length>1?'s':''} trop chère${ko.length>1?'s':''} : ${eur(over)} au-dessus de la cote`:'Aucune carte au-dessus de sa cote'}</b><span>${n} carte${n>1?'s':''} · ${eur(s+CMX.fee)} frais compris · cote ${eur(val)} · marge <b>${val>=cost?'+':''}${eur(val-cost)}</b></span></div>
+  <label class="edl">Frais de port et de service<div class="eu"><input id="cmF" inputmode="decimal" autocomplete="off" value="${ieNum(CMX.fee)}"><span>€</span></div></label>
+  <div class="cmL">${L.map((l,j)=>({l,v:V[j]})).sort((a,b)=>(a.v.d??1e6)-(b.v.d??1e6)).map(({l,v})=>`<div class="cmI ${v.k}">${l.x?essImg(l.x):'<span class="noimg"></span>'}<div><b>${esc(l.x?(l.x.fr||l.x.n):l.nm)}${l.q>1?' × '+l.q:''}</b><i>${esc(l.x?l.x.pr:l.ab+' '+l.no)} · ${l.et}${l.x&&!l.sure?' · nom différent, vérifie':''}</i><i>${eur(l.p)}${CMX.fee?` + frais = ${eur(v.c)}`:''} · cote ${v.v!=null?eur(v.v):'inconnue'}</i>${v.k==='ko'?`<em>Trop cher de ${eur(-v.d)}. Ne dépasse pas ${eur(v.even)}.</em>`:v.k==='mid'?`<em>Marge faible : +${eur(v.d)}</em>`:v.k==='ok'?`<em>Bonne affaire : +${eur(v.d)}</em>`:`<em>${l.x?'Pas de cote':'Carte non reconnue : à ajouter à la main'}</em>`}</div></div>`).join('')}</div>
+  ${na?`<div class="small">${na} carte${na>1?'s':''} non reconnue${na>1?'s':''} ne ser${na>1?'ont':'a'} pas ajoutée${na>1?'s':''} au stock.</div>`:''}
+  ${was?.st==='got'?`<div class="small"><b>Commande déjà ajoutée au stock</b> le ${new Date(was.u).toLocaleDateString('fr-FR')}.</div>`:`<button class="addInv" id="cmAdd"${na===L.length?' disabled':''}>Je l'ai reçue : ajouter au stock</button><button class="sec" id="cmKeep" style="width:100%">${was?'Mettre à jour (en route)':'Commandée : garder en route'}</button>`}
+  ${was?.st==='wait'?`<button class="lnk2" id="cmDel">Oublier cette commande</button>`:''}`}
+const cmOrd=st=>({id:CMX.id||'c'+Date.now(),who:CMX.who||'',t:CMO.find(o=>o.id===CMX.id)?.t||Date.now(),u:Date.now(),fee:CMX.fee,lang:LANG,ln:CMX.ln.map(({q,nm,ab,no,et,p})=>({q,nm,ab,no,et,p})),st});
+function cmPut(st){const o=cmOrd(st);CMO=[o,...CMO.filter(x=>x.id!==o.id)];cmoSave();return o}
+function cmAdd(){const D=new Date().toLocaleDateString('fr-FR'),src='Cardmarket'+(CMX.who?' · '+CMX.who:'');let n=0;
+  for(const l of CMX.ln){if(!l.x)continue;const c=cmCost(l),k=invKey(l.x.id,l.x.lang,l.x.lab),e=inv.find(i=>i.k.split('#p')[0]===k&&i.st!=='vendu'&&!i.gr&&(i.et||'NM')===l.et);n+=l.q;
+    if(e&&!e.pub?.v&&!hasPh(e)){e.q+=l.q;essPaid(e,l.q,c);continue}
+    // autre état, ou exemplaire déjà photographié / en ligne : sa propre ligne, donc sa propre photo et sa propre annonce
+    const kk=inv.some(i=>i.k===k)?k+'#p'+Date.now().toString(36)+n:k;inv.unshift({...l.x,k:kk,q:l.q,paid:c,src,bd:D,t:Date.now(),u:Date.now()});delete invDel[kk]}
+  cmPut('got');saveInv();toast(`${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} au stock, frais compris`);gClose();if(tab==='inv')invView()}
+async function cmOpen(id){const o=CMO.find(x=>x.id===id);if(!o)return;if(o.lang&&o.lang!==LANG)setLang(o.lang,true);$('#cmR').innerHTML='<div class="msg"><span class="spin"></span> Cotes du jour…</div>';await loadDB();
+  const out=await Promise.all(o.ln.map(cmLine));if(!CMX)return;Object.assign(CMX,{ln:out,fee:o.fee,id:o.id,who:o.who});cmDraw();$('#cmR').scrollIntoView({block:'start',behavior:'smooth'})}
+document.addEventListener('input',e=>{if(e.target.id==='cmT'&&CMX){clearTimeout(CMX.tm);CMX.tm=setTimeout(()=>CMX&&cmRead($('#cmT').value),350)}});
+document.addEventListener('change',e=>{if(e.target.id==='cmF'&&CMX?.ln){CMX.fee=Math.max(0,parseEur(e.target.value)||0);cmDraw()}});
+document.addEventListener('click',e=>{const T=q=>e.target.closest(q);let b;
+  if(T('[data-cmo]')){cmSheet();return}
+  if(b=T('[data-cmlg]')){const t=$('#cmT').value;setLang(b.dataset.cmlg,true);document.querySelectorAll('[data-cmlg]').forEach(x=>x.classList.toggle('on',x===b));if(t.trim())cmRead(t);return}
+  if(b=T('[data-cmsee],[data-cmgot]')){cmOpen(b.dataset.cmsee||b.dataset.cmgot);return}
+  if(T('#cmAdd')){cmAdd();return}
+  if(T('#cmKeep')){cmPut('wait');toast('Commande gardée : touche « Reçue » quand elle arrive');gClose();if(tab==='inv')invView();return}
+  if(T('#cmDel')){cmPut('del');gClose();if(tab==='inv')invView()}});
+/* ---------- Ventes Vinted collées : « Mes commandes › Ventes » → cartes marquées vendues ---------- */
+let VS=null;
+const vsK=t=>fold2(t);
+function vsParse(txt){const L=String(txt||'').replace(/[\u00a0\u202f]/g,' ').split(/\n+/).map(x=>x.trim()).filter(Boolean),R=[];
+  for(let n=1;n<L.length;n++){const m=L[n].match(/^(\d[\d ]*,\d\d) €$/);if(!m||!L[n+1]||/€/.test(L[n-1]))continue;const s=L[n+1];R.push({t:L[n-1],p:cmNum(m[1]),s,no:/annul|rembours/i.test(s),sh:/finalis/i.test(s)?'paid':/livr|reçu/i.test(s)&&!/achemin/i.test(s)?'recv':/exp[ée]di[ée]e/i.test(s)?'sent':'pack'})}
+  return R}
+// Une ligne de titre Vinted → la carte du stock : titre identique, sinon même numéro + même nom + même langue + même note
+function vsMatch(t,used,p){const K=vsK(t),free=STK().filter(i=>(used.get(i.k)||0)<i.q),T=fold(t),best=L=>L.sort((a,b)=>!!b.pub?.v-!!a.pub?.v||(p!=null?Math.abs((saleP(a)||0)-p)-Math.abs((saleP(b)||0)-p):0))[0];
+  const A=free.filter(i=>vsK(adText(i,'vinted').title)===K);if(A.length)return best(A);
+  const jp=/\bjap/i.test(t),gr=/\b(psa|pca|cgc|bgs|beckett|collect aura|ccc|sfg|ace)\b/i.test(T),B=free.filter(i=>{const pr=String(i.pr||i.no).toLowerCase();if(!/\d/.test(pr)||!new RegExp('(^|[^0-9a-z])'+pr.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![0-9a-z])').test(T))return false;
+    if((i.lang==='ja')!==jp||!!i.gr!==gr)return false;const w=fold(jaName(i)).split(/[^a-z0-9]+/).filter(x=>x.length>2);if(!w.some(x=>T.includes(x)))return false;return !i.gr||new RegExp('(^|[^0-9.])'+String(i.gr.n).replace('.','\\.')+'(?![0-9.])').test(T.split(pr).pop())});
+  return B.length?best(B):null}
+function vsSheet(){VS={R:[],C:new Map()};gSheet(`<h2>Mes ventes Vinted</h2><div class="small">Sur Vinted : <b>Mes commandes › Ventes › Toutes</b>. Descends jusqu'en bas, sélectionne tout (⌘A), copie (⌘C), puis colle ici. Pour un lot, ouvre la vente, touche ⓘ (Détails) et colle cette page : les cartes du lot sont cochées pour toi.</div>
+  <a class="sec" href="https://www.vinted.fr/my_orders?order_type=sold" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Ouvrir mes ventes Vinted</a>
+  <textarea id="vsT" rows="4" placeholder="Colle ici le texte de la page Vinted"></textarea><div id="vsR"></div><button class="close" data-gclose="1">Fermer</button>`)}
+function vsRead(txt){const R=vsParse(txt),used=new Map(),take=i=>used.set(i.k,(used.get(i.k)||0)+1);
+  // page « Détails » d'un lot : une liste de titres sans prix par carte
+  if(R.length<2&&/Statut de la commande|D[ée]tails/i.test(txt)){const sel=new Map();for(const t of new Set(String(txt).split(/\n+/).map(x=>x.trim()).filter(x=>/\d/.test(x)&&x.length>8&&x.length<110))){const i=vsMatch(t,used);if(i){take(i);sel.set(i.k,used.get(i.k))}}
+    if(sel.size){const pr=(String(txt).match(/(\d[\d ]*,\d\d) €/)||[])[1];VS=null;essLot('sell');LOT.sel=sel;if(pr)$('#elP').value=pr.replace(' ','');elDraw();toast(`${sel.size} carte${sel.size>1?'s':''} du lot cochée${sel.size>1?'s':''} : vérifie le prix`);return}}
+  const done=new Map();for(const i of SOLD())if(i.vt)done.set(i.vt,(done.get(i.vt)||0)+(i.lotv?0:i.q));const lots=new Map();for(const l of new Set(SOLD().filter(i=>i.vt&&i.lotv).map(i=>i.vt+'§'+i.lotv))){const v=l.split('§')[0];lots.set(v,(lots.get(v)||0)+1)}
+  VS.R=R.filter(r=>!r.no).map((r,n)=>{const vt=vsK(r.t)+'|'+r.p,lot=/^Lot \d+ articles?$/i.test(r.t),o={...r,n,vt,lot};const D=lot?lots:done;if(D.get(vt)>0){D.set(vt,D.get(vt)-1);return {...o,was:1}}
+    if(lot)return o;const i=vsMatch(r.t,used,r.p);if(i){take(i);return {...o,k:i.k,on:1}}
+    // vente déjà notée à la main dans l'appli
+    if(SOLD().some(i=>!i.vt&&vsK(adText({...i,k:i.from},'vinted').title)===vsK(r.t)))return {...o,was:1};return o});vsDraw()}
+function vsDraw(){const R=VS.R,A=R.filter(r=>r.k),L=R.filter(r=>r.lot&&!r.was),W=R.filter(r=>r.was).length,X=R.filter(r=>!r.k&&!r.lot&&!r.was),on=A.filter(r=>r.on);
+  $('#vsR').innerHTML=!R.length?($('#vsT').value.trim()?'<div class="msg">Aucune vente trouvée dans ce texte.</div>':''):`
+  ${A.length?`<h3>${A.length} vente${A.length>1?'s':''} reconnue${A.length>1?'s':''}</h3><div class="asL essPick">${A.map(r=>{const i=inv.find(x=>x.k===r.k);return `<div class="asR"><label><input type="checkbox" data-vsn="${r.n}" ${r.on?'checked':''}>${essImg(i)}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)}${i.gr?' · '+esc(grTxt(i)):''} · vendue ${eur(r.p)} · ${{pack:'à expédier',sent:'expédiée',recv:'reçue',paid:'finalisée'}[r.sh]}</i></span></label></div>`}).join('')}</div><button class="addInv" id="vsOk"${on.length?'':' disabled'}>Marquer ${on.length} carte${on.length>1?'s':''} vendue${on.length>1?'s':''}</button>`:''}
+  ${L.length?`<h3>${L.length} lot${L.length>1?'s':''} à détailler</h3><div class="cmW">${L.map(r=>`<div><span><b>${esc(r.t)}</b><i>${eur(r.p)}</i></span><button class="pri" data-vslot="${r.n}">Choisir les cartes</button></div>`).join('')}</div>`:''}
+  <div class="small">${[W?`${W} déjà notée${W>1?'s':''}`:'',X.length?`${X.length} sans carte dans ton stock (${esc(X.slice(0,4).map(r=>r.t).join(', '))}${X.length>4?'…':''})`:''].filter(Boolean).join(' · ')}</div>`}
+// une carte (ou une part de lot) part du stock vers les ventes
+function sellOut(i,q,sp,o){const now=Date.now(),{k,st,vp,...rest}=i;VSN=(VSN||0)+1;inv.unshift({...rest,k:'v|'+now+'n'+VSN+'|'+i.k,from:i.k,st:'vendu',sh:'pack',sht:{pack:now},q,sp,fee:0,ask:saleP(i)??null,plat:'Vinted',buyer:'',d:now,t:now,u:now,...o});if(q>=i.q)delItem(i);else{i.q-=q;i.u=now}}
+let VSN=0;
+document.addEventListener('input',e=>{if(e.target.id==='vsT'&&VS)vsRead(e.target.value)});
+document.addEventListener('change',e=>{const b=e.target.closest?.('[data-vsn]');if(b&&VS){const r=VS.R.find(x=>x.n===+b.dataset.vsn);if(r){r.on=b.checked;const n=VS.R.filter(x=>x.k&&x.on).length,k=$('#vsOk');k.disabled=!n;k.textContent=`Marquer ${n} carte${n>1?'s':''} vendue${n>1?'s':''}`}}});
+document.addEventListener('click',async e=>{const T=q=>e.target.closest(q);let b;
+  if(T('[data-vsales]')){vsSheet();return}
+  if(b=T('[data-vslot]')){const r=VS.R.find(x=>x.n===+b.dataset.vslot);VS=null;essLot('sell');LOT.vt=r.vt;LOT.sh=r.sh;$('#elP').value=ieNum(r.p);elSum();return}
+  if(T('#vsOk')){let n=0;const now=Date.now();for(const r of VS.R.filter(x=>x.k&&x.on)){const i=inv.find(x=>x.k===r.k);if(!i)continue;sellOut(i,1,r.p,{vt:r.vt,sh:r.sh,sht:{[r.sh]:now}});n++}
+    saveInv();toast(`${n} vente${n>1?'s':''} enregistrée${n>1?'s':''}`);VS.C.clear();vsRead($('#vsT').value);if(tab==='inv')invView();return}
+  /* ---------- Idées de lots ---------- */
+  if(T('[data-lots]')){liSheet();return}
+  if(b=T('[data-licp]')){const [n,w]=b.dataset.licp.split(':'),g=LI[+n];try{await navigator.clipboard.writeText(w==='t'?g.title:g.body);toast(w==='t'?'Titre copié':'Description copiée')}catch(_){toast('Copie impossible')}return}
+  if(b=T('[data-liph]')){liPhoto(LI[+b.dataset.liph],b);return}
+  if(b=T('[data-lisell]')){const g=LI[+b.dataset.lisell];essLot('sell');for(const i of g.L)LOT.sel.set(i.k,1);$('#elP').value=ieNum(g.p);elDraw();return}});
+let LI=[];
+// petites cartes (2 € ou moins) : par série dès 4 cartes, puis le reste par langue ; −15 % sur le total, jamais sous le prix d'achat
+function liBuild(){const S=STK().filter(i=>!i.gr&&stOf(i)!=='garde'&&saleP(i)!=null&&saleP(i)<=2),G=new Map(),out=[],rest=new Map(),add=(L,lab)=>{for(let n=0;n<L.length;n+=10){const c=L.slice(n,n+10);if(c.length>=4)out.push({L:c,lab});else (rest.get(c[0].lang)||rest.set(c[0].lang,[]).get(c[0].lang)).push(...c)}};
+  for(const i of S){const k=i.lang+'|'+i.sid;(G.get(k)||G.set(k,[]).get(k)).push(i)}
+  for(const L of G.values()){const seen=new Set(),u=L.filter(i=>!seen.has(i.id)&&seen.add(i.id));add(u,u[0].lang==='ja'?u[0].sid:u[0].sn)}
+  for(const Q of rest.values())for(let n=0;n<Q.length;n+=10){const c=Q.slice(n,n+10);if(c.length>=4)out.push({L:c,lab:''})}
+  return out.map(g=>{const sum=g.L.reduce((a,i)=>a+saleP(i),0),cost=g.L.reduce((a,i)=>a+(i.paid||0),0),p=Math.max(Math.floor(sum*.85*2)/2,Math.ceil(cost*2)/2),n=g.L.length,lg={ja:' japonaises',en:' anglaises'}[g.L[0].lang]||'',ets=[...new Set(g.L.map(i=>i.et||'NM'))];
+    return {...g,sum,p,title:vtTitle(`Lot ${n} cartes Pokémon${lg}${g.lab?' '+g.lab:''}${ets.length===1?' - '+ets[0]:''}`),body:`Lot de ${n} cartes Pokémon${lg}${g.lab?` de la série ${g.lab}`:''} :\n\n${g.L.map(i=>`• ${jaName(i)} ${i.pr||i.no}${g.lab?'':' '+(i.lang==='ja'?i.sid:i.sn)} (${i.et||'NM'})`).join('\n')}\n\nPrix du lot : ${eur(p)}\nEnvoi soigné : cartes sous sleeve, enveloppe rigide.\nToutes mes cartes en vente sont affichées sur mon profil, réduction sur les lots !`}}).sort((a,b)=>b.p-a.p)}
+function liSheet(){LI=liBuild();gSheet(`<h2>Idées de lots</h2><div class="small">Tes cartes à 2 € ou moins, regroupées : un seul envoi au lieu de dix. Prix : 15 % de moins que les cartes à l'unité, jamais sous ton prix d'achat.</div>
+  ${LI.map((g,n)=>`<section class="liC"><h3>${esc(g.title)}</h3><div class="liI">${g.L.map(essImg).join('')}</div><div class="small">${g.L.map(i=>esc(i.fr||i.n)).join(', ')}</div><div class="liP"><b>${eur(g.p)}</b><span>au lieu de ${eur(g.sum)}</span></div>
+  <div class="essTwo"><button class="gradeBtn" data-licp="${n}:t">Copier le titre</button><button class="gradeBtn" data-licp="${n}:b">Copier la description</button></div><div class="essTwo"><button class="gradeBtn" data-liph="${n}">Photo du lot</button><button class="gradeBtn" data-lisell="${n}">Lot vendu</button></div>${g.L.some(i=>i.pub?.v)?`<div class="small">${g.L.filter(i=>i.pub?.v).length} de ces cartes sont déjà en ligne à l'unité : retire ces annonces avant de publier le lot.</div>`:''}</section>`).join('')||'<div class="msg">Pas assez de petites cartes pour faire un lot (4 au minimum).</div>'}<button class="close" data-gclose="1">Fermer</button>`)}
+// photo du lot = tes propres photos côte à côte (jamais les images officielles)
+async function liPhoto(g,b){const t=b.textContent;b.disabled=true;b.textContent='Préparation…';try{const P=[];for(const i of g.L){const r=await phGet(i.k).catch(()=>null);if(r?.f?.blob)P.push(await createImageBitmap(r.f.blob))}
+    if(P.length<g.L.length){toast(P.length?`Photo manquante pour ${g.L.length-P.length} carte${g.L.length-P.length>1?'s':''}`:'Aucune photo de ces cartes sur cet appareil');if(!P.length)return}
+    const c=Math.ceil(Math.sqrt(P.length)),r=Math.ceil(P.length/c),W=Math.floor(1800/c),H=Math.round(W*4/3),cv=document.createElement('canvas');cv.width=W*c;cv.height=H*r;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+    P.forEach((m,n)=>{const s=Math.max(W/m.width,H/m.height),w=W/s,h=H/s;x.drawImage(m,(m.width-w)/2,(m.height-h)/2,w,h,n%c*W,Math.floor(n/c)*H,W,H)});
+    const bl=await new Promise(q=>cv.toBlob(q,'image/jpeg',.9)),f=new File([bl],'lot-'+P.length+'-cartes.jpg',{type:'image/jpeg'});
+    if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]}).catch(()=>{});else{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+  }catch(e){toast('Photo impossible')}finally{b.disabled=false;b.textContent=t}}
 /* ---------- Vendues : une ligne par vente (ou par lot) ---------- */
 const essG=k=>{const i=inv.find(x=>x.k===k);return !i?[]:i.lotv?SOLD().filter(x=>x.lotv===i.lotv):[i]};
 const gSum=(g,f)=>g.reduce((a,i)=>a+f(i),0),gBen=g=>g.every(i=>i.paid!=null)?gSum(g,profit):null;
@@ -1801,8 +1925,8 @@ async function syncNow(){if(USER)return;
       for(const[k,v]of Object.entries(remote.rqs||{}))if(!RQS[k]||(RQS[k].u||0)<(v.u||0))RQS[k]=v;
       for(const[k,v]of Object.entries(remote.rqOut||{}))if(!RQOUT[k]||(RQOUT[k].u||0)<(v.u||0))RQOUT[k]=v;
       ls.set('rqs',RQS);ls.set('rqOut',RQOUT);m.rqs=RQS;m.rqOut=RQOUT;
-      for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);
-      m.cfg={...(remote.cfg||{}),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
+      for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);cmoMerge(remote.cfg?.cmo);
+      m.cfg={...(remote.cfg||{}),cmo:CMO,...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
       m.cfg.push=pushMerge(remote.cfg?.push); // appareils qui reçoivent les notifications PokéAlex
       const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[],rqs:remote.rqs||{},rqOut:remote.rqOut||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed,rqs:m.rqs,rqOut:m.rqOut});
       inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
@@ -3527,6 +3651,10 @@ async function phSave(k,F,B,cen,o){
   await phPut(k,rec);phKeep(k,rec);
   const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,a:vtOrd(i)||rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen,z:[f.blob.size,b?b.blob.size:0,o?o.blob.size:0]};touch(i)}
   phQ=phQ.then(async()=>{const x=phUnpack(await idbGetK('kv',phKey(k)));if(x)await phUp(k,x)}).catch(e=>console.warn('photos non envoyées',e));return rec}
+// Cartes pas encore en ligne dont les coins manquent (image officielle absente ou fausse ce jour-là) : 2e essai sur la photo gardée, sans rien demander
+async function phRetry(){if(USER||CLIENT||PHI||navigator.onLine===false)return 0;const T=ls.get('phRe2',{});let n=0;for(const i of STK().filter(i=>i.ph?.cen?.nc&&!i.pub?.v&&!i.gr)){const tk=i.ph.t+'|__APP_V__';if(T[i.k]===tk)continue;
+    try{const r=await phGet(i.k);if(!r?.o?.blob)continue;const cv=await phCv(r.o.blob),L=await phLocate(cv,i);if(PHI)return n;if(L&&L.f>=.45){await phSave(i.k,annWarp({src:cv,k:L.k}),null,null,r.o);n++}else T[i.k]=tk;cv.width=0}catch(e){console.warn(e)}}
+  ls.set('phRe2',T);if(n){saveInv();toast(`Coins ajoutés à ${n} carte${n>1?'s':''} qui n'en avai${n>1?'ent':'t'} pas`)}return n}
 // Photo refaite sur un autre appareil : celle gardée ici est périmée, on reprend la nouvelle (sinon l'annonce part avec l'ancienne)
 async function phGet(k){const i=inv.find(x=>x.k===k),old=r=>!!r&&!!i?.ph&&r.t<i.ph.t,m=PHC.get(k);if(m&&!old(m))return m;let r=phUnpack(await idbGetK('kv',phKey(k)));
   if((!r||old(r))&&i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null);
@@ -3567,7 +3695,7 @@ const PHG=new Map();
 const phPick=(key,back)=>{let x=$('#phIn');if(!x){document.body.insertAdjacentHTML('beforeend','<input type="file" id="phIn" accept="image/*" hidden>');x=$('#phIn')}x.multiple=!key;x.value='';PHI={q:[],fixed:key||null,back:back||null};x.click()};
 async function phCv(f){const bm=await createImageBitmap(f),s=Math.min(1,2400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d',{willReadFrequently:true}).drawImage(bm,0,0,c.width,c.height);bm.close?.();return c}
 const phShrink=(c,h)=>{const s=Math.min(1,h/c.height),t=document.createElement('canvas');t.width=Math.round(c.width*s);t.height=Math.round(c.height*s);const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,t.width,t.height);return t};
-function stkGrad(i){const g=i.lang+'|'+i.id;if(PHG.size>700&&!PHG.has(g))for(const o of [...PHG.keys()].slice(0,250))PHG.delete(o);if(!PHG.has(g))PHG.set(g,(async()=>{for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{return gradMap(await loadImgCors(u))}catch(e){}}return null})());return PHG.get(g)}
+function stkGrad(i){const g=i.lang+'|'+i.id;if(PHG.size>700&&!PHG.has(g))for(const o of [...PHG.keys()].slice(0,250))PHG.delete(o);if(!PHG.has(g))PHG.set(g,(async()=>{await loadImgMap();for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){for(let n=0;n<2;n++){try{return gradMap(await loadImgCors(u))}catch(e){await new Promise(r=>setTimeout(r,500))}}}PHG.delete(g);return null})());return PHG.get(g)}
 const phCards=()=>STK().filter(i=>!i.gr);
 // Quelle carte du stock est sur la photo ? empreinte (si l'index est disponible) puis comparaison fine
 async function phMatch(cv){
@@ -3602,12 +3730,12 @@ function phLine(k,done){const i=inv.find(x=>x.k===k);if(!i)return null;
    puis les meilleurs endroits sont vérifiés et calés coin par coin sur l'image officielle. */
 const PHD=new Map();
 async function phDescs(U){const X={},out=[];for(const lg of new Set(U.map(i=>i.lang))){const x=X[lg]=await loadVis(lg).catch(()=>null);if(x&&!x.at)x.at=new Map(x.ids.map((id,n)=>[id,n]))}
-  await Promise.all(U.map(async i=>{const x=X[i.lang],n=x?.at?.get(i.id);if(n!=null){out.push({i,d:x.b.subarray(n*VIS_N,(n+1)*VIS_N)});return}
-    const g=i.lang+'|'+i.id;if(!PHD.has(g)){let d=null;for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{const im=await loadImgCors(u);d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);break}catch(e){}}PHD.set(g,d)}
+  await Promise.all(U.map(async i=>{const x=X[i.lang],n=IMGX[i.lang+':'+i.id]?null:x?.at?.get(i.id);if(n!=null){out.push({i,d:x.b.subarray(n*VIS_N,(n+1)*VIS_N)});return}
+    const g=i.lang+'|'+i.id;if(!PHD.has(g)){let d=null;for(const u of photos({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})){try{const im=await loadImgCors(u);d=visDesc(im,0,0,im.naturalWidth,im.naturalHeight);break}catch(e){}}if(!d)return;PHD.set(g,d)}
     const d=PHD.get(g);if(d)out.push({i,d})}));return out}
 const PHH=new Map();
 async function phHalf(i){const k=i.lang+'|'+i.id;if(PHH.has(k))return PHH.get(k);const B=await stkGrad(i),w=FW>>1,h=FH>>1;let o=null;
-  if(B){o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=2*y*FW+2*x;o[y*w+x]=(B[j]+B[j+1]+B[j+FW]+B[j+FW+1])/4}}PHH.set(k,o);return o}
+  if(B){o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=2*y*FW+2*x;o[y*w+x]=(B[j]+B[j+1]+B[j+FW]+B[j+FW+1])/4}}if(o)PHH.set(k,o);return o}
 let phHB=null,phHM=null;
 function phHalfSim(g,W,H,p,f,B){if(!phHB){phHB=new Float32Array((FW>>1)*(FH>>1));phHM=new Float32Array((FW>>1)*(FH>>1))}const w=FW>>1,h=FH>>1,ca=Math.cos(p.a)*p.cw*f/w,sa=Math.sin(p.a)*p.cw*f/w,cb=Math.cos(p.a)*p.ch*f/h,sb=Math.sin(p.a)*p.ch*f/h,q=phHB,m=phHM;
   for(let y=0;y<h;y++){const v=y+.5-h/2;for(let x=0;x<w;x++){const u=x+.5-w/2,X=p.cx+u*ca-v*sb-.5,Y=p.cy+u*sa+v*cb-.5;if(X<0||Y<0||X>=W-1||Y>=H-1){q[y*w+x]=128;continue}const x0=X|0,y0=Y|0,a=X-x0,b=Y-y0,o=y0*W+x0;q[y*w+x]=(g[o]*(1-a)+g[o+1]*a)*(1-b)+(g[o+W]*(1-a)+g[o+W+1]*a)*b}}
@@ -3659,7 +3787,7 @@ async function phLocate(cv,only,pr){ // pr : place habituelle de la carte dans c
 async function phFix(cv,q,only){const L=await phLocate(cv,only);if(!L)return null;if(L.f>=.45&&L.f>(q.f1||0)-.02){q.k=L.k;q.conf=.9;q.f1=L.f}return L}
 // carte choisie ou confirmée à la main : ses coins sont cherchés tout seuls, en arrière-plan
 function phCoins(q){const P=PHI,it=inv.find(x=>x.k===q.key);if(!it||it.gr)return;
-  const me=q.loc=(async()=>{try{const L=await phLocate(await phCv(q.f),it);if(q.loc===me&&L&&L.f>=.45){q.k=L.k;q.conf=.9;q.f1=L.f}}catch(e){console.warn(e)}if(q.loc===me){q.loc=null;if(PHI===P&&!$('#phPg')&&!P.busy)phReview()}})()}
+  const me=q.loc=(async()=>{try{const cv=await phCv(q.f);let L=await phLocate(cv,it);if(!L||L.f<.45){const pr=phPrior(P),L2=pr&&await phLocate(cv,it,pr);if(L2&&(!L||L2.f>L.f))L=L2}cv.width=0;if(q.loc===me){if(L&&L.f>=.45){q.k=L.k;q.conf=.9;q.f1=L.f}else q.nk=1}}catch(e){console.warn(e)}if(q.loc===me){q.loc=null;if(PHI===P&&!$('#phPg')&&!P.busy)phReview()}})()}
 // place, taille et inclinaison d'un contour, en proportion de la photo
 const phPose=(k,W,H)=>({x:k.reduce((s,p)=>s+p[0],0)/4/W,y:k.reduce((s,p)=>s+p[1],0)/4/H,h:(Math.hypot(k[3][0]-k[0][0],k[3][1]-k[0][1])+Math.hypot(k[2][0]-k[1][0],k[2][1]-k[1][1]))/2/H,a:Math.atan2(k[1][1]-k[0][1]+k[2][1]-k[3][1],k[1][0]-k[0][0]+k[2][0]-k[3][0])*180/Math.PI});
 function phPrior(P){const L=P.q.filter(q=>q.sure&&q.k&&(q.f1||0)>=.55&&q.dim).slice(-15).map(q=>phPose(q.k,q.dim[0],q.dim[1]));if(L.length<2)return null;
@@ -3774,7 +3902,7 @@ function phReview(){const P=PHI;if(!P)return;if(P.busy&&!P.fixed){phBusy(P);retu
     if(w)nw++;const sel=!big||w||q.ed;return [w?0:1,`<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
       ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
       <div class="phM">${P.fixed?'':`<span class="posN">n° ${p0+x+1}</span>`}${q.st==='ok'?(P.fixed||(!sel&&i)?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
-        ${w?`<i>${w}</i>`:q.st==='ok'?`<i class="g">✓ Carte reconnue${q.loc?' · je cale les coins…':q.k?'':' · photo seule, sans zoom sur les coins'}</i>`:''}
+        ${w?`<i>${w}</i>`:q.st==='ok'?`<i class="g">✓ Carte reconnue${q.loc?' · je cale les coins…':q.k?' · coins prêts':i?.gr?' · photo seule':''}</i>${!q.loc&&!q.k&&i&&!i.gr?'<i>Coins non trouvés : touche « Coins » pour les placer, sinon l\'annonce n\'aura qu\'une photo</i>':''}`:''}
         <div class="phA">${q.st==='ok'&&i&&!q.sure?`<button class="y" data-phyes="${x}">✓ C'est elle</button>`:''}${q.st==='ok'&&i&&!P.fixed&&over(q)?`<button class="y" data-phplus="${esc(i.k)}">+1 en stock</button>`:''}${q.st==='ok'?`<button data-phcrop="${x}">✂️ Coins</button>`:''}${sel?'':`<button data-phed="${x}">Changer</button>`}${q.done?`<button data-phrm="${x}">Retirer</button>`:''}</div></div></div>`]}),A=ro.filter(z=>!z[0]).map(z=>z[1]),O=ro.filter(z=>z[0]).map(z=>z[1]);
   // beaucoup de photos : d'abord celles à vérifier (25 à la fois), les autres repliées
   const lst=big?`${A.length?`<h3 class="phH">À vérifier · ${A.length}</h3><div class="phL">${A.slice(0,25).join('')}</div>${A.length>25?`<div class="small">Les ${A.length-25} suivantes s'affichent au fur et à mesure.</div>`:''}`:''}${O.length?`<button class="sec" data-phall="1" style="width:100%">${P.all?'Masquer':'Voir'} les ${O.length} cartes reconnues</button>${P.all?`<div class="phL">${O.join('')}</div>`:''}`:''}`:`<div class="phL">${ro.map(z=>z[1]).join('')}</div>`;
@@ -3801,7 +3929,7 @@ document.addEventListener('change',e=>{
     // gros envoi : sur le Mac (plus puissant, pas de mise en veille) ; l'iPhone garde les petits ajouts
     if(fs.length>20&&/iPhone/.test(navigator.userAgent)){PHBIG=fs;gSheet(`<h2>${fs.length} photos d'un coup</h2><div class="small" style="font-size:15px;line-height:1.5">Fais-le plutôt sur ton <b>Mac</b> : c'est plus rapide et l'appli ne risque pas de se fermer. Sur le Mac, ouvre <b>Ventes</b>, puis <b>Ajouter mes photos</b>, ou glisse les photos sur la page.<br><br>Sur l'iPhone, ajoute 20 photos à la fois au maximum.</div><button class="addInv" data-phbig="1">Ajouter les 20 premières</button><button class="close" data-gclose="1">Fermer</button>`);return}
     phImport(fs)}return}
-  const s=e.target.closest('[data-phsel]');if(s&&PHI){const q=PHI.q[+s.dataset.phsel];q.key=s.value||null;q.sure=true;const P=PHI;if(q.key&&!P.busy){q.k=null;q.f1=0;phCoins(q)}
+  const s=e.target.closest('[data-phsel]');if(s&&PHI){const q=PHI.q[+s.dataset.phsel];q.key=s.value||null;q.sure=true;const P=PHI;if(q.key&&!P.busy){q.k=null;q.f1=0;q.nk=0;phCoins(q)}
     if(!P.busy)phReview()}});
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-phbig]')){const f=PHBIG;PHBIG=null;if(f){PHI={q:[]};phImport(f.slice(0,20))}return}
@@ -4725,7 +4853,7 @@ document.addEventListener('pointerdown',e=>{const b=VIEWCLI&&e.target.closest('[
 ['pointerup','pointerleave','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(!cliHold||cliHeld)return;clearTimeout(cliHold);cliHold=null;document.querySelectorAll('[data-client-toggle].hold').forEach(b=>b.classList.remove('hold'))},true));
 document.addEventListener('contextmenu',e=>{if(VIEWCLI&&e.target.closest('[data-client-toggle]'))e.preventDefault()});
 function gSheet(html){const was=$('#gSheet').hidden,gi=$('#gIn');delete gi.dataset.todo;delete gi.dataset.cw;gi.innerHTML=html;$('#gSheet').hidden=false;if(was)$('#gIn').scrollTop=0}
-const gClose=()=>{PHI=null;if(GRF){const l=GRF.l0;GRF=null;if(l!==LANG)setLang(l,true)}if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
+const gClose=()=>{PHI=null;VS=null;if(CMX){const l=CMX.l0;CMX=null;if(l!==LANG)setLang(l,true)}if(GRF){const l=GRF.l0;GRF=null;if(l!==LANG)setLang(l,true)}if(ANNQ?.vt)ANNQ=null; // fenêtre fermée = série VINTED arrêtée (les cartes publiées restent marquées)
   $('#gSheet').hidden=true;$('#gIn').innerHTML=''};
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-client-toggle]')){e.preventDefault();if(VIEWCLI){if(!cliHeld)toast('Maintiens « Revenir » appuyé 1 seconde');return}try{sessionStorage.setItem('client','1')}catch(x){}toast('👁 Vue client : maintiens « Revenir » 1 s pour retrouver ton espace');setTimeout(()=>location.reload(),400);return}
@@ -5187,7 +5315,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
@@ -6091,5 +6219,5 @@ $('#gIn').addEventListener('click',async e=>{
   }
   toast(`${USER?'📚':'📦'} ${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} ${USER?'à ta collection':'au stock'}${cl?` · ${cl}${pg?' p.'+pg:''}`:''}`);gClose();BIN=null;
 });
-essReady=true;if(ESS){if(tab==='recherche'&&!RES)idle();essNav()}
+essReady=true;setTimeout(()=>phRetry().catch(()=>{}),9000);if(ESS){if(tab==='recherche'&&!RES)idle();essNav()}
 }

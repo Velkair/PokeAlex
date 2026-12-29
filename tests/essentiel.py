@@ -20,7 +20,7 @@ with sync_playwright() as p:
         def go(t): pg.click(f'#nav button[data-t={t}]'); pg.wait_for_timeout(300)
         ok(nm + ' 5 onglets', pg.locator('#nav>button:visible').count() == 5); ok(nm + ' accueil', pg.locator('.essHome').is_visible())
         # --- Lot acheté : 30 € pour les 3 cartes sans prix (2 × 8 € + 12 €)
-        go('inv'); ok(nm + ' cartes sans prix signalées', '2 cartes' in pg.inner_text('.essBar'), pg.inner_text('.essBar')); pg.click('[data-esslot=buy]')
+        go('inv'); ok(nm + ' cartes sans prix signalées', '2 cartes' in pg.inner_text('.essBar[data-esslot]'), pg.inner_text('.essBar[data-esslot]')); pg.click('[data-esslot=buy]')
         for k in ('sv03.5-006', 'sv03.5-151'): pg.click(f'[data-elk="fr|{k}|"]')
         pg.fill('#elP', '30'); pg.click('#elOk'); pg.wait_for_timeout(300)
         P = {i['id']: i['paid'] for i in inv()}; ok(nm + ' achat réparti selon la cote', abs(P['sv03.5-006'] * 2 + P['sv03.5-151'] - 30) < .005 and P['sv03.5-151'] > P['sv03.5-006'] and P['sv03.5-003'] == 30, P)
