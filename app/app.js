@@ -1379,16 +1379,16 @@ function essInv(){
 function essStock(it){
   for(const k of [...isel])if(!STK().some(x=>x.k===k))isel.delete(k);
   $('#iList').innerHTML=`<div class="iselTop"><span>${it.length} ligne${it.length>1?'s':''}</span><button class="lnk2" id="iSelT">${iselOn?'Terminer':'Modifier plusieurs cartes'}</button>${iselOn?`<button class="lnk2" data-iselallm="1">Tout sélectionner</button>`:''}</div><div class="essL">${it.slice(0,500).map(i=>{const p=i.gr?saleP(i):VP(i);return `<div class="it essR${isel.has(i.k)?' sel':''}" data-k="${esc(i.k)}">${iselOn?`<button class="fck${isel.has(i.k)?' on':''}" aria-label="Choisir">✓</button>`:''}<button class="lnk" data-edit="1">${essImg(i)}
-    <span class="b"><b class="nm">${esc(i.fr||i.n)}${i.q>1?` <em>× ${i.q}</em>`:''}</b><span class="st">${essSub(i)}</span><span class="ichips">${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="ic phMiss">état à choisir</span>'}${i.pub?.v?pubTag(i):stOf(i)==='garde'?'<span class="ic">⭐ Je garde</span>':''}</span></span>
+    <span class="b"><b class="nm">${posN(i)}${esc(i.fr||i.n)}${i.q>1?` <em>× ${i.q}</em>`:''}</b><span class="st">${essSub(i)}</span><span class="ichips">${i.gr?`<span class="ic gr">${esc(grTxt(i))}</span>`:i.et?`<span class="ic">${esc(i.et)}</span>`:'<span class="ic phMiss">état à choisir</span>'}${i.pub?.v?pubTag(i):stOf(i)==='garde'?'<span class="ic">⭐ Je garde</span>':''}</span></span>
     <span class="p"><b>${p?eur(p):'—'}</b>${mvTag(i)||''}</span></button></div>`}).join('')}</div>`+(it.length>500?`<div class="small">${it.length-500} autres : affine la recherche.</div>`:'')+iselBar()}
-function essRow(x,sub,btns){const g=[].concat(x),i=g[0],L=g.length>1;return `<div class="it essR essS" data-k="${esc(i.k)}"><button class="lnk" data-edit="1">${essImg(i)}<span class="b"><b class="nm">${essNm(g)}</b><span class="st">${L?g.map(y=>esc(y.fr||y.n)).join(', '):`${i.gr?`<b>${esc(grTxt(i))}</b> · `:''}${esc(i.pr||i.no)}`}</span><span class="st">${sub}</span></span></button><span class="essB">${btns}</span></div>`}
+function essRow(x,sub,btns){const g=[].concat(x),i=g[0],L=g.length>1;return `<div class="it essR essS" data-k="${esc(i.k)}"><button class="lnk" data-edit="1">${essImg(i)}<span class="b"><b class="nm">${L?'':posN(i)}${essNm(g)}</b><span class="st">${L?g.map(y=>posN(y)+esc(y.fr||y.n)).join(', '):`${i.gr?`<b>${esc(grTxt(i))}</b> · `:''}${esc(i.pr||i.no)}`}</span><span class="st">${sub}</span></span></button><span class="essB">${btns}</span></div>`}
 function essSales(){
   const sec=(t,n,sub,body)=>n?`<section class="essSec"><h2>${t} <b>${n}</b></h2>${sub?`<p>${sub}</p>`:''}<div class="essL">${body}</div></section>`:'';
   const pk=essGrp(essPack()),up=vtTodo(),low=essLow(),on=essOn().sort((a,b)=>a.pub.v-b.pub.v),due=essDue(),dg=essGrp(due),N=8;
   $('#iTot').innerHTML='';
   if(isf.vm==='todo'){$('#iList').innerHTML=
     sec('À expédier',pk.length,'',pk.map(g=>[g,g[0]]).map(([g,i])=>essRow(g,`avant le ${new Date(shDue(i)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${i.buyer?' · '+esc(i.buyer):''}`,`<button class="pri" data-essship="${esc(i.k)}">Expédiée</button>`)).join(''))
-    +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button>${phLeft()?`<button class="sec essPhG" data-phgal="">Ajouter mes photos · ${phLeft()} carte${phLeft()>1?'s':''} sans photo</button>`:''}`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
+    +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button><button class="sec essPhG" data-phgal="">${phLeft()?`Ajouter mes photos · ${phLeft()} carte${phLeft()>1?'s':''} sans photo`:'Refaire les photos de ma pile'}</button>`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
     +sec('Prix à baisser',low.length,'En vente depuis 60 jours ou plus. Pense à changer aussi le prix sur Vinted.',low.map(i=>essRow(i,`<strong>${eur(askP(i))}</strong> · ${ageD(i)} jours`,`<button data-lower="${esc(i.k)}">− ${dropPct(i)} %</button>`)).join(''))
     ||'<div class="msg"><b>Tout est à jour</b><br>Rien à expédier ni à mettre en ligne.</div>'}
   else $('#iList').innerHTML=(STK().some(i=>stOf(i)!=='garde')?'<button class="addInv" data-esslot="sell" style="margin:0 0 18px">Vendre plusieurs cartes en lot</button>':'')+(
@@ -1543,7 +1543,7 @@ function drawEd(){
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
   ${saleSteps(i)}
-  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
+  ${posT(i)}${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
     :`<div class="edPhT">Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'le recto suffit : les 4 coins sont faits tout seuls'}</i></div><div class="srow"><button class="sec edPhB" data-phgal="${esc(i.k)}" style="flex:2;margin:0">🖼️ Ma galerie</button><button class="sec" data-phshoot="${esc(i.k)}" style="flex:1;margin:0">📸 Prendre</button></div>`}</div>`}
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
@@ -3134,9 +3134,13 @@ document.addEventListener('click',async e=>{
 /* ---------- Bouton VINTED du stock : mise en ligne rapide, carte après carte ---------- */
 const VT_NEW='https://www.vinted.fr/items/new';
 // Ordre : celui où les photos ont été ajoutées ; puis les cartes sans photo, de la première ajoutée au stock à la dernière
-const phLeft=()=>phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;
+const phLeft=()=>phCards().filter(i=>stOf(i)!=='garde').reduce((a,i)=>a+(hasPh(i)?i.q-1:i.q),0);
 const vtOrd=i=>i.ph?.a||i.ph?.t||0;
-const vtTodo=()=>{const at=new Map(inv.map((i,n)=>[i.k,n]));return STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>{const x=vtOrd(a),y=vtOrd(b);return x&&y?x-y:x||y?(x?-1:1):(a.t||0)-(b.t||0)||at.get(b.k)-at.get(a.k)})};
+// Place de la carte dans la pile photographiée ; « après … » = la carte encore en stock juste avant elle (reste juste quand des cartes sont parties)
+const posN=i=>i?.pos?`<span class="posN">n° ${i.pos}</span>`:'';
+function posT(i){if(!i?.pos)return '';let a=null;for(const x of STK())if(x.pos&&x.pos<i.pos&&(!a||x.pos>a.pos))a=x;
+  return `<div class="posT">${posN(i)}<span>dans ta pile${a?`, juste après <b>${esc(a.fr||a.n)}</b> (n° ${a.pos})`:', tout au début'}</span></div>`}
+const vtTodo=()=>{const at=new Map(inv.map((i,n)=>[i.k,n]));return STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>{if(a.pos||b.pos)return (a.pos||1e9)-(b.pos||1e9);const x=vtOrd(a),y=vtOrd(b);return x&&y?x-y:x||y?(x?-1:1):(a.t||0)-(b.t||0)||at.get(b.k)-at.get(a.k)})};
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;
   b.hidden=USER||CLIENT||isf.mode!=='stock';const g=$('#iPhGal');if(g){g.hidden=b.hidden;const m=phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;g.lastElementChild.textContent=m?`${m} carte${m>1?'s':''} sans photo`:'toutes tes cartes ont leur photo ✓'}
   $('#iVintedN').textContent=n?`${n} carte${n>1?'s':''} à mettre en ligne${on?` · ${on} déjà en ligne`:''}`:`Tout est en ligne${on?` (${on} annonce${on>1?'s':''})`:''} ✓`;b.classList.toggle('done',!n)}
@@ -3144,12 +3148,12 @@ function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
   <div class="small">Titre, description et prix sont prêts pour chaque carte. Dans l'ordre où tu as ajouté tes photos, puis les cartes sans photo.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${n+1}. ${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${posN(i)}${esc(i.fr||i.n)}${i.q>1?` × ${i.q}`:''}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
   gSheet(`<h2>🛍️ Annonce Vinted</h2>
-  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.gr?' · '+esc(grLab(i.gr.co,i.gr.n)):i.et?' · '+esc(i.et):''}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>
+  <div class="vtH">${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<div><b>${esc(i.fr||i.n)}</b><span>${esc(i.lang==='ja'?i.sid:i.sn)} · ${esc(i.pr||i.no)}${i.gr?' · '+esc(grLab(i.gr.co,i.gr.n)):i.et?' · '+esc(i.et):''}${i.q>1?` · ${i.q} exemplaires`:''}</span></div></div>${posT(i)}
   ${i.gr?grEdit(i):`<div class="vtE${i.et?'':' miss'}"><span>${i.et?'État':'⚠️ État pas renseigné : choisis-le'}</span><div>${ETATS.map(([e,l])=>`<button data-vte="${e}" class="${i.et===e?'on':''}" title="${l}">${e}</button>`).join('')}</div></div>
   <div class="vtPh" id="vtPh">${hasPh(i)?'<span class="spin sm"></span> Préparation de tes photos…':`<button class="sec" data-phgal="${esc(k)}" data-phback="vt">🖼️ Ajouter ma photo (les 4 coins se font tout seuls)</button>`}</div>`}
   ${vtPanel({info:{k}},1)}
@@ -3512,11 +3516,21 @@ async function phOther(cv,i,f){
   const A=gradMap(cv),R=(await Promise.all(top.filter(t=>t[1]!==i.id).map(async([,id])=>{const no=id.slice(id.lastIndexOf('-')+1),B=await stkGrad({id,no,sid:id.slice(0,id.lastIndexOf('-')),lang:i.lang});return B?{id,f:fineOf(A,B)}:null}))).filter(Boolean).sort((a,b)=>b.f-a.f);
   return R[0]&&R[0].f>f+.04?R[0]:null}
 // exemplaires de la même carte (états / versions différents) : d'abord celui qui n'a pas encore de photo
-const phBest=(i,used)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang);return L.find(x=>!hasPh(x)&&!used.has(x.k))||L.find(x=>!used.has(x.k))||L[0]};
+const phBest=(i,Q)=>{const L=phCards().filter(x=>x.id===i.id&&x.lang===i.lang).sort((a,b)=>(a.pos||1e9)-(b.pos||1e9)),u=k=>Q.filter(q=>q.key===k).length;
+  return L.find(x=>!hasPh(x)&&u(x.k)<x.q)||L.find(x=>u(x.k)<x.q)||L[0]};
+// Date de prise de vue (écrite dans la photo) : remet les photos dans l'ordre de la pile, même si elles ont été choisies dans le désordre
+async function phDate(f){try{const t=new TextDecoder('latin1').decode(await f.slice(0,524288).arrayBuffer()),d=(t.match(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g)||[]).sort();return d[0]||''}catch(e){return ''}}
+function phSort(P){P.q.sort(P.ord==='date'?(a,b)=>a.d<b.d?-1:a.d>b.d?1:a.sel-b.sel:(a,b)=>a.sel-b.sel)}
+const posMax=()=>STK().reduce((a,i)=>Math.max(a,i.pos||0),0);
+// Un exemplaire = une photo = une ligne : une carte notée « × 3 » se sépare au fur et à mesure, chaque ligne garde sa photo et sa place
+function phLine(k,done){const i=inv.find(x=>x.k===k);if(!i)return null;
+  if(i.q>1){const {ph,pub,pos,...o}=i,n={...o,k:i.k.split('#p')[0]+'#p'+Date.now().toString(36)+(phLine.n=(phLine.n||0)+1),q:1,u:Date.now()};i.q--;i.u=Date.now();inv.splice(inv.indexOf(i),0,n);done.add(n.k);return n}
+  if(done.has(k))return null;done.add(k);return i}
 async function phImport(files){
   files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||''));if(!files.length)return;
-  const P=PHI=PHI||{q:[]};if(P.fixed)files=files.slice(0,1);P.q=files.map(f=>({f,st:'wait'}));P.busy=true;phReview();
-  const used=new Set();
+  const P=PHI=PHI||{q:[]};if(P.fixed)files=files.slice(0,1);P.q=files.map((f,sel)=>({f,sel,st:'wait'}));P.busy=true;
+  if(!P.fixed){await Promise.all(P.q.map(async q=>{q.d=await phDate(q.f)}));if(PHI!==P)return;P.dated=P.q.length>1&&P.q.every(q=>q.d)&&P.q.some((q,n)=>n&&q.d<P.q[n-1].d);P.ord=P.dated?'date':'sel';phSort(P);P.pile=posMax()?'suite':'new'}
+  phReview();
   for(const q of P.q){if(PHI!==P)return;q.st='run';phReview();await new Promise(r=>setTimeout(r,30));
     try{const cv=await phCv(q.f);q.th=phShrink(cv,260).toDataURL('image/jpeg',.7);
       let R=rectifyFile(cv),c2=null;q.dim=[cv.width,cv.height];
@@ -3524,7 +3538,7 @@ async function phImport(files){
       if(P.fixed){q.key=P.fixed;q.sure=true}
       else{let M=c2&&await phMatch(c2);
         if(!M||M.f1<.35){const z=await phMatch(cv);if(z&&(!M||z.f1>M.f1))M=z} // photo déjà recadrée au bord de la carte
-        if(M&&M.f1>=.25){const b=phBest(M.F[0].i,used);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;used.add(b.k);
+        if(M&&M.f1>=.25){const b=phBest(M.F[0].i,P.q);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;
           if(q.sure&&M.f1<.75&&await phOther(M.cv,M.F[0].i,M.f1))q.sure=false}}
       // contour vérifié sur l'image officielle : mal calé, il est ajusté coin par coin
       const it=q.key&&q.sure&&inv.find(x=>x.k===q.key),B=it&&q.k&&!it.gr&&await stkGrad(it);
@@ -3537,23 +3551,27 @@ async function phImport(files){
   phReview()}
 const phOk=q=>q.st==='ok'&&q.key&&q.k&&q.sure; // un doute = rien d'enregistré sans confirmation
 function phReview(){const P=PHI;if(!P)return;const L=phCards().sort((a,b)=>(a.fr||a.n).localeCompare(b.fr||b.n,'fr')),n=P.q.filter(phOk).length,dn=P.q.filter(q=>q.done).length;
-  const dup=k=>P.q.filter(q=>q.key===k&&q.st==='ok').length>1,nm=i=>`${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0;
+  const over=q=>{const i=inv.find(z=>z.k===q.key);return !!i&&P.q.filter(z=>z.key===q.key&&z.st==='ok').indexOf(q)>=i.q},p0=P.pile==='suite'?posMax():0,nm=i=>`${i.pos?'n° '+i.pos+' · ':''}${i.fr||i.n} · ${i.pr||i.no}${i.et?' · '+i.et:''}${i.lang!=='fr'?' · '+(i.lang==='ja'?'JAP':'EN'):''}`,top=$('#gIn')?.dataset.phi?$('#gIn').scrollTop:0;
   gSheet(`<h2>🖼️ Mes photos</h2><div class="small">${P.busy?`<b>Photo ${Math.min(dn+1,P.q.length)} sur ${P.q.length}</b> : je cherche la carte dans ton stock…`:P.fixed?'Vérifie que les 4 coins sont bien placés.':`<b>${n} photo${n>1?'s':''} prête${n>1?'s':''}</b> sur ${P.q.length}. Vérifie la carte proposée ; corrige-la dans la liste si besoin.`}</div>
-  <div class="phL">${P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!q.k?'Carte non détourée : place les 4 coins':q.conf<.8?'Contour incertain : vérifie les 4 coins':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':dup(q.key)?'Deux photos pour la même carte : la dernière sera gardée':hasPh(i)&&!P.fixed?'Remplace la photo actuelle':'';
+  ${P.busy||P.fixed?'':`${P.dated?`<div class="phOpt"><span>Ordre</span><div class="chips seg"><button data-phord="date" class="${P.ord==='date'?'on':''}">Prise de vue</button><button data-phord="sel" class="${P.ord==='sel'?'on':''}">Mon choix</button></div></div>`:''}${posMax()?`<div class="phOpt"><span>Ta pile</span><div class="chips seg"><button data-phpile="suite" class="${P.pile==='suite'?'on':''}">À la suite</button><button data-phpile="new" class="${P.pile==='new'?'on':''}">Nouvelle pile</button></div></div>`:''}`}
+  <div class="phL">${P.q.map((q,x)=>{const i=q.key&&inv.find(z=>z.k===q.key),w=q.st==='wait'||q.st==='run'?'':q.st==='ko'?'Photo illisible (format non pris en charge) : ouvre l\'appli dans Safari ou exporte-la en JPEG':!q.k?'Carte non détourée : place les 4 coins':q.conf<.8?'Contour incertain : vérifie les 4 coins':!i?'Carte non trouvée dans ton stock : choisis-la':!q.sure?'À vérifier : cette carte n\'est peut-être pas dans ton stock':over(q)?`Tu as ${i.q} exemplaire${i.q>1?'s':''} en stock, et une photo de plus`:'';
     return `<div class="phR${w?' chk':q.st==='ok'?' ok':''}">${q.th?`<div class="phT"><img src="${q.th}" alt="Ta photo">${q.k?`<svg viewBox="0 0 ${q.dim[0]} ${q.dim[1]}" preserveAspectRatio="none"><polygon points="${q.k.map(p=>p.map(Math.round).join(',')).join(' ')}"/></svg>`:''}</div>`:`<div class="phT wt">${q.st==='run'?'<span class="spin sm"></span>':'…'}</div>`}
       ${i?imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang}):'<div class="ph0">?</div>'}
-      <div class="phM">${q.st==='ok'?(P.fixed?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
+      <div class="phM">${P.fixed?'':`<span class="posN">n° ${p0+x+1}</span>`}${q.st==='ok'?(P.fixed?`<b>${esc(nm(i))}</b>`:`<select data-phsel="${x}" aria-label="Carte du stock"><option value="">— Choisir la carte —</option>${L.map(z=>`<option value="${esc(z.k)}" ${z.k===q.key?'selected':''}>${esc(nm(z))}</option>`).join('')}</select>`):''}
         ${w?`<i>${w}</i>`:q.st==='ok'?'<i class="g">✓ Carte reconnue</i>':''}
-        <div class="phA">${q.st==='ok'&&i&&!q.sure?`<button class="y" data-phyes="${x}">✓ C'est elle</button>`:''}${q.st==='ok'?`<button data-phcrop="${x}">✂️ Coins</button>`:''}${q.done?`<button data-phrm="${x}">Retirer</button>`:''}</div></div></div>`}).join('')}</div>
+        <div class="phA">${q.st==='ok'&&i&&!q.sure?`<button class="y" data-phyes="${x}">✓ C'est elle</button>`:''}${q.st==='ok'&&i&&!P.fixed&&over(q)?`<button class="y" data-phplus="${esc(i.k)}">+1 en stock</button>`:''}${q.st==='ok'?`<button data-phcrop="${x}">✂️ Coins</button>`:''}${q.done?`<button data-phrm="${x}">Retirer</button>`:''}</div></div></div>`}).join('')}</div>
   ${P.busy?'':`<button class="addInv" id="phSave" ${n?'':'disabled'}>${n?`✓ Enregistrer ${n} photo${n>1?'s':''}`:'Rien à enregistrer'}</button>`}<button class="close" data-gclose="1">${P.busy?'Arrêter':'Fermer'}</button>`);
   const g=$('#gIn');g.dataset.phi='1';if(top)g.scrollTop=top}
 async function phStore(){const P=PHI;if(!P)return;const Q=P.q.filter(phOk);if(!Q.length)return;const b=$('#phSave');if(b){b.disabled=true}
-  gSheet(`<h2>🖼️ Mes photos</h2><div class="spin"></div><div class="small" id="phPg">Préparation des coins…</div>`);let n=0;
+  gSheet(`<h2>🖼️ Mes photos</h2><div class="spin"></div><div class="small" id="phPg">Préparation des coins…</div>`);let n=0,no=0,last=null;const done=new Set(),p0=P.pile==='suite'?posMax():0;
+  if(!P.fixed&&P.pile==='new')for(const i of STK())if(i.pos){delete i.pos;i.u=Date.now()}
   for(const q of Q){const pg=$('#phPg');if(pg)pg.textContent=`Préparation des coins : ${n+1} sur ${Q.length}…`;await new Promise(r=>setTimeout(r,20));
     try{const cv=await phCv(q.f),F=annWarp({src:cv,k:q.k}),o=phShrink(cv,cv.height>cv.width?1800:1400);
-      await phSave(q.key,F,null,null,{blob:await new Promise(r=>o.toBlob(r,'image/jpeg',.88)),W:o.width,H:o.height});n++}
+      const i=P.fixed?inv.find(x=>x.k===q.key):phLine(q.key,done);if(!i){no++;continue}
+      if(!P.fixed)i.pos=p0+P.q.indexOf(q)+1;
+      last=i.k;await phSave(i.k,F,null,null,{blob:await new Promise(r=>o.toBlob(r,'image/jpeg',.88)),W:o.width,H:o.height});n++}
     catch(e){console.error(e);toast('Une photo n\'a pas pu être enregistrée')}}
-  const back=P.back,one=Q.length===1&&Q[0].key;PHI=null;toast(`✓ ${n} photo${n>1?'s':''} enregistrée${n>1?'s':''}, coins prêts`);if(tab==='inv')invList();
+  const back=P.back,one=Q.length===1&&last;PHI=null;toast(`✓ ${n} photo${n>1?'s':''} enregistrée${n>1?'s':''}, coins prêts${no?` · ${no} photo${no>1?'s':''} en trop ignorée${no>1?'s':''}`:''}`);if(tab==='inv')invList();
   if(back==='vt'&&ANNQ?.vt){vtCard(ANNQ.keys[ANNQ.i]);return}
   if(one&&n){phOpen(one);return}gClose()}
 document.addEventListener('change',e=>{
@@ -3562,10 +3580,13 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-phgal]');if(g){phPick(g.dataset.phgal||null,g.dataset.phback);return}
   if(!PHI)return;if(e.target.closest('#phSave')){phStore();return}
+  const od=e.target.closest('[data-phord]');if(od){PHI.ord=od.dataset.phord;phSort(PHI);phReview();return}
+  const pl=e.target.closest('[data-phpile]');if(pl){PHI.pile=pl.dataset.phpile;phReview();return}
+  const pp=e.target.closest('[data-phplus]');if(pp){const i=inv.find(x=>x.k===pp.dataset.phplus);if(i){i.q++;touch(i);phReview()}return}
   const r=e.target.closest('[data-phrm]');if(r){if(PHI.busy)return;PHI.q.splice(+r.dataset.phrm,1);if(PHI.q.length)phReview();else{PHI=null;gClose()}return}
   const y=e.target.closest('[data-phyes]');if(y){PHI.q[+y.dataset.phyes].sure=true;if(!PHI.busy)phReview();return}
   const c=e.target.closest('[data-phcrop]');if(c&&!PHI.busy){const q=PHI.q[+c.dataset.phcrop];const cv=await phCv(q.f),k=await cropUI(cv,q.k||null,'Photo',q.conf<.8);if(k&&PHI){q.k=k;q.conf=.95;
-    if(!q.key){const t=document.createElement('canvas');t.width=RW;t.height=RH;t.getContext('2d').putImageData(rectifyAt(cv,k).img,0,0);const M=await phMatch(t).catch(()=>null);if(M&&M.f1>=.25&&PHI){q.key=phBest(M.F[0].i,new Set(PHI.q.map(z=>z.key))).k;q.sure=M.f1>=.42&&M.gap>=.08}}
+    if(!q.key){const t=document.createElement('canvas');t.width=RW;t.height=RH;t.getContext('2d').putImageData(rectifyAt(cv,k).img,0,0);const M=await phMatch(t).catch(()=>null);if(M&&M.f1>=.25&&PHI){q.key=phBest(M.F[0].i,PHI.q).k;q.sure=M.f1>=.42&&M.gap>=.08}}
     if(PHI)phReview()}}});
 // Mac : glisser ses photos (Photos, Finder) sur la page Stock
 document.addEventListener('dragover',e=>{if(!CLIENT&&tab==='inv'&&[...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});

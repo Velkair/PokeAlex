@@ -1798,3 +1798,6 @@ ol.steps li{margin-bottom:8px;overflow-wrap:anywhere}
 @media (min-width:1024px){.essPx .etRow{grid-template-columns:repeat(6,1fr)!important}.essL .it.essR>.essB{width:auto!important}}
 [data-ess] .iselTop .lnk2{min-height:40px;padding:0 4px}
 #vInv #iList .essPhG{width:calc(100% - 24px)!important;margin:-4px 12px 8px!important;border-radius:16px;background:var(--ca-soft,var(--s2))!important;box-shadow:none!important}
+.posN{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:8px;background:var(--ca-ink,var(--ink));color:var(--ca-bg,var(--bg));font-weight:800;font-size:12px;line-height:1.5;white-space:nowrap;vertical-align:1px}
+.posT{display:flex;align-items:center;gap:4px;margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--ca-soft,var(--s2));font-size:14px;line-height:1.35}.posT>span:last-child{min-width:0}
+.phOpt{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:14px}.phOpt>span{flex:none;width:58px}.phOpt .chips{flex:1;display:flex;gap:6px;margin:0}.phOpt .chips button{flex:1;min-width:0;padding-left:6px;padding-right:6px}
