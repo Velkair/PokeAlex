@@ -1331,7 +1331,7 @@ function soldList(all){
 }
 /* ================= Appli essentielle : Prix · Stock · Ventes ================= */
 const essDue=()=>SOLD().filter(i=>['sent','recv'].includes(shOf(i))),essOn=()=>STK().filter(i=>i.pub?.v),essPack=()=>SOLD().filter(i=>shOf(i)==='pack').sort((a,b)=>shDue(a)-shDue(b)),essLow=()=>STK().filter(i=>stOf(i)==='vente'&&sleeps(i));
-const essN=()=>essGrp(essPack()).length+vtTodo().length+essLow().length;
+const essN=()=>VMS.w.length+essGrp(essPack()).length+vtTodo().length+essLow().length;
 // Cartes vendues ensemble : une seule ligne, un seul colis
 const essGrp=L=>{const m=new Map();for(const i of L){const k=i.lotv||i.k;m.has(k)?m.get(k).push(i):m.set(k,[i])}return [...m.values()]};
 const essNm=g=>g.length>1?`Lot de ${g.reduce((a,i)=>a+i.q,0)} cartes`:esc(g[0].fr||g[0].n)+(g[0].q>1?` <em>× ${g[0].q}</em>`:'');
@@ -1399,11 +1399,11 @@ document.addEventListener('click',async e=>{const T=q=>e.target.closest(q);let b
   if(b=T('[data-rep]')){try{await navigator.clipboard.writeText(reps()[+b.dataset.rep][1]);document.querySelectorAll('[data-rep]').forEach(x=>x.classList.toggle('on',x===b));toast('Réponse copiée : colle-la dans Vinted')}catch(_){toast('Copie impossible')}}});
 function essSales(){
   const sec=(t,n,sub,body)=>n?`<section class="essSec"><h2>${t} <b>${n}</b></h2>${sub?`<p>${sub}</p>`:''}<div class="essL">${body}</div></section>`:'';
-  const rp='<div class="essTwo" style="margin:0 0 10px"><button class="gradeBtn" data-vsales="1">Coller mes ventes Vinted</button><button class="gradeBtn" data-lots="1">Idées de lots</button></div><button class="sec" data-reps="1" style="width:100%;margin:0 0 18px">Réponses aux acheteurs</button>';
+  const rp='<div class="essTwo" style="margin:0 0 10px"><button class="gradeBtn" data-vsales="1">Mes ventes Vinted</button><button class="gradeBtn" data-lots="1">Idées de lots</button></div><button class="sec" data-reps="1" style="width:100%;margin:0 0 18px">Réponses aux acheteurs</button>';
   const pk=essGrp(essPack()),up=vtTodo(),low=essLow(),on=essOn().sort((a,b)=>a.pub.v-b.pub.v),due=essDue(),dg=essGrp(due),N=8;
   $('#iTot').innerHTML='';
   if(isf.vm==='todo'){$('#iList').innerHTML=
-    sec('À expédier',pk.length,'',pk.map(g=>[g,g[0]]).map(([g,i])=>essRow(g,`avant le ${new Date(shDue(i)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${i.buyer?' · '+esc(i.buyer):''}`,`<button class="pri" data-essship="${esc(i.k)}">Expédiée</button>`)).join(''))
+    vmWait()+sec('À expédier',pk.length,'',pk.map(g=>[g,g[0]]).map(([g,i])=>essRow(g,`avant le ${new Date(shDue(i)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${i.buyer?' · '+esc(i.buyer):''}`,`<button class="pri" data-essship="${esc(i.k)}">Expédiée</button>`)).join(''))
     +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button><button class="sec essPhG" data-phgal="">${phLeft()?`Ajouter mes photos · ${phLeft()} carte${phLeft()>1?'s':''} sans photo`:'Refaire les photos de ma pile'}</button>${/iPhone|iPad|Android/.test(navigator.userAgent)?'':'<div class="small" style="margin:0 12px 8px">Tu peux en ajouter des centaines d\'un coup, ou les glisser ici depuis Photos.</div>'}`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
     +sec('Prix à baisser',low.length,'En vente depuis 60 jours ou plus. Pense à changer aussi le prix sur Vinted.',low.map(i=>essRow(i,`<strong>${eur(askP(i))}</strong> · ${ageD(i)} jours`,`<button data-lower="${esc(i.k)}">− ${dropPct(i)} %</button>`)).join(''))
     ||'<div class="msg"><b>Tout est à jour</b><br>Rien à expédier ni à mettre en ligne.</div>'}
@@ -1454,8 +1454,9 @@ function elSum(){const S=LOT.m==='sell',L=elItems(),n=L.reduce((a,x)=>a+x.q,0),p
 function elSave(){const L=elItems(),p=parseEur($('#elP').value);if(!L.length||p==null||p<0)return;const part=essSplit(p,L),n=L.reduce((a,x)=>a+x.q,0);
   if(LOT.m==='buy'){const B=elBuy(L,p);if(B.rest<0)return;const pt=essSplit(B.rest,B.O);B.O.forEach((x,j)=>{essPaid(x.i,x.q,pt[j]/x.q);if(B.O.length>1)x.i.pe=x.i.paid});const ks=new Set(L.map(x=>x.i.k));BL=BL.filter(x=>!ks.has(x.k));blSave();toast(`✓ ${eur(p)} répartis sur ${n} carte${n>1?'s':''}`)}
   else{const now=Date.now(),id='L'+now,by=($('#elB').value||'').trim();L.forEach((x,j)=>{const i=x.i,{k,st,vp,...rest}=i;
-      inv.unshift({...rest,k:'v|'+now+'|'+i.k,from:i.k,st:'vendu',sh:'pack',sht:{pack:now},q:x.q,sp:Math.round(part[j]/x.q*1e4)/1e4,fee:0,ask:saleP(i)??null,plat:'Vinted',buyer:by,...(L.length>1||LOT.vt?{lotv:id}:{}),...(LOT.vt?{vt:LOT.vt,sh:LOT.sh,sht:{[LOT.sh]:now}}:{}),d:now,t:now,u:now});
+      inv.unshift({...rest,k:'v|'+now+'|'+i.k,from:i.k,st:'vendu',sh:'pack',sht:{pack:now},q:x.q,sp:Math.round(part[j]/x.q*1e4)/1e4,fee:0,ask:saleP(i)??null,plat:'Vinted',buyer:by,...(L.length>1||LOT.vt?{lotv:id}:{}),...(LOT.vt?{vt:LOT.vt,sh:LOT.sh,sht:{[LOT.sh]:now}}:{}),d:now,t:now,u:now,...(LOT.o||{})});
       if(x.q>=i.q)delItem(i);else{i.q-=x.q;i.u=now}});
+    if(LOT.vm){VMS.done[LOT.vm]=now;VMS.w=VMS.w.filter(x=>x.id!==LOT.vm);vmSave()}
     toast(`💶 Lot vendu : ${eur(p)}`);isf.vm='todo'}
   saveInv();gClose();LOT=null;if(tab==='inv')invView()}
 /* ---------- Commandes Cardmarket : coller un panier ou une commande → prix comparés à la cote, frais répartis, puis ajout au stock ---------- */
@@ -1533,7 +1534,7 @@ function vsMatch(t,used,p){const K=vsK(t),free=STK().filter(i=>(used.get(i.k)||0
   return B.length?best(B):null}
 function vsSheet(){VS={R:[],C:new Map()};gSheet(`<h2>Mes ventes Vinted</h2><div class="small">Sur Vinted : <b>Mes commandes › Ventes › Toutes</b>. Descends jusqu'en bas, sélectionne tout (⌘A), copie (⌘C), puis colle ici. Pour un lot, ouvre la vente, touche ⓘ (Détails) et colle cette page : les cartes du lot sont cochées pour toi.</div>
   <a class="sec" href="https://www.vinted.fr/my_orders?order_type=sold" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Ouvrir mes ventes Vinted</a>
-  <textarea id="vsT" rows="4" placeholder="Colle ici le texte de la page Vinted"></textarea><div id="vsR"></div><button class="close" data-gclose="1">Fermer</button>`)}
+  <textarea id="vsT" rows="4" placeholder="Colle ici le texte de la page Vinted"></textarea><div id="vsR"></div>${vmBox()}<button class="close" data-gclose="1">Fermer</button>`)}
 function vsRead(txt){const R=vsParse(txt),used=new Map(),take=i=>used.set(i.k,(used.get(i.k)||0)+1);
   // page « Détails » d'un lot : une liste de titres sans prix par carte
   if(R.length<2&&/Statut de la commande|D[ée]tails/i.test(txt)){const sel=new Map();for(const t of new Set(String(txt).split(/\n+/).map(x=>x.trim()).filter(x=>/\d/.test(x)&&x.length>8&&x.length<110))){const i=vsMatch(t,used);if(i){take(i);sel.set(i.k,used.get(i.k))}}
@@ -1582,6 +1583,45 @@ async function liPhoto(g,b){const t=b.textContent;b.disabled=true;b.textContent=
     const bl=await new Promise(q=>cv.toBlob(q,'image/jpeg',.9)),f=new File([bl],'lot-'+P.length+'-cartes.jpg',{type:'image/jpeg'});
     if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]}).catch(()=>{});else{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
   }catch(e){toast('Photo impossible')}finally{b.disabled=false;b.textContent=t}}
+/* ---------- Ventes Vinted automatiques : lues dans les mails de Vinted par ton script Google (scripts/vinted-mails), jamais sur le site ---------- */
+// VMS = {u: adresse du script, t0: ventes prises en compte à partir de, done:{id:t}, w:[ventes à compléter], ok: dernière lecture, err}
+let VMS=Object.assign({u:'',ut:0,t0:0,done:{},w:[],ok:0,err:''},ls.get('vms',{})),vmB=false;
+const vmSave=()=>ls.set('vms',VMS),vmUrlOk=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(u);
+function vmMerge(R){if(!R)return;if((R.ut||0)>(VMS.ut||0)){VMS.u=R.u||'';VMS.ut=R.ut;VMS.t0=R.t0||0}for(const[k,t]of Object.entries(R.done||{}))VMS.done[k]=t;for(const k of Object.keys(VMS.done))if(Date.now()-VMS.done[k]>60*DAY)delete VMS.done[k];VMS.w=VMS.w.filter(x=>!VMS.done[x.id]);vmSave()}
+const vmCfg=()=>({u:VMS.u,ut:VMS.ut,t0:VMS.t0,done:VMS.done});
+// articles d'un bordereau (titres collés les uns aux autres) → cartes du stock dont le titre d'annonce s'y trouve
+function vmItems(a){let T=vsK(a);const out=[],S=STK().map(i=>({i,t:vsK(adText(i,'vinted').title),n:i.q})).filter(x=>x.t.length>8).sort((x,y)=>y.t.length-x.t.length||!!y.i.pub?.v-!!x.i.pub?.v);for(const x of S)while(x.n>0&&T.includes(x.t)){T=T.replace(x.t,'|');x.n--;const o=out.find(y=>y.i===x.i);if(o)o.q++;else out.push({i:x.i,q:1})}
+  return {L:out,n:out.reduce((a,x)=>a+x.q,0),rest:T.replace(/\|/g,'')}}
+function vmSell(s,L,lim){const W=L.map(x=>(saleP(x.i)||0)*x.q),sw=W.reduce((a,b)=>a+b,0)||1,C=Math.round(s.p*100);let acc=0,dn=0;
+  L.forEach((x,j)=>{acc+=W[j]||(sw===1?1/L.length:0);const up=j===L.length-1?C:Math.round(C*acc/sw),c=(up-dn)/100;dn=up;sellOut(x.i,x.q,Math.round(c/x.q*1e4)/1e4,{k:'v|m'+s.id+'|'+x.i.k,vm:s.id,vt:vsK(s.t)+'|'+s.p,buyer:s.by,d:s.d,sht:{pack:s.d},lim:lim||s.d+7*DAY,...(L.length>1?{lotv:'Lm'+s.id}:{})})});VMS.done[s.id]=Date.now()}
+function vmApply(ev){const V=ev.filter(e=>e.k==='vente'&&e.d>=VMS.t0).sort((a,b)=>a.d-b.d),B=ev.filter(e=>e.k==='bordereau'&&e.lim).map(e=>({...e,L:new Date(e.lim[0],e.lim[1]-1,e.lim[2],e.lim[3],e.lim[4]).getTime()})),W=[],N=[];let ch=0;
+  for(const s of V){if(VMS.done[s.id]||inv.some(i=>i.vm===s.id))continue;
+    // vente déjà notée à la main ou collée : on complète seulement l'acheteur, la vraie date et la date limite
+    const o=SOLD().find(i=>!i.vm&&i.vt===vsK(s.t)+'|'+s.p);if(o){for(const x of o.lotv?SOLD().filter(x=>x.lotv===o.lotv):[o]){x.vm=s.id;x.d=s.d;x.buyer=x.buyer||s.by;x.lim=s.d+7*DAY;if(x.sht?.pack)x.sht.pack=s.d;x.u=Date.now()}VMS.done[s.id]=Date.now();ch=1;continue}const lot=/^Lot (\d+) articles?$/i.exec(s.t);
+    // le bordereau d'une vente a pour date limite l'heure de la vente + 7 jours, à la minute près
+    const b=B.filter(b=>b.d>=s.d-6e4).map(b=>({b,g:Math.abs(b.L-7*DAY-s.d)})).filter(x=>x.g<3*6e4).sort((x,y)=>x.g-y.g)[0]?.b;
+    if(lot){const I=b?vmItems(b.a):null;if(I&&I.n===+lot[1]){vmSell(s,I.L,b.L);N.push(s);ch=1}else W.push({id:s.id,d:s.d,by:s.by,t:s.t,p:s.p,lim:s.d+7*DAY,ks:I?I.L.map(x=>[x.i.k,x.q]):[],n:+lot[1],b:!!b})}
+    else{const i=vsMatch(s.t,new Map(),s.p);if(i){vmSell(s,[{i,q:1}],b?.L);N.push(s);ch=1}else W.push({id:s.id,d:s.d,by:s.by,t:s.t,p:s.p,lim:s.d+7*DAY,ks:[],n:1,hs:1})}}
+  // suivi : expédiée, reçue, payée (jamais en arrière) ; annulation = proposée, jamais faite toute seule
+  const R=['pack','sent','recv','paid'];for(const e of ev.filter(e=>e.k==='etat').sort((a,b)=>a.d-b.d)){if(VMS.done[e.id])continue;const K=vsK(e.t),G=SOLD().filter(i=>(i.d||0)<=e.d+6e4||!i.vm).filter(i=>vsK(adText({...i,k:i.from||i.k},'vinted').title)===K||(i.vt||'').split('|')[0]===K&&!/^lot\d/.test(K));
+    const i=G.filter(i=>e.s==='x'?shOf(i)!=='paid':R.indexOf(shOf(i))<R.indexOf(e.s)).sort((a,b)=>(a.d||0)-(b.d||0))[0];if(!i)continue;const g=i.lotv?SOLD().filter(x=>x.lotv===i.lotv):[i];
+    if(e.s==='x'){W.push({id:e.id,d:e.d,x:i.k,t:e.t,p:g.reduce((a,x)=>a+(x.sp||0)*x.q,0),by:i.buyer||''});continue}
+    for(const x of g){x.sh=e.s;x.sht={...(x.sht||{}),[e.s]:e.d};x.u=Date.now()}VMS.done[e.id]=Date.now();ch=1}
+  const wc=JSON.stringify(W)!==JSON.stringify(VMS.w);VMS.w=W;vmSave();if(ch)saveInv();
+  if(N.length)toast(N.length===1?`Nouvelle vente Vinted : ${N[0].t} · ${eur(N[0].p)}`:`${N.length} nouvelles ventes Vinted · ${eur(N.reduce((a,s)=>a+s.p,0))}`);
+  if((ch||wc)&&$('#gSheet').hidden){if(tab==='inv')invView();essNav()}return N.length}
+async function vmPull(){if(!VMS.u||USER||CLIENT||vmB||navigator.onLine===false)return;vmB=true;try{const r=await fetch(VMS.u,{cache:'no-store',redirect:'follow'}),j=await r.json();if(j.err||!Array.isArray(j.ev))throw new Error(j.err||'réponse inattendue');VMS.ok=Date.now();VMS.err='';vmSave();vmApply(j.ev)}catch(e){VMS.err=String(e.message||e).slice(0,140);vmSave()}vmB=false;const s=$('#vmSt');if(s)s.innerHTML=vmState()}
+const vmState=()=>!VMS.u?'':VMS.err?`<b class="koc">Lecture impossible : ${esc(VMS.err)}</b>`:VMS.ok?`<b class="okc">Relié à tes mails Vinted</b> · vérifié ${agoShort(VMS.ok)}`:'Vérification…';
+const vmBox=()=>`<h3>Automatique</h3><div class="small">${VMS.u?`<span id="vmSt">${vmState()}</span><br>Chaque vente arrive seule dans « À expédier », avec l'acheteur, le montant et les cartes.`:'Colle ici l\'adresse de ton script Google (elle commence par https://script.google.com/macros/s/). Chaque vente arrivera ensuite toute seule.'}</div>${VMS.u?'<div class="essTwo"><button class="gradeBtn" id="vmGo">Vérifier maintenant</button><button class="gradeBtn" id="vmOff">Ne plus relier</button></div>':'<input id="vmU" class="grQ" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"><button class="addInv" id="vmOn">Relier mes ventes</button>'}`;
+const vmWait=()=>VMS.w.length?`<section class="essSec"><h2>Ventes à compléter <b>${VMS.w.length}</b></h2><div class="cmW">${VMS.w.map(w=>`<div><span><b>${esc(w.t)}</b><i>${w.x?'Vente annulée d\'après Vinted':`${eur(w.p)} · ${esc(w.by)} · avant le ${new Date(w.lim).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`}</i>${w.x?'':`<i>${w.hs?'Pas dans ton stock':!w.b?'Les cartes arriveront avec le bordereau d\'envoi':`${w.ks.reduce((a,x)=>a+x[1],0)} sur ${w.n} articles reconnus : vérifie le prix des cartes`}</i>`}</span>${w.x?`<button class="pri" data-vmx="${esc(w.id)}">Remettre en stock</button>`:`<button class="pri" data-vmc="${esc(w.id)}">Choisir</button>`}<button data-vmi="${esc(w.id)}">Ignorer</button></div>`).join('')}</div></section>`:'';
+document.addEventListener('click',e=>{const T=q=>e.target.closest(q);let b;
+  if(T('#vmOn')){const u=$('#vmU').value.trim();if(!vmUrlOk(u)){toast('Adresse non valide : elle finit par /exec');return}VMS.u=u;VMS.ut=Date.now();VMS.t0=VMS.t0||Date.now()-5*DAY;VMS.err='';VMS.ok=0;vmSave();syncSoon();vsSheet();vmPull();return}
+  if(T('#vmGo')){const s=$('#vmSt');if(s)s.textContent='Vérification…';vmPull();return}
+  if(T('#vmOff')){VMS.u='';VMS.ut=Date.now();VMS.w=[];vmSave();syncSoon();vsSheet();return}
+  if(b=T('[data-vmi]')){VMS.done[b.dataset.vmi]=Date.now();VMS.w=VMS.w.filter(x=>x.id!==b.dataset.vmi);vmSave();syncSoon();invView();return}
+  if(b=T('[data-vmx]')){const w=VMS.w.find(x=>x.id===b.dataset.vmx);if(w){VMS.done[w.id]=Date.now();VMS.w=VMS.w.filter(x=>x!==w);vmSave();essUndo(essG(w.x));invView();toast('Cartes remises en stock')}return}
+  if(b=T('[data-vmc]')){const w=VMS.w.find(x=>x.id===b.dataset.vmc);if(!w)return;essLot('sell');for(const[k,q]of w.ks)LOT.sel.set(k,q);LOT.vm=w.id;LOT.vt=vsK(w.t)+'|'+w.p;LOT.sh='pack';LOT.o={vm:w.id,d:w.d,sht:{pack:w.d},lim:w.lim};$('#elP').value=ieNum(w.p);$('#elB').value=w.by;elDraw()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-VMS.ok>6e4)vmPull()});setInterval(()=>{if(document.visibilityState==='visible')vmPull()},5*6e4);
 /* ---------- Prix d'achat estimés : la liste à corriger, les plus chers d'abord ---------- */
 const pdRows=()=>{const G=new Map();for(const i of inv)if(pdEst(i)){const k=i.lotv||i.k;(G.get(k)||G.set(k,[]).get(k)).push(i)}return [...G.values()].map(g=>g[0].lotv?inv.filter(i=>i.lotv===g[0].lotv):g).sort((a,b)=>pdT(b)-pdT(a))},pdT=g=>g.reduce((a,i)=>a+(i.paid||0)*(i.lotv?i.q:1),0);
 function pdBar(){const n=inv.filter(pdEst).length;return n?`<button class="essBar" data-pdv="1"><span><b>${n} prix d'achat estimé${n>1?'s':''}</b><i>Calculés d'après un total de lot, pas tapés par toi</i></span><em>Vérifier</em></button>`:''}
@@ -1603,7 +1643,7 @@ function essSale(k){const g=essG(k),i=g[0];if(!i)return;const b=gBen(g),c=g.ever
   <div class="edg2"><label>Prix payé par l'acheteur<div class="eu"><input id="esP" inputmode="decimal" autocomplete="off" value="${ieNum(gSum(g,x=>(x.sp||0)*x.q))}"><span>€</span></div></label><label>Ton prix d'achat<div class="eu"><input id="esA" inputmode="decimal" autocomplete="off" placeholder="à renseigner" value="${c!=null?ieNum(c):''}"><span>€</span></div></label></div>
   <div class="small">${b!=null?`Bénéfice : <b class="${b>=0?'okc':'koc'}">${eur(b)}</b>`:'Mets ton prix d\'achat pour connaître le bénéfice.'}${gSum(g,x=>x.fee||0)?` · frais ${eur(gSum(g,x=>x.fee||0))}`:''}</div>
   <button class="addInv" id="esOk" data-k="${esc(k)}">Enregistrer</button><div class="essTwo"><button class="gradeBtn" id="esR" data-k="${esc(k)}">🧾 Reçu de vente</button><button class="gradeBtn" id="esU" data-k="${esc(k)}">↩ Annuler la vente</button></div><button class="close" data-gclose="1">Fermer</button>`)}
-function essUndo(g){for(const i of g){const s=inv.find(x=>x.k===i.from&&x.st!=='vendu');if(s){s.q+=i.q;s.u=Date.now()}else{const {sp,fee,plat,d,from,sh,sht,buyer,lotv,ask,fac,...rest}=i,k=from||invKey(i.id,i.lang,i.lab);inv.unshift({...rest,k,st:'stock',t:Date.now(),u:Date.now()});delete invDel[k]}delItem(i)}saveInv()}
+function essUndo(g){for(const i of g){const s=inv.find(x=>x.k===i.from&&x.st!=='vendu');if(s){s.q+=i.q;s.u=Date.now()}else{const {sp,fee,plat,d,from,sh,sht,buyer,lotv,ask,fac,vm,vt,lim,...rest}=i,k=from||invKey(i.id,i.lang,i.lab);inv.unshift({...rest,k,st:'stock',t:Date.now(),u:Date.now()});delete invDel[k]}delItem(i)}saveInv()}
 /* ---------- Bilan simple ---------- */
 function essBilan(){const S=STK(),V=SOLD(),mk=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')},M={};
   for(const i of V){const r=M[mk(i.d||i.t)]||(M[mk(i.d||i.t)]={ca:0,b:0,n:0});r.ca+=(i.sp||0)*i.q;r.n+=i.q;if(i.paid!=null)r.b+=profit(i)}
@@ -1940,8 +1980,8 @@ async function syncNow(){if(USER)return;
       for(const[k,v]of Object.entries(remote.rqs||{}))if(!RQS[k]||(RQS[k].u||0)<(v.u||0))RQS[k]=v;
       for(const[k,v]of Object.entries(remote.rqOut||{}))if(!RQOUT[k]||(RQOUT[k].u||0)<(v.u||0))RQOUT[k]=v;
       ls.set('rqs',RQS);ls.set('rqOut',RQOUT);m.rqs=RQS;m.rqOut=RQOUT;
-      for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);cmoMerge(remote.cfg?.cmo);
-      m.cfg={...(remote.cfg||{}),cmo:CMO,...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
+      for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);cmoMerge(remote.cfg?.cmo);vmMerge(remote.cfg?.vm);
+      m.cfg={...(remote.cfg||{}),cmo:CMO,vm:vmCfg(),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
       m.cfg.push=pushMerge(remote.cfg?.push); // appareils qui reçoivent les notifications PokéAlex
       const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[],rqs:remote.rqs||{},rqOut:remote.rqOut||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed,rqs:m.rqs,rqOut:m.rqOut});
       inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
@@ -3210,7 +3250,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-gcsave]');
 const SHIP=[['pack','📦 À expédier'],['sent','🚚 Expédiée'],['recv','📬 Reçue'],['paid','💶 Payée']];
 const shOf=i=>i.sh||'paid',shNext=i=>{const j=SHIP.findIndex(x=>x[0]===shOf(i));return SHIP[j+1]||null};
 const shAct=i=>({sent:'🚚 Marquer expédiée',recv:'📬 Marquer reçue',paid:'💶 Marquer payée'})[shNext(i)?.[0]]||'';
-const shDue=i=>(i.d||i.t)+((i.plat||'').startsWith('Vinted')?5:3)*DAY;
+const shDue=i=>i.lim||(i.d||i.t)+((i.plat||'').startsWith('Vinted')?5:3)*DAY;
 const shTag=i=>{const s=shOf(i);if(s==='paid')return '';const late=s==='pack'&&Date.now()>shDue(i)-DAY;return `<span class="ic ${late?'warn':'s-vente'}">${(SHIP.find(x=>x[0]===s)||SHIP[0])[1]}${s==='pack'?` · avant le ${new Date(shDue(i)).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}`:''}</span>`};
 function shAdvance(k){const i=inv.find(x=>x.k===k);if(!i)return;const nx=shNext(i);if(!nx)return;i.sh=nx[0];i.sht={...(i.sht||{}),[nx[0]]:Date.now()};i.u=Date.now();saveInv();toast(nx[1]+' : '+(i.fr||i.n));return nx}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-shnext]');if(!b)return;e.preventDefault();e.stopPropagation();shAdvance(b.dataset.shnext);if($('#gIn')?.dataset.todo)todoSheet();else if(tab==='inv')invList();},true);
@@ -5330,7 +5370,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={vmPull,vmMerge,get VMS(){return VMS},phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
@@ -6236,5 +6276,5 @@ $('#gIn').addEventListener('click',async e=>{
   }
   toast(`${USER?'📚':'📦'} ${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} ${USER?'à ta collection':'au stock'}${cl?` · ${cl}${pg?' p.'+pg:''}`:''}`);gClose();BIN=null;
 });
-essReady=true;setTimeout(()=>phRetry().catch(()=>{}),9000);if(ESS){if(tab==='recherche'&&!RES)idle();essNav()}
+essReady=true;setTimeout(()=>phRetry().catch(()=>{}),9000);setTimeout(vmPull,5000);if(ESS){if(tab==='recherche'&&!RES)idle();essNav()}
 }

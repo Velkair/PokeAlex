@@ -61,6 +61,30 @@ with sync_playwright() as p:
     ok('80 € gardés, 20 € répartis', PD() == {'049': 80, '050': 10, '051': 10}, PD())
     ok('2 prix estimés signalés', '2 prix d' in g.inner_text('[data-pdv]'), g.inner_text('#iMv')); g.click('[data-pdv]'); SH and g.screenshot(path=SH + '/pd.png'); g.locator('[data-pdk]').first.fill('3,50'); g.locator('[data-pdk]').first.press('Tab'); g.wait_for_timeout(200); go(); g.click('#nav button[data-t=inv]')
     ok('prix corrigé enregistré, plus signalé', 3.5 in PD().values() and '1 prix d' in g.inner_text('[data-pdv]'), PD())
+    # (la vente collée plus haut garde sa trace : reconnue par son titre et son prix)
+    # ventes automatiques : mails Vinted lus par le script Google
+    D = int(time.time() * 1000) // 60000 * 60000 - 3600000; U = 'https://script.google.com/macros/s/AKfycbTESTTESTTESTTESTTEST/exec'
+    lim = lambda t: (lambda x: [x.tm_year, x.tm_mon, x.tm_mday, x.tm_hour, x.tm_min])(time.localtime(t / 1000 + 7 * 86400))
+    T = lambda n: ' '.join(n)
+    EV = [[{'id': 'a1', 'k': 'vente', 'd': D, 'by': 'lea', 't': 'Kyurem VMAX Origine Perdue 049/196 - NM', 'p': 2.5}, {'id': 'a2', 'k': 'vente', 'd': D + 600000, 'by': 'tom', 't': 'Lot 3 articles', 'p': 6}, {'id': 'a3', 'k': 'vente', 'd': D + 1200000, 'by': 'max', 't': 'Lot 2 articles', 'p': 9}, {'id': 'a4', 'k': 'vente', 'd': D, 'by': 'zoe', 't': 'Treillis', 'p': 12}, {'id': 'a0', 'k': 'vente', 'd': D - 9 * 86400000, 'by': 'vieux', 't': 'Onix Set de Base 56/102 - GD', 'p': 1}]]
+    c.route(U, lambda r: r.fulfill(json={'v': 1, 'ev': EV[0]}, headers={'access-control-allow-origin': '*'}))
+    SI = [{**i, 'vp': v} for i, v in zip(INV, (3, 1, 2, 2, 2, 12))]
+    g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", SI); go(); g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:on"]'); g.click('[data-vsales]')
+    g.fill('#vmU', 'https://exemple.fr/exec'); g.click('#vmOn'); ok('adresse étrangère refusée', not g.evaluate('__vt.VMS.u')); g.fill('#vmU', U); g.click('#vmOn'); g.wait_for_timeout(700)
+    ok('relié', 'Relié à tes mails' in g.inner_text('#vmSt'), g.inner_text('#gIn')); SH and g.screenshot(path=SH + '/vm1.png'); g.click('#gIn [data-gclose]'); g.click('[data-essm="vm:todo"]'); g.wait_for_timeout(200)
+    S = lambda: {i['id']: (i['sp'], i['buyer'], i['sh']) for i in g.evaluate('__vt.inv') if i['st'] == 'vendu'}
+    ok('vente simple notée seule, vieille vente ignorée', S() == {'swsh11-049': (2.5, 'lea', 'pack')}, S()); X = g.inner_text('#iList')
+    ok('lots en attente du bordereau, article hors stock signalé', 'Ventes à compléter 3' in X.replace('\n', ' ') and 'arriveront avec le bordereau' in X and 'Pas dans ton stock' in X, X); SH and g.screenshot(path=SH + '/vm2.png')
+    EV[0] = EV[0] + [{'id': 'b2', 'k': 'bordereau', 'd': D + 700000, 'a': 'Autre Origine Perdue 050/196 - NM Trois Origine Perdue 051/196 - NM Quatre Origine Perdue 052/196 - NM', 'lim': lim(D + 600000)}, {'id': 'b3', 'k': 'bordereau', 'd': D + 1300000, 'a': 'Roussil S11a 069/068 JAP - Collect Aura 9 Classeur vide', 'lim': lim(D + 1200000)}, {'id': 'e1', 'k': 'etat', 'd': D + 2000000, 't': 'Kyurem VMAX Origine Perdue 049/196 - NM', 's': 'sent'}]
+    g.evaluate('__vt.vmPull()'); g.wait_for_timeout(500); V = S()
+    ok('lot noté avec ses 3 cartes, 6 € répartis', all(V.get('swsh11-05' + n) == (2, 'tom', 'pack') for n in '012'), V); ok('expédition suivie', V['swsh11-049'][2] == 'sent', V); X = g.inner_text('#iList')
+    ok('lot avec un article hors stock : à vérifier', '1 sur 2 articles reconnus' in X and 'S11a-069' not in V, X)
+    n = g.evaluate('__vt.inv.length'); go(); g.evaluate('__vt.vmPull()'); g.wait_for_timeout(400); ok('relu : rien en double', g.evaluate('__vt.inv.length') == n and S() == V, S())
+    g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:todo"]'); g.click('[data-vmc="a3"]'); g.wait_for_timeout(200); ok('choix prérempli', g.locator('#elL input:checked').count() == 1 and g.input_value('#elP') == '9,00' and g.input_value('#elB') == 'max'); g.fill('#elP', '8'); g.click('#elOk'); g.wait_for_timeout(300)
+    g.click('[data-vmi="a4"]'); g.wait_for_timeout(200); g.evaluate('__vt.vmPull()'); g.wait_for_timeout(400); ok('complétée et ignorée : plus demandées', S().get('S11a-069') == (8, 'max', 'pack') and not g.evaluate('__vt.VMS.w.length'), [S(), g.evaluate('__vt.VMS.w')])
+    EV[0] = EV[0] + [{'id': 'x1', 'k': 'etat', 'd': D + 3000000, 't': 'Autre Origine Perdue 050/196 - NM', 's': 'x'}]; g.evaluate('__vt.vmPull()'); g.wait_for_timeout(400); ok('annulation proposée, pas faite', 'Vente annulée' in g.inner_text('#iList') and 'swsh11-050' in S()); g.click('[data-vmx]'); g.wait_for_timeout(300); g.evaluate('__vt.vmPull()'); g.wait_for_timeout(400); ok('remises en stock, pas revendues', not any('swsh11-05' in k for k in S()), S())
+    g.evaluate("i=>{localStorage.setItem('inv',JSON.stringify(i));localStorage.removeItem('vms')}", INV); go(); g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:on"]'); g.click('[data-vsales]'); g.fill('#vsT', 'Kyurem VMAX Origine Perdue 049/196 - NM\n2,50 €\nLe paiement a été validé'); g.wait_for_timeout(300); g.click('#vsOk'); g.wait_for_timeout(200); g.fill('#vmU', U); g.click('#vmOn'); g.wait_for_timeout(700)
+    K = [i for i in g.evaluate('__vt.inv') if i['id'] == 'swsh11-049']; ok('vente déjà collée : complétée, pas doublée', len(K) == 1 and K[0]['buyer'] == 'lea' and K[0]['d'] == D and K[0]['sp'] == 2.5, K)
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))

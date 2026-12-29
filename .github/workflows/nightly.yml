@@ -78,7 +78,7 @@ jobs:
       - name: Test du chiffrement des notifications (exemple officiel RFC 8291)
         run: node tests/webpush.mjs
       - name: Test du contrôle des fiches Cardmarket (attaques)
-        run: node tests/cmlinks.mjs
+        run: node tests/cmlinks.mjs && node tests/vintedmails.mjs
       - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
         run: |
           cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
