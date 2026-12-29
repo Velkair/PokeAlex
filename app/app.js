@@ -3711,6 +3711,8 @@ async function phImport(files){
         if(M&&M.f1>=.25){const b=phBest(M.F[0].i,P.q);q.key=b.k;q.sure=M.f1>=.42&&M.gap>=.08;q.f1=M.f1;
           if(q.sure&&M.f1<.75&&await phOther(M.cv,M.F[0].i,M.f1))q.sure=false}
         if(!q.sure||q.conf<.8){const L=await phLocate(cv);
+          // les deux méthodes désignent la même carte : c'est elle (les éditions identiques sont départagées juste après)
+          if(L&&!q.sure&&q.k&&(q.f1||0)>=.6&&L.f>=.5&&(z=>z&&z.id===L.i.id&&z.lang===L.i.lang)(inv.find(x=>x.k===q.key)))q.sure=true;
           if(L&&L.f>=.45&&L.f>(q.f1||0)-.02){const c3=document.createElement('canvas');c3.width=RW;c3.height=RH;c3.getContext('2d').putImageData(rectifyAt(cv,L.k).img,0,0);
             const same=q.key&&(z=>z&&z.id===L.i.id&&z.lang===L.i.lang)(inv.find(x=>x.k===q.key));if(!same){q.key=null;q.key=phBest(L.i,P.q).k}
             q.k=L.k;q.conf=.9;q.f1=L.f;q.sure=L.f>=.75||!await phOther(c3,L.i,L.f);c2=c3}}}
