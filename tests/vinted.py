@@ -37,6 +37,12 @@ with sync_playwright() as p:
         t = pg.evaluate("document.querySelector('#gIn').innerText")
         ok(nm + ' liste « Mettre en ligne sur Vinted »', 'Mettre en ligne sur Vinted' in t and pg.locator('.vtL input').count() == len(todo), t[:300])
         ok(nm + ' photos : rien à prendre dans l\'appli', 'à prendre' not in t, t[:300])
+        # ordre = ajout des photos (même après remplacement d'une photo), puis cartes sans photo, la plus ancienne d'abord
+        o = pg.evaluate('''async()=>{const sv=JSON.stringify(__vt.inv.map(i=>[i.k,i.ph,i.t])),L=__vt.vtTodo().map(i=>i.k),I=k=>__vt.inv.find(i=>i.k===k);
+          __vt.inv.forEach((i,n)=>{delete i.ph;i.t=1000+n});const seul=__vt.vtTodo().map(i=>i.t),ph=[...L].reverse().slice(0,2),c=document.createElement('canvas');c.width=63;c.height=88;c.getContext('2d').fillRect(0,0,63,88);
+          const f=()=>({c,W:63,H:88,m:3,hs:88});for(const k of [...ph,ph[0]]){await __vt.phSave(k,f(),null,null);await new Promise(r=>setTimeout(r,5))}
+          const got=__vt.vtTodo().map(i=>i.k).slice(0,2);JSON.parse(sv).forEach(([k,p,t])=>{const i=I(k);if(p)i.ph=p;else delete i.ph;i.t=t});return {seul,ph,got}}''')
+        ok(nm + ' ordre des photos ajoutées', o['got'] == o['ph'], o); ok(nm + ' sans photo : ordre d\'ajout au stock', o['seul'] == sorted(o['seul']), o)
         pg.uncheck('#vtAll'); pg.wait_for_timeout(100)
         ok(nm + ' tout décocher', pg.locator('.vtL input:checked').count() == 0 and 'Coche' in pg.locator('#vtGo').inner_text())
         pg.check(f'.vtL input[value="{k1}"]'); pg.check(f'.vtL input[value="{k2}"]'); pg.wait_for_timeout(100)

@@ -3133,15 +3133,17 @@ document.addEventListener('click',async e=>{
 });
 /* ---------- Bouton VINTED du stock : mise en ligne rapide, carte après carte ---------- */
 const VT_NEW='https://www.vinted.fr/items/new';
-const vtTodo=()=>STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>(VP(b)||0)-(VP(a)||0));
+// Ordre : celui où les photos ont été ajoutées ; puis les cartes sans photo, de la première ajoutée au stock à la dernière
+const vtOrd=i=>i.ph?.a||i.ph?.t||0;
+const vtTodo=()=>{const at=new Map(inv.map((i,n)=>[i.k,n]));return STK().filter(i=>stOf(i)!=='garde'&&!i.pub?.v).sort((a,b)=>{const x=vtOrd(a),y=vtOrd(b);return x&&y?x-y:x||y?(x?-1:1):(a.t||0)-(b.t||0)||at.get(b.k)-at.get(a.k)})};
 function vtBadge(){const b=$('#iVinted');if(!b)return;const n=vtTodo().length,on=STK().filter(i=>i.pub?.v).length;
   b.hidden=USER||CLIENT||isf.mode!=='stock';const g=$('#iPhGal');if(g){g.hidden=b.hidden;const m=phCards().filter(i=>!hasPh(i)&&stOf(i)!=='garde').length;g.lastElementChild.textContent=m?`${m} carte${m>1?'s':''} sans photo`:'toutes tes cartes ont leur photo ✓'}
   $('#iVintedN').textContent=n?`${n} carte${n>1?'s':''} à mettre en ligne${on?` · ${on} déjà en ligne`:''}`:`Tout est en ligne${on?` (${on} annonce${on>1?'s':''})`:''} ✓`;b.classList.toggle('done',!n)}
 function vtSheet(gr){const L=gr===1?vtTodo().filter(i=>i.gr):vtTodo();
   gSheet(`<h2>🛍️ Mettre en ligne sur Vinted</h2>
-  <div class="small">Titre, description et prix sont prêts pour chaque carte. Les plus chères d'abord.</div>
+  <div class="small">Titre, description et prix sont prêts pour chaque carte. Dans l'ordre où tu as ajouté tes photos, puis les cartes sans photo.</div>
   ${L.length?`<div class="vtAll"><label><input type="checkbox" id="vtAll" checked> Tout cocher</label><span id="vtTot"></span></div>`:''}
-  <div class="asL vtL">${L.map(i=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
+  <div class="asL vtL">${L.map((i,n)=>`<label class="asR"><input type="checkbox" value="${esc(i.k)}" checked>${imgTag({id:i.id,no:i.no,sid:i.sid,image:i.img,lang:i.lang})}<span><b>${n+1}. ${esc(i.fr||i.n)}</b><i>${esc(i.pr||i.no)} · ${i.gr?esc(grTxt(i)):i.et||'⚠️ état ?'} · ${saleP(i)!=null?eur(saleP(i)):'prix ?'}</i>${hasPh(i)?'<em class="ok">📸 photo + coins prêts</em>':''}</span></label>`).join('')||'<div class="msg">Toutes tes cartes à vendre sont déjà en ligne ✓</div>'}</div>
   ${L.length?'<button class="addInv vtGo" id="vtGo">🛍️ Commencer</button>':''}<button class="close" data-gclose="1">Fermer</button>`);vtCount()}
 // Une carte de la série : texte + prix à copier, photos à prendre dans la galerie
 function vtCard(k){const i=inv.find(x=>x.k===k);if(!i||!ANNQ)return;const n=ANNQ.i,t=ANNQ.keys.length;
@@ -3463,7 +3465,7 @@ let phQ=Promise.resolve();
 async function phSave(k,F,B,cen,o){
   const f=await phJpeg(F),b=B?await phJpeg(B):null,rec={t:Date.now(),f,b,o:o||null,cen:cen||null};
   await phPut(k,rec);PHC.set(k,rec);
-  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen};touch(i)}
+  const i=inv.find(x=>x.k===k);if(i){i.ph={t:rec.t,a:vtOrd(i)||rec.t,f:[f.W,f.H,f.m],b:b?[b.W,b.H,b.m]:null,...(o?{o:[o.W,o.H,0]}:{}),cen:rec.cen};touch(i)}
   phQ=phQ.then(()=>phUp(k,rec)).catch(e=>console.warn('photos non envoyées',e));return rec}
 async function phGet(k){if(PHC.has(k))return PHC.get(k);let r=phUnpack(await idbGetK('kv',phKey(k)));
   if(!r){const i=inv.find(x=>x.k===k);if(i?.ph&&sync.on&&sync.token)r=await phDown(k,i.ph).catch(()=>null)}
