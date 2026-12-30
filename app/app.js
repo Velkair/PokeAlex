@@ -1657,10 +1657,11 @@ let WK=ls.get('wk',{w:'',d:{}});const wkD=()=>{if(WK.w!==wkId())WK={w:wkId(),d:{
 function wkMerge(r){if(!r?.w||typeof r.d!=='object')return;wkD();if(r.w===WK.w){for(const [k,v] of Object.entries(r.d))if(!WK.d[k]||Math.abs(v)>Math.abs(WK.d[k]))WK.d[k]=v}ls.set('wk',WK)}
 // offre : 20 % de moins, jamais sous le prix d'achat ni sous 1 €
 const wkOff=i=>{const p=saleP(i),o=Math.round(p*.8*20)/20,m=Math.max(1,Math.ceil((i.paid||0)*20)/20);return o>=m?o:m<p?m:null};
-const wkFav=()=>STK().filter(i=>i.pub?.v&&i.fv?.n>0&&saleP(i)<=30&&wkOff(i)!=null).sort((a,b)=>b.fv.n-a.fv.n).slice(0,20);
+const wkFav=()=>STK().filter(i=>i.pub?.v&&i.fv?.n>0&&saleP(i)<=30&&wkOff(i)!=null).sort((a,b)=>b.fv.n-a.fv.n||saleP(b)-saleP(a));
 // prix affiché à plus du double de la cote : trop cher pour partir. On propose 1,5 × la cote, jamais sous le prix d'achat
 const wkDown=i=>Math.max(Math.ceil(VP(i)*1.5*2)/2,Math.ceil((i.paid||0)*2)/2);
-const wkHigh=()=>STK().filter(i=>i.pub?.v&&!i.gr&&i.vp!=null&&VP(i)!=null&&i.vp>=VP(i)*2&&i.vp-VP(i)>=2&&wkDown(i)<i.vp).sort((a,b)=>(b.vp-VP(b))-(a.vp-VP(a)));
+// en ligne depuis 14 jours sans aucun favori ; la cote d'une 1re édition n'est pas fiable, on n'y touche pas
+const wkHigh=()=>STK().filter(i=>i.pub?.v&&Date.now()-i.pub.v>14*DAY&&!i.fv?.n&&!/1re|1st/i.test(i.lab||'')&&!i.gr&&i.vp!=null&&VP(i)!=null&&i.vp>=VP(i)*2&&i.vp-VP(i)>=2&&wkDown(i)<i.vp).sort((a,b)=>(b.vp-VP(b))-(a.vp-VP(a)));
 // exemplaires en plus de celui affiché, hors lots préparés : à remettre en ligne après chaque vente
 const wkRes=()=>{const c=new Map();for(const l of lotsOn())for(const k of l.ks)c.set(k,(c.get(k)||0)+1);return STK().filter(i=>i.pub?.v&&!i.gr).map(i=>({i,n:i.q-(c.get(i.k)||0)-1})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n)};
 const wkKo=()=>lotsOn().filter(l=>lotLeft(l).some(x=>!x));
@@ -1672,7 +1673,7 @@ function wkSheet(){const d=wkD(),pk=essGrp(essPack()),fv=wkFav(),hi=wkHigh(),rs=
   const body=sec('Colis à envoyer',pk.length,'Le plus urgent en premier.',pk.map(g=>{const n=g.reduce((a,x)=>a+x.q,0);return `<div class="wkR"><span><b>${esc(g[0].buyer||g[0].fr||g[0].n)}</b><i>${n} carte${n>1?'s':''} · ${eur(g.reduce((a,x)=>a+(x.sp||0)*x.q,0))} · avant le ${new Date(shDue(g[0])).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</i></span></div>`}).join(''))
   +sec('Lots à corriger',ko.length,'Une carte est partie à part : modifie ou retire l\'annonce du lot sur Vinted.',ko.map(l=>`<div class="wkR"><span><b>${esc(l.t)}</b><i>${lotLeft(l).filter(x=>!x).length} carte vendue à part</i></span></div>`).join(''))
   +sec('Offres à envoyer',fv.length,'Des acheteurs ont mis ces cartes en favori. 20 % de moins, jamais sous ton prix d\'achat. Sur Vinted : ouvre l\'annonce, puis propose le prix.',fv.map(i=>row(i,`${i.fv.n} favori${i.fv.n>1?'s':''} · ${eur(saleP(i))} → <strong>${eur(wkOff(i))}</strong>`,'f|'+i.k)).join(''))
-  +sec('Prix à revoir',hi.length,'Affichées à plus du double de la cote. Vérifie sur Vinted à combien elles se vendent.',hi.map(i=>row(i,`${eur(i.vp)} · cote ${eur(VP(i))}`,'h|'+i.k,`<button data-wkdown="${esc(i.k)}" aria-label="Passer à ${eur(wkDown(i))}">${eur(wkDown(i))}</button>`)).join(''))
+  +sec('Prix à revoir',hi.length,'En ligne depuis 2 semaines, sans favori, à plus du double de la cote. Vérifie sur Vinted à combien elles se vendent.',hi.map(i=>row(i,`${eur(i.vp)} · cote ${eur(VP(i))}`,'h|'+i.k,`<button data-wkdown="${esc(i.k)}" aria-label="Passer à ${eur(wkDown(i))}">${eur(wkDown(i))}</button>`)).join(''))
   +sec('En réserve',rs.reduce((a,x)=>a+x.n,0),'Quand celle en ligne se vend, publie le brouillon suivant.',rs.map(({i,n})=>`<div class="wkR">${essImg(i)}<span><b>${esc(i.lang==='ja'?jaName(i):i.fr||i.n)}</b><i>${n} exemplaire${n>1?'s':''} en réserve</i></span></div>`).join(''));
   gSheet(`<h2>À faire cette semaine</h2><div class="small">Semaine du ${new Date(wkId()+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}. Les cases se remettent à zéro chaque lundi.</div>${body||'<div class="small"><b>Rien à faire, tout est à jour.</b></div>'}${pr?`<div class="small">${pr} carte${pr>1?'s':''} à mettre en ligne dans Ventes, « À faire ».</div>`:''}<button class="close" data-gclose="1">Fermer</button>`)}
 document.addEventListener('change',e=>{const k=e.target.dataset?.wkc;if(!k)return;wkD()[k]=e.target.checked?Date.now():-Date.now();ls.set('wk',WK);e.target.closest('.wkR').classList.toggle('ok',e.target.checked);if(isf.mode==='sold')invList();syncSoon()});
