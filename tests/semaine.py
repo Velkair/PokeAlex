@@ -1,4 +1,4 @@
-# Page « À faire cette semaine » : colis, offres aux favoris, prix trop hauts, réserves, lots à corriger.
+# Page « À faire cette semaine » : colis, prix trop hauts, réserves, lots à corriger.
 import os, json, time
 from playwright.sync_api import sync_playwright
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/')
@@ -16,15 +16,15 @@ with sync_playwright() as p:
     go = lambda: (g.goto(URL + '?t=' + str(time.time())), g.wait_for_function('window.__vt', timeout=60000), g.wait_for_timeout(500))
     go(); g.evaluate("i=>{localStorage.setItem('inv',JSON.stringify(i));localStorage.setItem('lots',JSON.stringify([{id:'l1',t:'Lot A',p:3,ks:['fr|swsh11-015|'],u:1,st:'on'},{id:'l2',t:'Lot B',p:3,ks:['fr|swsh11-099|'],u:" + str(N) + ",st:'on'}]))}", INV); go()
     op = lambda: (g.click('#nav button[data-t=ventes]'), g.click('[data-essm="vm:todo"]'), g.wait_for_timeout(200))
-    op(); t = g.inner_text('[data-wk]'); ok('bandeau : colis, offres, prix, lot', all(x in t for x in ('1 colis', '2 offres', '1 prix', '1 lot')), t); SH and g.screenshot(path=SH + '/wk0.png')
+    op(); t = g.inner_text('[data-wk]'); ok('bandeau : colis, prix, lot, sans offres', all(x in t for x in ('1 colis', '1 prix', '1 lot')) and 'offre' not in t, t); SH and g.screenshot(path=SH + '/wk0.png')
     g.click('[data-wk]'); g.wait_for_timeout(300); t = g.inner_text('#gIn'); SH and g.screenshot(path=SH + '/wk1.png')
-    ok('colis avec acheteur et date', 'lea' in t and 'avant le' in t, t); ok('offre à −20 %', '24,00' in t and '16 favoris' in t, t); ok('jamais sous le prix d\'achat', '4,50' in t and 'Nostenfer' not in t, t); ok('au-dessus de 30 € : pas d\'offre', 'Dracaufeu' not in t)
+    ok('colis avec acheteur et date', 'lea' in t and 'avant le' in t, t); ok('plus aucune offre aux favoris', 'favori' not in t.replace('sans favori', '') and 'Mewtwo' not in t, t)
     ok('réserve : 10 moins lot moins en ligne = 8', '8 exemplaires' in t and 'Seule' not in t, t); ok('prix choisi récemment ou 1re édition : pas de baisse proposée', 'Recente' not in t and 'Premiere' not in t); ok('lot à corriger', 'Lot B' in t and 'Lot A' not in t)
     ok('rien ne déborde', g.evaluate("document.querySelector('#gIn').scrollWidth<=document.querySelector('#gIn').clientWidth+1"))
-    g.locator('[data-wkc]').first.check(); g.click('#gIn [data-gclose]'); ok('case cochée : une offre de moins', '1 offre ' in g.inner_text('[data-wk]') + ' ', g.inner_text('[data-wk]'))
+    g.locator('[data-wkc]').first.check(); g.click('#gIn [data-gclose]'); ok('case cochée : prix retiré du bandeau', 'prix' not in g.inner_text('[data-wk]'), g.inner_text('[data-wk]'))
+    old = g.evaluate("localStorage.getItem('wk')"); g.evaluate("localStorage.setItem('wk',JSON.stringify({w:'2020-01-06',d:JSON.parse(localStorage.getItem('wk')).d}))"); go(); op(); ok('cases remises à zéro la semaine suivante', '1 prix' in g.inner_text('[data-wk]'), g.inner_text('[data-wk]')); g.evaluate("o=>localStorage.setItem('wk',o)", old); go(); op()
     g.click('[data-wk]'); ok('case gardée', g.locator('[data-wkc]').first.is_checked()); g.locator('[data-wkdown]').scroll_into_view_if_needed(); SH and g.screenshot(path=SH + '/wk2.png'); g.click('[data-wkdown]'); g.wait_for_timeout(200)
     v = [i for i in g.evaluate('__vt.inv') if i['n'] == 'Elecsprint'][0]['vp']; ok('prix baissé, pas sous le prix d\'achat', v == 4.5, v)
-    g.evaluate("localStorage.setItem('wk',JSON.stringify({w:'2020-01-06',d:{'f|fr|swsh11-010|':1}}))"); go(); op(); ok('cases remises à zéro la semaine suivante', '2 offres' in g.inner_text('[data-wk]'), g.inner_text('[data-wk]'))
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))
