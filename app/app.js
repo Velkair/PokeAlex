@@ -1419,7 +1419,7 @@ function essSales(){
   const pk=essGrp(essPack()),up=vtTodo(),low=essLow(),on=essOn().sort((a,b)=>a.pub.v-b.pub.v),due=essDue(),dg=essGrp(due),N=8;
   $('#iTot').innerHTML='';
   if(isf.vm==='todo'){$('#iList').innerHTML=
-    vmWait()+sec('À expédier',pk.length,pk.length?'Coche chaque carte en la mettant dans le colis.':'',pk.map(pkBox).join(''))
+    vmWait()+wkBar()+sec('À expédier',pk.length,pk.length?'Coche chaque carte en la mettant dans le colis.':'',pk.map(pkBox).join(''))
     +sec('À mettre en ligne',up.length,'Titre, description et prix sont déjà prêts.',`<button class="addInv" data-essvt="1">Préparer ${up.length>1?`les ${up.length} annonces`:'l\'annonce'}</button><button class="sec essPhG" data-phgal="">${phLeft()?`Ajouter mes photos · ${phLeft()} carte${phLeft()>1?'s':''} sans photo`:'Refaire les photos de ma pile'}</button>${/iPhone|iPad|Android/.test(navigator.userAgent)?'':'<div class="small" style="margin:0 12px 8px">Tu peux en ajouter des centaines d\'un coup, ou les glisser ici depuis Photos.</div>'}`+up.slice(0,N).map(i=>essRow(i,saleP(i)!=null?`<strong>${eur(saleP(i))}</strong>`:'prix à mettre',`<button data-essad="${esc(i.k)}">Annonce</button>`)).join('')+(up.length>N?`<div class="small">et ${up.length-N} autre${up.length-N>1?'s':''} carte${up.length-N>1?'s':''}</div>`:''))
     +sec('Prix trop bas',essUp().length,'La cote a dépassé ton prix. Change-le aussi sur Vinted.',essUp().map(i=>essRow(i,`Affichée <strong>${eur(i.vp)}</strong> · cote ${eur(VP(i))}`,`<button data-raise="${esc(i.k)}">${eur(upTo(i))}</button>`)).join(''))
     +sec('Prix à baisser',low.length,'En vente depuis 60 jours ou plus. Pense à changer aussi le prix sur Vinted.',low.map(i=>essRow(i,`<strong>${eur(askP(i))}</strong> · ${ageD(i)} jours`,`<button data-lower="${esc(i.k)}">− ${dropPct(i)} %</button>`)).join(''))
@@ -1631,14 +1631,13 @@ async function liExport(old){const S=old?lotsOn().map(l=>({l,L:lotLeft(l).filter
   for(let n=0;n<S.length;n++){const {g,p}=S[n],el=$('#vpP');if(!el||VPK!==me)return;el.textContent=`Lot ${n+1} sur ${S.length}…`;await new Promise(r=>setTimeout(r,10));
     const id='lot'+String(n+1).padStart(2,'0'),ph=[],BM=[],no=[],fs=[];
     for(let j=0;j<g.L.length;j++){const i=g.L[j];try{const r=await phGet(i.k);if(!r?.f)throw 0;BM.push(await createImageBitmap(r.f.blob));const m=await createImageBitmap((r.o?.blob?r.o:r.f).blob),s=Math.min(1,1300/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*s);c.height=Math.round(m.height*s);c.getContext('2d').drawImage(m,0,0,c.width,c.height);m.close?.();const nm=`${id}-${String(j+2).padStart(2,'0')}.jpg`;fs.push(new File([await jpg(c,.82)],nm));ph.push(nm);c.width=0}catch(e){no.push(liN(i)+' '+(i.pr||i.no))}}
-    if(!BM.length){miss.push(g.title);continue}
-    const cv=liMosaic(BM),nm0=id+'-01.jpg';fs.unshift(new File([await jpg(cv,.86)],nm0));ph.unshift(nm0);cv.width=0;BM.forEach(m=>m.close?.());
+    if(!BM.length)miss.push(g.title);else{const cv=liMosaic(BM),nm0=id+'-01.jpg';fs.unshift(new File([await jpg(cv,.86)],nm0));ph.unshift(nm0);cv.width=0;BM.forEach(m=>m.close?.())}
     const ets=g.L.map(i=>i.et||'NM'),pire=ETATS.map(e=>e[0]).filter(e=>ets.includes(e)).pop()||'NM';
     F.push(...fs);A.push({id,titre:g.title,description:g.body(p),prix:p,etat:pire,etatVinted:VT_ETAT[pire],langue:g.L[0].lang,photos:ph,sansPhoto:no,cartes:g.L.map(i=>({k:i.k,titre:adText(i,'vinted').title,prix:saleP(i),enLigne:!!i.pub?.v}))});made.push({g,p});sz+=fs.reduce((a,f)=>a+f.size,0);if(sz>18e6)await cut()}
   await cut();if(!$('#vpP')||VPK!==me)return;VPK={parts,lots:made,kept:old?1:0};
   gSheet(`<h2>Fichier des lots</h2><div class="small">${made.length?`<b>${made.length} lot${made.length>1?'s':''} prêt${made.length>1?'s':''}</b>, ${made.reduce((a,x)=>a+x.g.L.length,0)} cartes. Envoie ${parts.length>1?'ces fichiers':'ce fichier'} dans ta conversation avec Claude : il remplira les brouillons Vinted.`:'Aucun lot prêt.'}</div>
   ${parts.map((f,n)=>`<button class="addInv" data-vpk="${n}">Envoyer le fichier${parts.length>1?` ${n+1} sur ${parts.length}`:''} · ${Math.max(1,Math.round(f.size/1e6))} Mo</button>`).join('')}
-  ${miss.length?`<div class="small"><b>Pas de photo du tout</b> pour : ${miss.map(esc).join(' · ')}. Ajoute au moins une photo.</div>`:''}
+  ${miss.length?`<div class="small"><b>Sans aucune photo</b> : ${miss.map(esc).join(' · ')}. Ils sont dans le fichier, mais leurs photos restent à ajouter.</div>`:''}
   ${made.length&&!old?'<div class="small">Garde ces lots dans l\'appli : leurs cartes ne seront plus proposées ailleurs, et la vente du lot sera reconnue toute seule.</div><button class="sec" id="liKeep" style="width:100%">Garder ces lots</button>':''}<button class="close" data-gclose="1">Fermer</button>`);if(made.length&&!old)liKeep()}
 // enregistre les lots du fichier (une seule fois)
 function liKeep(){if(!VPK?.lots||VPK.kept)return;VPK.kept=1;const t=Date.now();VPK.lots.forEach(({g,p},n)=>LOTS.unshift({id:'l'+t.toString(36)+n,t:g.title,p,ks:g.L.map(i=>i.k),u:t,st:'on'}));LIS.clear();ls.set('liSel',[]);lotSave();const b=$('#liKeep');if(b){b.textContent='Lots gardés · annuler';b.dataset.undo=t}}
@@ -1652,6 +1651,32 @@ document.addEventListener('click',e=>{const T=q=>e.target.closest(q);let b;
   if(b=T('#liKeep')){if(b.dataset.undo){const t=+b.dataset.undo;for(const l of LOTS)if(l.u===t){l.st='del';l.u=Date.now()}VPK.kept=0;lotSave();delete b.dataset.undo;b.textContent='Garder ces lots'}else liKeep();return}
   if(b=T('[data-lodel]')){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Défaire ?';return}const l=LOTS.find(x=>x.id===b.dataset.lodel);if(l){l.st='del';l.u=Date.now();lotSave()}liSheet();return}
   if(b=T('[data-lovd]')){const l=LOTS.find(x=>x.id===b.dataset.lovd);if(!l)return;essLot('sell');for(const i of lotLeft(l).filter(Boolean))LOT.sel.set(i.k,(LOT.sel.get(i.k)||0)+1);LOT.lid=l.id;$('#elP').value=ieNum(l.p);elDraw()}});
+/* ---------- À faire cette semaine : colis, offres aux favoris, prix trop hauts, réserves, lots (cases remises à zéro chaque lundi, synchronisées) ---------- */
+const wkId=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+let WK=ls.get('wk',{w:'',d:{}});const wkD=()=>{if(WK.w!==wkId())WK={w:wkId(),d:{}};return WK.d};
+function wkMerge(r){if(!r?.w||typeof r.d!=='object')return;wkD();if(r.w===WK.w){for(const [k,v] of Object.entries(r.d))if(!WK.d[k]||Math.abs(v)>Math.abs(WK.d[k]))WK.d[k]=v}ls.set('wk',WK)}
+// offre : 20 % de moins, jamais sous le prix d'achat ni sous 1 €
+const wkOff=i=>{const p=saleP(i),o=Math.round(p*.8*20)/20,m=Math.max(1,Math.ceil((i.paid||0)*20)/20);return o>=m?o:m<p?m:null};
+const wkFav=()=>STK().filter(i=>i.pub?.v&&i.fv?.n>0&&saleP(i)<=30&&wkOff(i)!=null).sort((a,b)=>b.fv.n-a.fv.n).slice(0,20);
+// prix affiché à plus du double de la cote : trop cher pour partir. On propose 1,5 × la cote, jamais sous le prix d'achat
+const wkDown=i=>Math.max(Math.ceil(VP(i)*1.5*2)/2,Math.ceil((i.paid||0)*2)/2);
+const wkHigh=()=>STK().filter(i=>i.pub?.v&&!i.gr&&i.vp!=null&&VP(i)!=null&&i.vp>=VP(i)*2&&i.vp-VP(i)>=2&&wkDown(i)<i.vp).sort((a,b)=>(b.vp-VP(b))-(a.vp-VP(a)));
+// exemplaires en plus de celui affiché, hors lots préparés : à remettre en ligne après chaque vente
+const wkRes=()=>{const c=new Map();for(const l of lotsOn())for(const k of l.ks)c.set(k,(c.get(k)||0)+1);return STK().filter(i=>i.pub?.v&&!i.gr).map(i=>({i,n:i.q-(c.get(i.k)||0)-1})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n)};
+const wkKo=()=>lotsOn().filter(l=>lotLeft(l).some(x=>!x));
+const wkLeft=()=>{const d=wkD(),on=k=>!(d[k]>0);return {pk:essGrp(essPack()).length,fv:wkFav().filter(i=>on('f|'+i.k)).length,hi:wkHigh().filter(i=>on('h|'+i.k)).length,ko:wkKo().length}};
+function wkBar(){const n=wkLeft(),t=n.pk+n.fv+n.hi+n.ko;return `<button class="essBar on" data-wk="1"><span><b>À faire cette semaine</b><i>${t?[n.pk&&`${n.pk} colis`,n.fv&&`${n.fv} offre${n.fv>1?'s':''}`,n.hi&&`${n.hi} prix à revoir`,n.ko&&`${n.ko} lot${n.ko>1?'s':''} à corriger`].filter(Boolean).join(' · '):'Tout est fait, bravo !'}</i></span><em>Ouvrir</em></button>`}
+function wkSheet(){const d=wkD(),pk=essGrp(essPack()),fv=wkFav(),hi=wkHigh(),rs=wkRes(),ko=wkKo(),pr=(vtTodo()||[]).length;
+  const sec=(t,n,sub,body)=>n?`<section class="wkS"><h3>${t} <b>${n}</b></h3><p>${sub}</p>${body}</section>`:'';
+  const row=(i,sub,k,extra='')=>`<div class="wkR${d[k]>0?' ok':''}"><label><input type="checkbox" data-wkc="${esc(k)}" ${d[k]>0?'checked':''} aria-label="Fait : ${esc(i.fr||i.n)}">${essImg(i)}<span><b>${esc(i.lang==='ja'?jaName(i):i.fr||i.n)}</b><i>${sub}</i></span></label>${extra}</div>`;
+  const body=sec('Colis à envoyer',pk.length,'Le plus urgent en premier.',pk.map(g=>{const n=g.reduce((a,x)=>a+x.q,0);return `<div class="wkR"><span><b>${esc(g[0].buyer||g[0].fr||g[0].n)}</b><i>${n} carte${n>1?'s':''} · ${eur(g.reduce((a,x)=>a+(x.sp||0)*x.q,0))} · avant le ${new Date(shDue(g[0])).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</i></span></div>`}).join(''))
+  +sec('Lots à corriger',ko.length,'Une carte est partie à part : modifie ou retire l\'annonce du lot sur Vinted.',ko.map(l=>`<div class="wkR"><span><b>${esc(l.t)}</b><i>${lotLeft(l).filter(x=>!x).length} carte vendue à part</i></span></div>`).join(''))
+  +sec('Offres à envoyer',fv.length,'Des acheteurs ont mis ces cartes en favori. 20 % de moins, jamais sous ton prix d\'achat. Sur Vinted : ouvre l\'annonce, puis propose le prix.',fv.map(i=>row(i,`${i.fv.n} favori${i.fv.n>1?'s':''} · ${eur(saleP(i))} → <strong>${eur(wkOff(i))}</strong>`,'f|'+i.k)).join(''))
+  +sec('Prix à revoir',hi.length,'Affichées à plus du double de la cote. Vérifie sur Vinted à combien elles se vendent.',hi.map(i=>row(i,`${eur(i.vp)} · cote ${eur(VP(i))}`,'h|'+i.k,`<button data-wkdown="${esc(i.k)}" aria-label="Passer à ${eur(wkDown(i))}">${eur(wkDown(i))}</button>`)).join(''))
+  +sec('En réserve',rs.reduce((a,x)=>a+x.n,0),'Quand celle en ligne se vend, publie le brouillon suivant.',rs.map(({i,n})=>`<div class="wkR">${essImg(i)}<span><b>${esc(i.lang==='ja'?jaName(i):i.fr||i.n)}</b><i>${n} exemplaire${n>1?'s':''} en réserve</i></span></div>`).join(''));
+  gSheet(`<h2>À faire cette semaine</h2><div class="small">Semaine du ${new Date(wkId()+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}. Les cases se remettent à zéro chaque lundi.</div>${body||'<div class="small"><b>Rien à faire, tout est à jour.</b></div>'}${pr?`<div class="small">${pr} carte${pr>1?'s':''} à mettre en ligne dans Ventes, « À faire ».</div>`:''}<button class="close" data-gclose="1">Fermer</button>`)}
+document.addEventListener('change',e=>{const k=e.target.dataset?.wkc;if(!k)return;wkD()[k]=e.target.checked?Date.now():-Date.now();ls.set('wk',WK);e.target.closest('.wkR').classList.toggle('ok',e.target.checked);if(isf.mode==='sold')invList();syncSoon()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-wk]')){wkSheet();return}const b=e.target.closest('[data-wkdown]'),i=b&&inv.find(x=>x.k===b.dataset.wkdown);if(!i)return;i.vp=wkDown(i);i.u=Date.now();saveInv();invList();wkSheet();toast(`Nouveau prix : ${eur(i.vp)}. Change-le aussi sur Vinted`)});
 /* ---------- Ventes Vinted automatiques : lues dans les mails de Vinted par ton script Google (scripts/vinted-mails), jamais sur le site ---------- */
 // VMS = {u: adresse du script, t0: ventes prises en compte à partir de, done:{id:t}, w:[ventes à compléter], ok: dernière lecture, err}
 let VMS=Object.assign({u:'',ut:0,t0:0,done:{},w:[],ok:0,err:''},ls.get('vms',{})),vmB=false;
@@ -2055,8 +2080,8 @@ async function syncNow(){if(USER)return;
       for(const[k,v]of Object.entries(remote.rqs||{}))if(!RQS[k]||(RQS[k].u||0)<(v.u||0))RQS[k]=v;
       for(const[k,v]of Object.entries(remote.rqOut||{}))if(!RQOUT[k]||(RQOUT[k].u||0)<(v.u||0))RQOUT[k]=v;
       ls.set('rqs',RQS);ls.set('rqOut',RQOUT);m.rqs=RQS;m.rqOut=RQOUT;
-      for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);cmoMerge(remote.cfg?.cmo);lotsMerge(remote.cfg?.lots);vmMerge(remote.cfg?.vm);
-      m.cfg={...(remote.cfg||{}),cmo:CMO,lots:LOTS,vm:vmCfg(),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
+      for(const[k,v]of Object.entries(remote.cfg?.gcote||{}))if(!GCOTE[k]||GCOTE[k].t<v.t)GCOTE[k]=v;ls.set('gcote',GCOTE);cmoMerge(remote.cfg?.cmo);lotsMerge(remote.cfg?.lots);wkMerge(remote.cfg?.wk);vmMerge(remote.cfg?.vm);
+      m.cfg={...(remote.cfg||{}),cmo:CMO,lots:LOTS,wk:WK,vm:vmCfg(),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
       m.cfg.push=pushMerge(remote.cfg?.push); // appareils qui reçoivent les notifications PokéAlex
       const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[],rqs:remote.rqs||{},rqOut:remote.rqOut||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed,rqs:m.rqs,rqOut:m.rqOut});
       inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
@@ -5442,7 +5467,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={liBuild2:()=>liBuild().map(g=>({n:g.L.length,t:g.title,p:g.p,sum:g.sum,ph:g.L.filter(hasPh).length,b:g.body(g.p),ids:g.L.map(i=>i.id)})),get LOTS(){return LOTS},vmPull,vmMerge,get VMS(){return VMS},phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={wkFav,wkHigh,wkRes,wkOff,phLocate,phCv,annWarp,liBuild2:()=>liBuild().map(g=>({n:g.L.length,t:g.title,p:g.p,sum:g.sum,ph:g.L.filter(hasPh).length,b:g.body(g.p),ids:g.L.map(i=>i.id)})),get LOTS(){return LOTS},vmPull,vmMerge,get VMS(){return VMS},phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
