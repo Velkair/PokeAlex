@@ -1603,16 +1603,22 @@ const liEra=i=>i.lang==='ja'?(/^SV/.test(i.sid)?'Écarlate et Violet':/^S/.test(
 const liN=i=>jaName(i).replace(/\s+/g,' ').trim(),liKey=g=>g.L.map(i=>i.k).sort().join('~');
 /* Cartes conseillées en lot : françaises à 2 € ou moins, japonaises à 4 € ou moins (elles partent mal à l'unité). Le Set de Base reste à part : il se vend seul.
    5 à 10 cartes par lot, jamais deux fois la même dans un lot, par série quand il y en a assez, sinon par génération. */
+// Lots de 6 à 11 cartes, 3 € la carte au plus ; une carte déjà suivie par 3 personnes se vend mieux seule
+const LILIM={max:3,a:6,z:11};
 function liBuild(){const pris=new Map();for(const l of lotsOn())for(const k of l.ks)pris.set(k,(pris.get(k)||0)+1);
-  const U=[];for(const i of STK()){if(i.gr||stOf(i)==='garde'||!i.et||saleP(i)==null||/^(base|PMCG)/.test(i.sid)||saleP(i)>(i.lang==='ja'?4:2))continue;for(let n=pris.get(i.k)||0;n<i.q;n++)U.push(i)}
+  const U=[];for(const i of STK()){if(i.gr||stOf(i)==='garde'||!i.et||saleP(i)==null||/^(base|PMCG)/.test(i.sid)||saleP(i)>LILIM.max||i.fv?.n>=3)continue;for(let n=pris.get(i.k)||0;n<i.q;n++)U.push(i)}
   const out=[],by=(L,f)=>{const m=new Map();for(const i of L){const k=f(i);(m.get(k)||m.set(k,[]).get(k)).push(i)}return m},
-  cut=(L,lab,min)=>{const ids=new Set(L.map(i=>i.id)).size;if(ids<min)return L;const c=Math.ceil(ids/10),B=Array.from({length:c},()=>[]),rest=[];
-    // cartes avec photo ensemble, pour avoir des lots prêts à publier tout de suite
-    for(const i of [...L].sort((a,b)=>hasPh(b)-hasPh(a)||saleP(b)-saleP(a))){const max=Math.ceil(ids/c),b=B.find(b=>b.length<max&&!b.some(x=>x.id===i.id));b?b.push(i):rest.push(i)}
-    for(const b of B)b.length>=5?out.push({L:b,lab}):rest.push(...b);return rest};
-  let R=[];for(const G of by(U,i=>i.lang+'|'+i.sid).values())R.push(...cut(G,G[0].lang==='ja'?G[0].sid:G[0].sn,6));
-  let D=[];for(const G of by(R,i=>i.lang+'|'+liEra(i)).values())D.push(...cut(G,liEra(G[0]),5));
-  for(const G of by(D,i=>i.lang).values())cut(G,'',5);
+  nid=L=>new Set(L.map(i=>i.id)).size,
+  cut1=(L,lab)=>{const ids=nid(L);if(ids<LILIM.a)return L;const c=Math.ceil(ids/LILIM.z),mx=Math.ceil(ids/c),B=Array.from({length:c},()=>({l:[],s:0})),rest=[];
+    // les plus belles cartes réparties entre les lots : chacun a ses cartes phares, aucun lot fait de restes
+    for(const i of [...L].sort((a,b)=>saleP(b)-saleP(a))){const b=B.filter(b=>b.l.length<mx&&!b.l.some(x=>x.id===i.id)).sort((x,y)=>x.s-y.s||x.l.length-y.l.length)[0];if(b){b.l.push(i);b.s+=saleP(i)}else rest.push(i)}
+    // une carte ne vaut jamais plus de la moitié du lot, sinon on la garde pour un autre lot
+    for(const b of B){while(b.l.length>=LILIM.a&&saleP(b.l[0])>liText({L:b.l,lab}).p/2)rest.push(b.l.shift());b.l.length>=LILIM.a?out.push({L:b.l,lab}):rest.push(...b.l)}return rest},
+  // cartes avec photo ensemble, pour avoir des lots prêts à publier tout de suite
+  cut=(L,lab)=>{const P=L.filter(hasPh),N=L.filter(i=>!hasPh(i));return nid(P)>=LILIM.a&&(!N.length||nid(N)>=LILIM.a)?[...cut1(P,lab),...cut1(N,lab)]:cut1(L,lab)};
+  let R=[];for(const G of by(U,i=>i.lang+'|'+i.sid).values())R.push(...cut(G,G[0].lang==='ja'?G[0].sid:G[0].sn));
+  let D=[];for(const G of by(R,i=>i.lang+'|'+liEra(i)).values())D.push(...cut(G,liEra(G[0])));
+  for(const G of by(D,i=>i.lang).values())cut(G,'');
   const T=new Set(lotsOn().map(l=>vsK(l.t)));
   return out.map(g=>liText(g,T)).sort((a,b)=>b.L.filter(hasPh).length/b.L.length-a.L.filter(hasPh).length/a.L.length||b.p-a.p)}
 function liText(g,T){const L=g.L,n=L.length,sum=L.reduce((a,i)=>a+saleP(i),0),cost=L.reduce((a,i)=>a+(i.paid||0),0),p=Math.max(Math.floor(sum*.85*2)/2,Math.ceil(cost*2)/2,1),lg={ja:' japonaises',en:' anglaises'}[L[0].lang]||'',ets=[...new Set(L.map(i=>i.et||'NM'))],et=ets.length===1?' - '+ets[0]:'';
@@ -1622,7 +1628,7 @@ function liText(g,T){const L=g.L,n=L.length,sum=L.reduce((a,i)=>a+saleP(i),0),co
 const liG=n=>{const g=LI[n],x=LIX[liKey(g)];if(!x?.size)return g;const L=g.L.filter((i,j)=>!x.has(j));return {...liText({L,lab:g.lab}),k0:liKey(g)}};
 const liPr=n=>{const g=LI[n];return LIP[liKey(g)]??liG(n).p};
 function liSheet(){LI=liBuild();const O=lotsOn();for(const k of [...LIS])if(!LI.some(g=>liKey(g)===k))LIS.delete(k);
-  gSheet(`<h2>Idées de lots</h2><div class="small">${LI.length?`<b>${LI.reduce((a,g)=>a+g.L.length,0)} cartes conseillées en ${LI.length} lots</b> : celles à petit prix qui partent mal une par une. Le Set de Base n'y est pas, il se vend bien seul. Coche les lots que tu veux, puis crée le fichier à envoyer à Claude.`:'Pas assez de petites cartes libres pour un lot (5 au minimum).'}</div>
+  gSheet(`<h2>Idées de lots</h2><div class="small">${LI.length?`<b>${LI.reduce((a,g)=>a+g.L.length,0)} cartes conseillées en ${LI.length} lots</b> : lots de ${LILIM.a} à ${LILIM.z} cartes, ${eur(LILIM.max)} la carte au plus. Le Set de Base et les cartes suivies par 3 personnes ou plus n'y sont pas : elles se vendent bien seules. Coche les lots que tu veux, puis crée le fichier à envoyer à Claude.`:`Pas assez de petites cartes libres pour un lot (${LILIM.a} au minimum).`}</div>
   ${O.length?`<h3>Lots déjà préparés</h3><div class="cmW">${O.map(l=>{const m=lotLeft(l).filter(x=>!x).length;return `<div><span><b>${esc(l.t)}</b><i>${l.ks.length} cartes · ${eur(l.p)}</i>${m?`<i class="koc"><b>${m} carte${m>1?'s':''} vendue${m>1?'s':''} à part : modifie ou retire cette annonce</b></i>`:''}</span><button class="pri" data-lovd="${l.id}">Vendu</button><button data-lodel="${l.id}">Défaire</button></div>`}).join('')}</div><button class="sec" data-loall="1" style="width:100%">Refaire le fichier de ces lots</button>`:''}
   ${LI.length>1?'<button class="sec" id="liAll" style="width:100%">Tout cocher</button>':''}
   <div id="liL">${LI.map((g,n)=>liCard(n)).join('')}</div>
@@ -5548,7 +5554,7 @@ document.addEventListener('click',e=>{
 const APP_V='__APP_V__';
 // Sécurité : l'écran de démarrage ne reste jamais bloqué plus de 12 s
 setTimeout(()=>{const sp=$('#splash');if(sp&&!sp.classList.contains('out')){sp.classList.add('out');setTimeout(()=>sp.remove(),600);try{syncUI();applyClient()}catch(e){}}},12000);
-window.__vt={gdEval,gdRead,gdSheet,gdFill,gdLive,wkHigh,wkRes,phLocate,phCv,annWarp,liBuild2:()=>liBuild().map(g=>({n:g.L.length,t:g.title,p:g.p,sum:g.sum,ph:g.L.filter(hasPh).length,b:g.body(g.p),ids:g.L.map(i=>i.id)})),get LOTS(){return LOTS},vmPull,vmMerge,get VMS(){return VMS},phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
+window.__vt={liBuildRaw:()=>liBuild(),gdEval,gdRead,gdSheet,gdFill,gdLive,wkHigh,wkRes,phLocate,phCv,annWarp,liBuild2:()=>liBuild().map(g=>({n:g.L.length,t:g.title,p:g.p,sum:g.sum,ph:g.L.filter(hasPh).length,b:g.body(g.p),ids:g.L.map(i=>i.id)})),get LOTS(){return LOTS},vmPull,vmMerge,get VMS(){return VMS},phRetry,cmParse,vsParse,liBuild,get CMO(){return CMO},vtTodo,phSave,adText,invList,get inv(){return inv},get ANNQ(){return ANNQ},get AD(){return VTAD?.a},get GRF(){return GRF},get TR(){return TR},trSum,dblGroups,dxLoad,anaMoves,get LANG(){return LANG},syncT(t){sync={...sync,on:true,token:t}},get PHI(){return PHI},get ANN(){return ANN},phGet,phImport,invImport,setPh:v=>ls.set('phObl',v)}; // tests du bouton VINTED
 window.__audit={parse,find,setOf,printed,fetchCard,makeState,decide,bidAt,buyPctV,isPromo,loadDB,setLang,get byId(){return byId},get DB(){return DB},get cfg(){return cfg},get grid(){return grid},get LANG(){return LANG}};
 (async function boot(){
   const sp=$('#splash'),msg=t=>$('#spMsg').textContent=t,spQ=[],spT={t:0},fill=p=>{
