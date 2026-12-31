@@ -2584,8 +2584,9 @@ async function gradeSheet(ctx){
       <div id="gcOut">${gcOut(ctx.salesA)}</div></div>
     <div class="small">Peu ou pas de résultat ? Choisis « Toutes notes » ou essaie la recherche large : certaines cartes gradées (surtout en français) se vendent rarement. Les sites américains affichent des prix en dollars.</div>
     <button class="close" data-gclose="1">Fermer</button>`)};
-  draw();ctx.draw=draw;
-  if(ctx.enP){const en=await ctx.enP;if(en&&grCtx===ctx){ctx.nameEn=en.name;ctx.setEn=en.set;draw()}}
+  // une réponse du réseau arrivée après la fermeture ne doit pas rouvrir la fenêtre, ni remplacer celle ouverte depuis
+  draw();ctx.draw=()=>{if(!$('#gSheet').hidden&&$('#gIn .gcalc'))draw()};
+  if(ctx.enP){const en=await ctx.enP;if(en&&grCtx===ctx){ctx.nameEn=en.name;ctx.setEn=en.set;ctx.draw()}}
   if(pptKey()&&grCtx===ctx)pptLoad(ctx);
 }
 document.addEventListener('click',e=>{

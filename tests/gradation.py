@@ -17,7 +17,7 @@ DRAW = """async([k,l,white])=>{const c=document.createElement('canvas');c.width=
 with sync_playwright() as p:
     b = p.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None); c = b.new_context(service_workers='block', viewport={'width': 390, 'height': 844})
     c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + H + "'))"); g = c.new_page(); g.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200]))
-    c.route('**/api.tcgdex.net/**', lambda r: r.abort())  # cotes figées : le test ne dépend pas du marché du jour
+    c.route('**/api.tcgdex.net/**', lambda r: r.abort()); c.route('**/data/*', lambda r: r.fulfill(status=404, body=''))  # cotes figées : le test ne dépend pas du marché du jour
     go = lambda: (g.goto(URL + '?t=' + str(time.time())), g.wait_for_function('window.__vt', timeout=60000), g.wait_for_timeout(500))
     ev = lambda n: g.evaluate("n=>__vt.gdEval(__vt.inv.find(i=>i.n===n))", n)
     go(); g.evaluate("i=>{localStorage.setItem('inv',JSON.stringify(i));localStorage.setItem('grc',JSON.stringify({co:'Collect Aura',cost:15,x10:2.5,x9:1.2,x8:.8}))}", INV); go()
@@ -37,6 +37,8 @@ with sync_playwright() as p:
     g.fill('.gdSet [data-grc=cost]', '100'); g.dispatch_event('.gdSet [data-grc=cost]', 'change'); g.wait_for_timeout(300); ok('coût changé : liste recalculée', 'Belle' not in g.inner_text('#gIn'), g.inner_text('#gIn')); g.fill('.gdSet [data-grc=cost]', '10'); g.dispatch_event('.gdSet [data-grc=cost]', 'change'); g.wait_for_timeout(300)
     g.click('[data-gdo="fr|swsh11-013|"]'); g.wait_for_timeout(300); t = g.inner_text('.gdB'); ok('détail : prix, minimum, estimation annoncée', '74' in t and 'estimés' in t and 'recto' in t, t); SH and g.screenshot(path=SH + '/gd2.png')
     g.click('[data-gdv]'); g.wait_for_timeout(500); ok('ventes gradées ouvertes sur Collect Aura 10', g.locator('[data-gco="Collect Aura"].on').count() == 1 and g.locator('[data-gn="10"].on').count() == 1); g.locator('#gIn .close').last.click()
+    st = {'n': 0}; c.route('**/api.tcgdex.net/v2/en/cards/**', lambda r: (g.wait_for_timeout(700), r.fulfill(json={'name': 'Late', 'set': {'name': 'Late'}}, headers={'access-control-allow-origin': '*'})))
+    g.click('[data-gd]'); g.click('[data-gdo="fr|swsh11-012|"]'); g.click('[data-gdv]'); g.locator('#gIn .close').last.click(); g.wait_for_timeout(1500); ok('réponse tardive : la fenêtre fermée ne se rouvre pas', g.locator('#gSheet').is_hidden())
     g.click('[data-gd]'); g.click('[data-gdo="fr|swsh11-013|"]'); g.click('[data-gdx]'); g.wait_for_timeout(200); g.click('#gIn [data-gd]'); g.wait_for_timeout(200); t = g.inner_text('#gIn'); ok('ignorée puis récupérable', 'Belle' not in t and '1 carte ignorée' in t, t); g.click('[data-gdback]'); g.wait_for_timeout(200); ok('remise dans la liste', 'Belle' in g.inner_text('#gIn'))
     # mesure sur la photo
     a = g.evaluate(DRAW, ['fr|swsh11-018|', 52, False]); ok('photo du recto : analysée tout de suite', a['gd'] and a['gd']['g'] >= 9 and a['e']['lv'] == 'oui', a)
