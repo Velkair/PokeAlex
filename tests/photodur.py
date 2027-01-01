@@ -21,7 +21,7 @@ HARD = r"""async ([id,sd])=>{const S=window.__scanDbg,o=S.byId.get(id);for(const
  return {j:c.toDataURL('image/jpeg',.9),c:P,kind}}catch(e){console.warn(e)}}return null}"""
 with sync_playwright() as p:
     b = getattr(p, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
-    c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c.add_init_script("localStorage.setItem('grc',JSON.stringify({min:99999}));localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     pg = c.new_page(); pg.set_default_timeout(60000); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:300]))
     pg.goto(URL + '?t=' + str(time.time()), timeout=90000); pg.wait_for_function(READY, timeout=30000); pg.add_script_tag(content=SYN)
     IDS = ['swsh11-161', 'swsh11-194', 'sm12-99', 'sv03.5-006', 'sv03.5-151']

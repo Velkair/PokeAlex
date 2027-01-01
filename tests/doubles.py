@@ -17,7 +17,7 @@ def dated(j, n):  # date de prise de vue dans la photo
 with sync_playwright() as p:
     b = getattr(p, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
-    c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
+    c.add_init_script("localStorage.setItem('grc',JSON.stringify({min:99999}));localStorage.setItem('admH',JSON.stringify('" + ADMIN_H + "'))")
     pg = c.new_page(); pg.set_default_timeout(30000); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:300]))
     pg.goto(URL + '?t=' + str(time.time()), timeout=90000); pg.wait_for_function(READY, timeout=30000); pg.add_script_tag(content=SYN)
     stock = pg.evaluate("""async ids=>{const S=window.__scanDbg;await S.loadDB();return ids.map((id,n)=>{const o=S.byId.get(id);return {k:id+'|fr|',id,lang:'fr',n:o.n,sid:o.sid,sn:o.sid,no:o.no,pr:String(o.no),lab:'',img:S.imgObj(o).image,price:5+n,pt:4e12,t:1000+n,q:n?1:3,et:'EX',paid:2}})}""", IDS)

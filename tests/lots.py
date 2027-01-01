@@ -12,7 +12,7 @@ INV = [I(f'swsh11-0{10 + n}', x) for n, x in enumerate(ND)] + [{**I('swsh11-010'
 INV += [I('base1-44', 'Bulbizarre'), I('swsh11-099', 'Chère', vp=9), I('swsh11-098', 'Collection', st='garde'), I('swsh11-097', 'Sans état', et=None)]
 with sync_playwright() as p:
     b = p.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None); c = b.new_context(service_workers='block', viewport={'width': 390, 'height': 844}, accept_downloads=True)
-    c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + H + "'))"); g = c.new_page(); g.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200]))
+    c.add_init_script("localStorage.setItem('grc',JSON.stringify({min:99999}));localStorage.setItem('admH',JSON.stringify('" + H + "'))"); g = c.new_page(); g.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200]))
     go = lambda: (g.goto(URL + '?t=' + str(time.time())), g.wait_for_function('window.__vt', timeout=60000), g.wait_for_timeout(500))
     op = lambda: (g.click('#nav button[data-t=ventes]'), g.click('[data-essm="vm:on"]'), g.click('[data-lots]'), g.wait_for_timeout(300))
     go(); g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", INV); go()

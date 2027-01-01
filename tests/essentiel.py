@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b = getattr(p, os.environ.get('ENGINE', 'chromium')).launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None)
     for vp, nm in [((375, 812), 'iphone'), ((1440, 900), 'mac')]:
         c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block')
-        c.add_init_script("if(!localStorage.getItem('admH')){localStorage.setItem('admH',JSON.stringify('%s'));localStorage.setItem('inv',%s)}" % (ADMIN_H, json.dumps(json.dumps(INV))))
+        c.add_init_script("if(!localStorage.getItem('admH')){localStorage.setItem('grc',JSON.stringify({min:99999}));localStorage.setItem('admH',JSON.stringify('%s'));localStorage.setItem('inv',%s)}" % (ADMIN_H, json.dumps(json.dumps(INV))))
         pg = c.new_page(); pg.set_default_timeout(20000); E = []; pg.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:300]))
         pg.goto(URL + '?t=' + str(time.time()), timeout=60000); pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=25000); pg.wait_for_timeout(500)
         inv = lambda: pg.evaluate("JSON.parse(localStorage.getItem('inv'))")

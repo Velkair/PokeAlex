@@ -12,7 +12,7 @@ INV = [G('fr|svp-176|PSA 9#a', '111'), G('fr|svp-176|PSA 9', '111'), G('fr|svp-1
        {**B, 'k': 'fr|svp-175|', 'id': 'svp-175', 'n': 'Mentali-ex', 'no': '175', 'lab': ''}, {**B, 'k': 'fr|svp-175|#p1', 'id': 'svp-175', 'n': 'Mentali-ex', 'no': '175', 'lab': ''}]
 with sync_playwright() as p:
     b = p.chromium.launch(proxy={'server': px, 'bypass': 'localhost,127.0.0.1'} if px else None); c = b.new_context(service_workers='block')
-    c.add_init_script("localStorage.setItem('admH',JSON.stringify('" + H + "'))")
+    c.add_init_script("localStorage.setItem('grc',JSON.stringify({min:99999}));localStorage.setItem('admH',JSON.stringify('" + H + "'))")
     g = c.new_page(); E = []; g.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200]))
     go = lambda: (g.goto(URL + '?t=' + str(time.time())), g.wait_for_function("window.__vt", timeout=60000), g.wait_for_timeout(500))
     go(); g.evaluate("i=>localStorage.setItem('inv',JSON.stringify(i))", INV); go()
