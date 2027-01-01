@@ -1,0 +1,2 @@
+{"u": "https://api.tcgdex.net/v2/ja/cards/S4a-012", "s": 404, "c": "application/json; charset=utf-8"}
+{"type":"https://tcgdex.dev/errors/not-found","title":"The resource you are trying to reach does not exists","status":404,"endpoint":"/ja/cards/S4a-012","method":"GET"}
