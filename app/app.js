@@ -1727,7 +1727,9 @@ function vmApply(ev){const V=ev.filter(e=>e.k==='vente'&&e.d>=VMS.t0).sort((a,b)
       const i=vsMatch(s.t,new Map(),s.p);if(i){vmSell(s,[{i,q:1}],b?.L);N.push(s);ch=1}else W.push({id:s.id,d:s.d,by:s.by,t:s.t,p:s.p,lim:s.d+7*DAY,ks:[],n:1,hs:1})}}
   // suivi : expédiée, reçue, payée (jamais en arrière) ; annulation = proposée, jamais faite toute seule
   const R=['pack','sent','recv','paid'];for(const e of ev.filter(e=>e.k==='etat').sort((a,b)=>a.d-b.d)){if(VMS.done[e.id])continue;const K=vsK(e.t),G=SOLD().filter(i=>(i.d||0)<=e.d+6e4||!i.vm).filter(i=>vsK(adText({...i,k:i.from||i.k},'vinted').title)===K||(i.vt||'').split('|')[0]===K&&!/^lot\d/.test(K));
-    const i=G.filter(i=>e.s==='x'?shOf(i)!=='paid':R.indexOf(shOf(i))<R.indexOf(e.s)).sort((a,b)=>(a.d||0)-(b.d||0))[0];if(!i)continue;const g=i.lotv?SOLD().filter(x=>x.lotv===i.lotv):[i];
+    // « Lot 9 articles » finalisé : le mail ne dit ni l'acheteur ni les cartes → la plus ancienne commande REÇUE de 9 articles
+    const nl=e.s==='paid'&&/^lot(\d+)articles?$/.exec(K),rv=x=>x.sht?.recv||x.d||0,i0=nl&&SOLD().filter(x=>x.lotv&&shOf(x)==='recv'&&rv(x)<=e.d&&((x.vt||'').split('|')[0]===K||!/^lot\d+articles?$/.test((x.vt||'').split('|')[0])&&SOLD().filter(y=>y.lotv===x.lotv).reduce((a,y)=>a+y.q,0)===+nl[1])).sort((a,b)=>rv(a)-rv(b))[0];
+    const i=i0||G.filter(i=>e.s==='x'?shOf(i)!=='paid':R.indexOf(shOf(i))<R.indexOf(e.s)).sort((a,b)=>(a.d||0)-(b.d||0))[0];if(!i)continue;const g=i.lotv?SOLD().filter(x=>x.lotv===i.lotv):[i];
     if(e.s==='x'){W.push({id:e.id,d:e.d,x:i.k,t:e.t,p:g.reduce((a,x)=>a+(x.sp||0)*x.q,0),by:i.buyer||''});continue}
     for(const x of g){x.sh=e.s;x.sht={...(x.sht||{}),[e.s]:e.d};x.u=Date.now()}VMS.done[e.id]=Date.now();ch=1}
   const wc=JSON.stringify(W)!==JSON.stringify(VMS.w);VMS.w=W;vmSave();if(ch)saveInv();
