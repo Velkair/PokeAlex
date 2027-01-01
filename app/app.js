@@ -284,7 +284,12 @@ function imgTag(o,cls){
 }
 window.nx=im=>{const r=(im.dataset.f||'').split('|').filter(Boolean);
   if(r.length){im.src=r.shift();im.dataset.f=r.join('|')}
-  else{const d=document.createElement('div');d.className=im.className.includes('ph1')?'noimg':'noimg';d.textContent='Pas de photo';im.replaceWith(d)}};
+  else{const d=document.createElement('div');d.className=im.className.includes('ph1')?'noimg':'noimg';d.textContent='Pas de photo';im.replaceWith(d);ownPh(im.dataset.z,d,im.className)}};
+// Aucune image officielle fiable : ta propre photo du stock prend la place de « Pas de photo »
+const OWN=new Map();
+async function ownPh(id,d,cls){try{const i=!USER&&!CLIENT&&id&&inv.find(x=>x.id===id&&hasPh(x));if(!i)return;const c=i.k+'|'+i.ph.t;
+  if(!OWN.has(c))OWN.set(c,phGet(i.k).then(async r=>{if(!r?.f?.blob)return null;const F=r.f,bm=await createImageBitmap(F.blob),s=Math.min(1,640/F.H),t=document.createElement('canvas');t.width=Math.round(F.W*s);t.height=Math.round(F.H*s);t.getContext('2d').drawImage(bm,F.m||0,F.m||0,F.W,F.H,0,0,t.width,t.height);bm.close?.();return t.toDataURL('image/jpeg',.85)}));
+  const u=await OWN.get(c);if(!u){OWN.delete(c);return}if(!d.isConnected)return;const m=new Image();m.className=cls;m.alt='';m.dataset.own='1';m.src=u;d.replaceWith(m)}catch(e){console.warn(e)}}
 document.addEventListener('click',e=>{
   const im=e.target.closest('img[data-z]');if(!im||!zoomData.has(im.dataset.z)||im.closest('#nameRes')||im.closest('.pick')||im.closest('.colC,.dxC,.dxS,[data-trk]'))return;
   e.preventDefault();e.stopPropagation();
@@ -1628,7 +1633,7 @@ function liText(g,T){const L=g.L,n=L.length,sum=L.reduce((a,i)=>a+saleP(i),0),co
 const liG=n=>{const g=LI[n],x=LIX[liKey(g)];if(!x?.size)return g;const L=g.L.filter((i,j)=>!x.has(j));return {...liText({L,lab:g.lab}),k0:liKey(g)}};
 const liPr=n=>{const g=LI[n];return LIP[liKey(g)]??liG(n).p};
 function liSheet(){LI=liBuild();const O=lotsOn();for(const k of [...LIS])if(!LI.some(g=>liKey(g)===k))LIS.delete(k);
-  gSheet(`<h2>Idées de lots</h2><div class="small">${LI.length?`<b>${LI.reduce((a,g)=>a+g.L.length,0)} cartes conseillées en ${LI.length} lots</b> : ${LILIM.a} ou ${LILIM.z} cartes par lot, ${eur(LILIM.max)} la carte au plus. Le Set de Base et les cartes suivies par 3 personnes ou plus n'y sont pas : elles se vendent bien seules. Coche les lots que tu veux, puis crée le fichier à envoyer à Claude.`:`Pas assez de petites cartes libres pour un lot (${LILIM.a} au minimum).`}</div>
+  gSheet(`<h2>Idées de lots</h2><div class="small">${LI.length?`<b>${LI.reduce((a,g)=>a+g.L.length,0)} cartes conseillées en ${LI.length} lot${LI.length>1?'s':''}</b> : ${LILIM.a} ou ${LILIM.z} cartes par lot, ${eur(LILIM.max)} la carte au plus. Le Set de Base et les cartes suivies par 3 personnes ou plus n'y sont pas : elles se vendent bien seules. Coche les lots que tu veux, puis crée le fichier à envoyer à Claude.`:`Pas assez de petites cartes libres pour un lot (${LILIM.a} au minimum).`}</div>
   ${O.length?`<h3>Lots déjà préparés</h3><div class="cmW">${O.map(l=>{const m=lotLeft(l).filter(x=>!x).length;return `<div><span><b>${esc(l.t)}</b><i>${l.ks.length} cartes · ${eur(l.p)}</i>${m?`<i class="koc"><b>${m} carte${m>1?'s':''} vendue${m>1?'s':''} à part : modifie ou retire cette annonce</b></i>`:''}</span><button class="pri" data-lovd="${l.id}">Vendu</button><button data-lodel="${l.id}">Défaire</button></div>`}).join('')}</div><button class="sec" data-loall="1" style="width:100%">Refaire le fichier de ces lots</button>`:''}
   ${LI.length>1?'<button class="sec" id="liAll" style="width:100%">Tout cocher</button>':''}
   <div id="liL">${LI.map((g,n)=>liCard(n)).join('')}</div>
@@ -1637,7 +1642,7 @@ function liCard(n){const g0=LI[n],g=liG(n),k=liKey(g0),x=LIX[k]||new Set(),on=LI
   return `<section class="liC${on?' on':''}" data-lin="${n}"><label class="liH"><input type="checkbox" data-lick="${n}" ${on?'checked':''}><span>${esc(g.title)}</span></label>
   <div class="liI">${g0.L.map((i,j)=>`<button data-lix="${n}:${j}" class="${x.has(j)?'off':''}" aria-label="${x.has(j)?'Remettre':'Enlever'} ${esc(liN(i))}">${essImg(i)}<i>${esc(liN(i))}</i></button>`).join('')}</div>
   <div class="liP"><div class="eu"><input data-lipr="${n}" inputmode="decimal" autocomplete="off" value="${ieNum(liPr(n))}" aria-label="Prix du lot"><span>€</span></div><span>au lieu de ${eur(g.sum)} à l'unité</span></div>
-  ${np?`<div class="small"><b>${np} carte${np>1?'s':''} sans photo</b> : ajoute-les avant, ou prends une photo du lot entier.</div>`:''}
+  ${np?`<div class="small"><b>${np} carte${np>1?'s':''} sans photo</b> : touche son nom pour l'ajouter depuis ta galerie.</div><div class="rsB">${g.L.filter(i=>!hasPh(i)).map(i=>`<button data-phgal="${esc(i.k)}" data-phback="lots">🖼️ ${esc(liN(i))} ${esc(i.pr||i.no)}</button>`).join('')}</div>`:''}
   ${ol?`<details class="small"><summary>${ol} annonce${ol>1?'s':''} à l'unité à retirer de Vinted quand le lot est en ligne</summary>${g.L.filter(i=>i.pub?.v).map(i=>esc(adText(i,'vinted').title)).join('<br>')}</details>`:''}</section>`}
 function liBar(){const b=$('#liBar');if(!b)return;const S=LI.map((g,n)=>n).filter(n=>LIS.has(liKey(LI[n]))),c=S.reduce((a,n)=>a+liG(n).L.length,0),e=S.reduce((a,n)=>a+liPr(n),0);b.innerHTML=LI.length?`<button class="addInv" id="liGo"${S.length?'':' disabled'}>${S.length?`Créer le fichier · ${S.length} lot${S.length>1?'s':''}, ${c} cartes, ${eur(e)}`:'Coche au moins un lot'}</button>`:'';const a=$('#liAll');if(a)a.textContent=S.length===LI.length?'Tout décocher':'Tout cocher';ls.set('liSel',[...LIS])}
 // photo du lot = tes propres photos côte à côte (jamais les images officielles)
@@ -1857,8 +1862,8 @@ function drawEd(){
     <div class="st"><span class="ilg ${esc(i.lang)}">${LANGS[i.lang]?.code||esc(i.lang)}</span>${esc(i.lang==='ja'?i.sid+(i.sn?' · '+i.sn:''):i.sn)} · ${esc(i.pr||i.no)}${i.lab?' · '+esc(i.lab):''}</div>
     <div class="edp"><span>Marché <b>${i.price?eur(VP(i)):'—'}</b>${DMG(i)&&i.price?` <s>${eur(i.price)}</s>`:''}</span>${mar!=null?`<span>Marge <b class="${mar>=0?'okc':'koc'}">${eur(mar)}</b></span>`:''}</div></div></div>
   ${saleSteps(i)}
-  ${i.gr||(i.pub?.v&&!hasPh(i))?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
-    :`<div class="edPhT">Pas encore de photos <i>${phReq()?'obligatoires pour la mettre en vente':'le recto suffit : les 4 coins sont faits tout seuls'}</i></div><div class="srow"><button class="sec edPhB" data-phgal="${esc(i.k)}" style="flex:2;margin:0">🖼️ Ma galerie</button><button class="sec" data-phshoot="${esc(i.k)}" style="flex:1;margin:0">📸 Prendre</button></div>`}</div>`}
+  ${i.gr?'':`<div class="edPh ${hasPh(i)?'ok':''}">${hasPh(i)?`<div class="edPhT">Photos Vinted prêtes <i>${i.ph.b?'recto, verso et coins':'photo + 4 coins'} · ${ago(i.ph.t)}</i></div><div class="srow"><button class="sec edPhB" data-phdir="${esc(i.k)}" style="flex:2;margin:0">📁 Dossier photos</button><button class="sec" data-phopen="${esc(i.k)}" style="flex:1;margin:0">Voir</button></div><button class="lnk" data-phgal="${esc(i.k)}">↺ Changer la photo (galerie)</button>`
+    :`<div class="edPhT">Pas encore de photos <i>${i.pub?.v?'déjà en ligne : ajoute-la pour pouvoir la mettre dans un lot':phReq()?'obligatoires pour la mettre en vente':'le recto suffit : les 4 coins sont faits tout seuls'}</i></div><div class="srow"><button class="sec edPhB" data-phgal="${esc(i.k)}" style="flex:2;margin:0">🖼️ Ma galerie</button><button class="sec" data-phshoot="${esc(i.k)}" style="flex:1;margin:0">📸 Prendre</button></div>`}</div>`}
   ${gdBox(i)}
   <div class="edrow"><label>Quantité</label><div class="qty big"><button data-eq="-1">−</button><b>${i.q}</b><button data-eq="1">+</button></div></div>
   <div class="edsec">État</div><div class="chips wrap">${ETATS.map(([k,l])=>`<button data-eet="${k}" class="${i.et===k?'on':''}" title="${l}">${k}</button>`).join('')}</div>
@@ -3961,6 +3966,7 @@ function phSort(P){P.q.sort(P.ord==='date'?(a,b)=>a.d<b.d?-1:a.d>b.d?1:a.sel-b.s
 const posMax=()=>STK().reduce((a,i)=>Math.max(a,i.pos||0),0);
 // Un exemplaire = une photo = une ligne : une carte notée « × 3 » se sépare au fur et à mesure, chaque ligne garde sa photo et sa place
 function phLine(k,done){const i=inv.find(x=>x.k===k);if(!i)return null;
+  if(i.pub?.v&&!hasPh(i)&&!done.has(k)){done.add(k);return i} // déjà en ligne : la photo va sur la ligne en vente
   if(i.q>1){const {ph,pub,pos,...o}=i,n={...o,k:i.k.split('#p')[0]+'#p'+Date.now().toString(36)+(phLine.n=(phLine.n||0)+1),q:1,u:Date.now()};i.q--;i.u=Date.now();inv.splice(inv.indexOf(i),0,n);done.add(n.k);return n}
   if(done.has(k))return null;done.add(k);return i}
 /* Carte introuvable par ses bords (pochette, fond clair, table encombrée, main…) : on cherche directement son ILLUSTRATION dans la photo.
@@ -4162,6 +4168,7 @@ async function phStore(){const P=PHI;if(!P)return;const Q=P.q.filter(phOk);if(!Q
   const back=P.back,one=Q.length===1&&last;PHI=null;toast(`✓ ${n} photo${n>1?'s':''} enregistrée${n>1?'s':''}, coins prêts${no?` · ${no} photo${no>1?'s':''} en trop ignorée${no>1?'s':''}`:''}`);if(tab==='inv')invList();
   const gk=[...done].length?[...done]:[last],go=inv.filter(i=>gk.includes(i.k)&&['oui','dix'].includes(gdEval(i)?.lv));
   if(back==='vt'&&ANNQ?.vt){if(go.length)toast(gdTxt(go));vtCard(ANNQ.keys[ANNQ.i]);return}
+  if(back==='lots'){liSheet();return}
   if(one&&n){phOpen(one);return}if(go.some(i=>gdEval(i).lv==='oui')){gdSheet();return}if(go.length)toast(gdTxt(go));gClose()}
 document.addEventListener('change',e=>{
   if(e.target.id==='phIn'){const fs=[...e.target.files];e.target.value='';if(fs.length){$('#invSheet').hidden=true;

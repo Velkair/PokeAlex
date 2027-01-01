@@ -43,6 +43,14 @@ with sync_playwright() as p:
     V = [i for i in g.evaluate('__vt.inv') if i['st'] == 'vendu']; ok('vente du lot : toutes les cartes sorties du stock, prix réparti', len(V) == n0 and abs(sum(i['sp'] for i in V) - 7) < .001 and {i['buyer'] for i in V} == {'lea'}, V); ok('lot marqué vendu', [l['st'] for l in g.evaluate('__vt.LOTS') if l['t'] == T1] == ['sold'])
     lm = time.localtime(D / 1000 + 60 + 7 * 86400); EV[0] += [{'id': 'v2', 'k': 'vente', 'd': D + 60000, 'by': 'tom', 't': 'Lot 2 articles', 'p': 12}, {'id': 'b2', 'k': 'bordereau', 'd': D + 70000, 'a': T2 + ' Chère Origine Perdue 099/196 - NM', 'lim': [lm.tm_year, lm.tm_mon, lm.tm_mday, lm.tm_hour, lm.tm_min]}]
     g.evaluate('__vt.vmPull()'); g.wait_for_timeout(500); W = [i for i in g.evaluate('__vt.inv') if i['st'] == 'vendu' and i['buyer'] == 'tom']; ok('lot + carte achetés ensemble', len(W) == len(X[1]['cartes']) + 1 and abs(sum(i['sp'] for i in W) - 12) < .01, [len(W), len(X[1]['cartes']), g.evaluate('__vt.VMS.w')])
+    # carte déjà en ligne, sans photo et sans image officielle : ajoutée depuis le lot, puis affichée partout
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (1500, 2000), (14, 15, 19)); dr = ImageDraw.Draw(im); dr.rectangle((150, 162, 1350, 1838), fill=(200, 90, 160)); [dr.ellipse((250 + n * 60, 300 + n * 130, 700 + n * 60, 600 + n * 130), fill=(30 * n, 220 - 20 * n, 90)) for n in range(8)]; buf = io.BytesIO(); im.save(buf, 'JPEG')
+    g.evaluate("i=>{localStorage.setItem('inv',JSON.stringify(i));localStorage.removeItem('lots')}", [I('svp-194', 'Ampibidou-ex', q=2)] + [I(f'swsh11-0{20 + n}', x) for n, x in enumerate(ND[:4])]); go(); op()
+    ok('lot : carte sans photo nommée', g.locator('#gIn [data-phgal="fr|svp-194|"]').count() == 1, g.inner_text('#gIn'))
+    with g.expect_file_chooser() as f: g.click('#gIn [data-phgal="fr|svp-194|"]')
+    f.value.set_files({'name': 'a.jpg', 'mimeType': 'image/jpeg', 'buffer': buf.getvalue()}); g.wait_for_function("__vt.inv.some(i=>i.id==='svp-194'&&i.ph)", timeout=90000); g.wait_for_selector('#gIn .liC img[data-own]', timeout=15000)
+    Y = [i for i in g.evaluate('__vt.inv') if i['id'] == 'svp-194']; ok('photo sur la ligne en vente, quantité gardée', len(Y) == 1 and Y[0]['q'] == 2 and Y[0].get('pub'), Y); ok('retour aux lots, ma photo affichée', 'Idées de lots' in g.inner_text('#gIn') and g.locator('#gIn [data-phgal="fr|svp-194|"]').count() == 0)
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))
