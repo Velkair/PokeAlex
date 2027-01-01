@@ -26,7 +26,7 @@ with sync_playwright() as p:
     g.click('#nav button[data-t=ventes]'); g.click('[data-essm="vm:todo"]'); g.wait_for_timeout(300)
     ok('seules les cartes pas en ligne sont comptées', '1 carte sans photo' in g.inner_text('.essPhG'), g.inner_text('.essPhG'))
     g.click('[data-essm="vm:on"]'); g.wait_for_timeout(200); ok('la carte en ligne ne demande rien', g.locator('#iList .phMiss').count() == 0 and 'sans photo' not in g.inner_text('#iList'), g.inner_text('#iList'))
-    g.click('[data-k="fr|svp-175|"] [data-edit]'); g.wait_for_timeout(400); ok('fiche en ligne sans demande de photo', g.locator('#invEd').is_visible() and g.locator('#invEd .edPh').count() == 0)
+    g.click('[data-k="fr|svp-175|"] [data-edit]'); g.wait_for_timeout(400); ok('fiche en ligne sans demande de photo', g.locator('#invEd').is_visible() and g.locator('#invEd .edPh').count() == 0 and g.locator('#invEd .lnk[data-phgal]').count() == 1)
     # titres acceptés par Vinted : aucun caractère japonais, pas trop de majuscules
     T = lambda o: g.evaluate("o=>__vt.adText(o,'vinted')", {**B, 'k': 'x', **o})['title']
     for o, w in [({'lang': 'ja', 'sid': 'M2a', 'n': 'オーガポン みどりのめんex', 'fr': 'Ogerpon みどりのめんex', 'no': '017', 'pr': '017/193'}, 'Ogerpon ex M2a 017/193 Jap - NM'),
