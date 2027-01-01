@@ -7,6 +7,7 @@
 import os, sys, time, json, hashlib, re
 NET, NOW, STRICT = os.environ.get('TEST_NET'), os.environ.get('TEST_NOW'), os.environ.get('TEST_STRICT')
 SLOW = float(os.environ.get('TEST_SLOW', '1') or 1)
+os.environ['TZ'] = 'Europe/Paris'; time.tzset() # même fuseau pour les tests et l'appli, où que tourne la machine
 _t0 = time.time; OFF = int(NOW) / 1000 - _t0() if NOW else 0
 if NOW:
     time.time = lambda: _t0() + OFF
@@ -49,7 +50,7 @@ if NET or NOW or SLOW != 1:
     if Browser:
         _nc, _sd = Browser.new_context, Page.set_default_timeout
         def new_context(self, **k):
-            k.setdefault('service_workers', 'block'); k.setdefault('locale', 'fr-FR'); k.setdefault('timezone_id', 'Europe/Paris')
+            k.setdefault('service_workers', 'block'); k.setdefault('locale', 'fr-FR'); k.setdefault('timezone_id', os.environ.get('TEST_TZ', 'Europe/Paris'))
             c = _nc(self, **k)
             if SLOW != 1: c.set_default_timeout(30000 * SLOW)
             if NOW: c.add_init_script(CLOCK % round(OFF * 1000))

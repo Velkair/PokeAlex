@@ -1,4 +1,4 @@
-# Rien ne se perd : deux fenêtres ouvertes, grosse sauvegarde en ligne, sauvegarde illisible, mémoire pleine
+# Rien ne se perd (et les dates Vinted restent justes à l'étranger) : deux fenêtres ouvertes, grosse sauvegarde en ligne, sauvegarde illisible, mémoire pleine
 import os, sys, json, time, base64
 from playwright.sync_api import sync_playwright
 URL = os.environ.get('APP_URL', 'https://velkair.github.io/PokeAlex/'); H = '6e8c78ff3e5ac0809a4a3c987c13c54367c4fcbb88c9368328587df3f49f21a9'
@@ -29,6 +29,10 @@ with sync_playwright() as p:
         paye(A, 'swsh11-015', '9'); L = lit(A)
         ok(nm + 'les deux changements sont gardés', L['swsh11-049']['paid'] == 7 and L['swsh11-015']['paid'] == 9, {k: i['paid'] for k, i in L.items()})
         ok(nm + 'la carte retirée ne revient pas', 'swsh11-050' not in L, list(L)); c.close()
+    for tz in ('America/Cayenne', 'Indian/Reunion', 'Pacific/Noumea'):
+        c = b.new_context(service_workers='block', timezone_id=tz); g = c.new_page(); g.goto(URL); g.wait_for_function('window.__vt', timeout=60000)
+        v = g.evaluate("[__vt.parisT(2027,1,8,18,30),__vt.parisT(2027,7,8,0,5),__vt.parisT(2027,3,28,3,0),__vt.parisT(2027,10,31,12,0)].map(t=>new Date(t).toISOString().slice(0,16))")
+        ok('heure de Paris depuis ' + tz, v == ['2027-01-08T17:30', '2027-07-07T22:05', '2027-03-28T01:00', '2027-10-31T11:00'], v); c.close()
     # sauvegarde en ligne de plus de 1 Mo : GitHub rend un contenu vide, il faut la lire à part
     SY = "localStorage.setItem('sync',JSON.stringify({repo:'x/y',token:'essai',on:true,last:0}));"
     for cas in ('grosse', 'illisible'):
