@@ -99,7 +99,7 @@ with sync_playwright() as p:
     k.click('#nav button[data-t=ventes]'); k.click('[data-essm="vm:on"]'); k.click('[data-esslot=sell]')
     ok('prix d\'un lot : chiffres sans Maj', frappe('#elP', '&é"\'(;§è') == '12345,67', k.input_value('#elP')); ok('les autres touches', frappe('#elP', '!çà') == '890', k.input_value('#elP')); ok('le texte reste du texte', frappe('#elB', 'é&') == 'é&', k.input_value('#elB')); k.click('#gIn [data-gclose]')
     k.click('#nav button[data-t=inv]'); k.wait_for_timeout(300); X = k.evaluate("()=>{const L=[...document.querySelectorAll('#iList input')].filter(i=>i.type!=='checkbox'&&i.offsetParent);L.forEach((i,n)=>i.dataset.z=n);return L.map(i=>i.inputMode)}"); ok('cases du tableau du stock', len(X) >= 6 and all(x == 'decimal' for x in X), X)
-    A0 = k.evaluate('JSON.stringify(__vt.inv.map(i=>[i.paid,i.vp]))'); frappe('[data-z="0"]', 'è'); k.keyboard.press('Tab'); k.wait_for_timeout(300); A1 = k.evaluate('JSON.stringify(__vt.inv.map(i=>[i.paid,i.vp]))'); ok('prix du tableau enregistré', A0 != A1 and '7' in A1, A1); m.close()
+    A0 = k.evaluate('JSON.stringify(__vt.inv.map(i=>[i.paid,i.vp]))'); frappe('#iList input[data-ie] >> visible=true >> nth=0', 'è'); k.keyboard.press('Tab'); k.wait_for_timeout(300); A1 = k.evaluate('JSON.stringify(__vt.inv.map(i=>[i.paid,i.vp]))'); ok('prix du tableau enregistré', A0 != A1 and '7' in A1, A1); m.close()
     b.close()
 print('\n'.join(R)); print('AUCUNE ERREUR JS' if not E else 'ERREURS ' + str(E))
 raise SystemExit(any(r.startswith('KO') for r in R) or bool(E))

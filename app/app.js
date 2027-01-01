@@ -5,7 +5,9 @@ const IMGV='2026-12-05b'; // version de la table des photos vérifiées
 const LIMJ='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){const j=JSON.stringify(v);try{localStorage.setItem(k,j);return true}catch(e){
+  // mémoire pleine : on jette ce qui se retélécharge tout seul, on réessaie, et sinon on le DIT (jamais une perte muette)
+  try{for(const c of ['phC','pptC','wishP'])if(c!==k)localStorage.removeItem(c);localStorage.setItem(k,j);return true}catch(x){if(Date.now()-(ls.full||0)>6e4){ls.full=Date.now();setTimeout(()=>{try{toast('⚠ Mémoire de cet appareil pleine : la dernière modification n\'est pas enregistrée ici')}catch(y){}},0)}return false}}}};
 /* Langue des cartes : FR / JAP / EN (Cardmarket : 2 = français, 7 = japonais, 1 = anglais) */
 const LANGS={fr:{code:'FR',flag:'🇫🇷',adj:'française',adjs:'françaises',cm:2,ex:['159/086','4/102','TG05/TG30','SV107/SV122','GG44/GG70']},
   ja:{code:'JAP',flag:'🇯🇵',adj:'japonaise',adjs:'japonaises',cm:7,ex:['201/165','238/172','110/100','001']},
@@ -940,8 +942,8 @@ document.addEventListener('click',e=>{
     if(!g('seN').trim()){toast('Indique le nom du produit');return}
     let x=sealed.find(s=>s.k===k);if(!x){x={k,t:Date.now()};sealed.unshift(x)}
     Object.assign(x,{n:g('seN').trim(),type:g('seT'),lang:g('seL'),q:Math.max(1,parseInt(g('seQ'))||1),paid:parseEur(g('seP')),val:parseEur(g('seV')),d:g('seD')?new Date(g('seD')).getTime():null,note:g('seO').trim(),u:Date.now()});
-    delete invDel[k];ls.set('invDel',invDel);saveSealed();gClose();if(tab==='inv')sealedList();toast('📦 Produit scellé enregistré');return}
-  const sd=e.target.closest('[data-sdel]');if(sd){const k=sd.dataset.sdel;sealed=sealed.filter(s=>s.k!==k);invDel[k]=Date.now();ls.set('invDel',invDel);saveSealed();gClose();if(tab==='inv')sealedList();return}
+    delete invDel[k];delPut();saveSealed();gClose();if(tab==='inv')sealedList();toast('📦 Produit scellé enregistré');return}
+  const sd=e.target.closest('[data-sdel]');if(sd){const k=sd.dataset.sdel;sealed=sealed.filter(s=>s.k!==k);invDel[k]=Date.now();delPut();saveSealed();gClose();if(tab==='inv')sealedList();return}
 });
 /* ---------- Vitrine : un lien à envoyer à un acheteur avec tes cartes en vente ---------- */
 const b64u=b=>{let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -1179,7 +1181,19 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-home]')||e.targ
 
 /* ================= Mon stock (cartes possédées, FR / JAP / EN) ================= */
 let inv=ls.get(USER?'col':'inv',[]);const isf={mode:'stock',lang:'all',st:'all',cl:'all',q:'',sort:'t',sv:'all',gk:'all',vm:'todo'};
-const saveInv=()=>{ls.set(USER?'col':'inv',inv);if(typeof sideUI==='function')sideUI();if(typeof syncSoon==='function')syncSoon()};
+// Deux fenêtres ouvertes en même temps (appli du Mac + onglet) partagent le même stock enregistré. « invS » = numéro de la dernière écriture :
+// si une autre fenêtre a écrit depuis, on fusionne avant d'enregistrer, sinon la dernière fenêtre effacerait ce que l'autre vient de noter.
+const INVK=USER?'col':'inv';let INVS=ls.get('invS',0);
+function invMix(){const s=ls.get('invS',0);if(s===INVS)return false;INVS=s;const m=mergeInv({inv:ls.get(INVK,[]),del:ls.get('invDel',{})});inv=m.inv;invDel=m.del;return true}
+function invPut(){if(invMix())ls.set('invDel',invDel);INVS=Date.now()+Math.random();ls.set('invS',INVS);return ls.set(INVK,inv)}
+function delPut(){if(ls.get('invS',0)!==INVS)for(const[k,t]of Object.entries(ls.get('invDel',{})))if(!(invDel[k]>=t))invDel[k]=t;ls.set('invDel',invDel)}
+// L'autre fenêtre vient d'écrire : on reprend ses données tout de suite
+const WIN={reg:v=>reg=v,wish:v=>wish=v,sealed:v=>sealed=v,lot:v=>{lot=v;refreshLot()},lots:v=>LOTS=v,cmo:v=>CMO=v,wk:v=>WK=v,vms:v=>Object.assign(VMS,v),rqs:v=>RQS=v,rqOut:v=>RQOUT=v,rqcfg:v=>RQCFG=v,rqk:v=>RQK=v,gcote:v=>GCOTE=v,cfg:v=>Object.assign(cfg,v),grid:v=>grid=v,brand:v=>brand=v,sync:v=>{sync=v;syncUI()}};
+let winT;window.addEventListener('storage',e=>{if(e.key==null)return;
+  if(WIN[e.key]){const v=ls.get(e.key,null);if(v!=null)try{WIN[e.key](v)}catch(x){}}
+  else if(e.key!==INVK&&e.key!=='invDel'&&e.key!=='invS')return;
+  clearTimeout(winT);winT=setTimeout(()=>{if(invMix()||WIN[e.key])try{if(tab==='inv')invList();sideUI()}catch(x){}},120)});
+const saveInv=()=>{invPut();if(typeof sideUI==='function')sideUI();if(typeof syncSoon==='function')syncSoon()};
 const invKey=(id,lang,lab)=>lang+'|'+id+'|'+(lab||'');
 const invCount=id=>inv.filter(i=>i.id===id&&i.lang===LANG&&i.st!=='vendu').reduce((a,i)=>a+i.q,0);
 const invBadge=id=>{const n=invCount(id);return n?`<span class="tg inv">📦 déjà ${n} en stock</span>`:''};
@@ -1270,7 +1284,21 @@ function invView(){
   $('#iSort').value=isf.sort;invList();
 }
 let invTotals=()=>{};
-function invList(){try{fltUI()}catch(e){}try{vtBadge()}catch(e){}
+// Une saisie est en cours dans la liste : un redessin venu de l'arrière-plan (prix, synchro) effacerait ce qui est tapé → il attend la fin de la saisie
+let ieLate=false;
+const ieBusy=()=>{const a=document.activeElement;return !!(a?.matches?.('#iList input[data-ie]')&&a.offsetParent)};
+const ieAfter=()=>{if(!ieLate)return;if(ieBusy())return void setTimeout(ieAfter,250);ieLate=false;if(tab==='inv')invList()};
+// Écran redessiné pendant que des champs sont remplis mais pas encore validés : leurs valeurs et le curseur sont remis en place
+function keepIn(sel,draw){const at=e=>e.id?'#'+CSS.escape(e.id):[...e.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join(''),
+    box=document.querySelector(sel),foc=document.activeElement,K=[];
+  if(box)for(const e of box.querySelectorAll('input:not([type=file]),select,textarea')){const ck=e.type==='checkbox'||e.type==='radio',dirty=e.tagName==='SELECT'?[...e.options].some(o=>o.selected!==o.defaultSelected)&&e.selectedIndex>=0:ck?e.checked!==e.defaultChecked:e.value!==e.defaultValue,a=at(e);
+    if(a&&(dirty||e===foc))K.push({a,ck,dirty,v:ck?e.checked:e.value,f:e===foc,p:e===foc&&/^(text|search|)$/.test(e.type||'')?[e.selectionStart,e.selectionEnd]:null})}
+  draw();const nb=K.length&&document.querySelector(sel);if(!nb)return;
+  for(const k of K){const e=nb.querySelector(k.a);if(!e)continue;if(k.dirty)k.ck?e.checked=k.v:e.value=k.v;if(k.f&&document.activeElement!==e){e.focus({preventScroll:true});if(k.p)try{e.setSelectionRange(...k.p)}catch(x){}}}}
+const gTyping=()=>{const a=document.activeElement;return !$('#gSheet').hidden&&!!a?.matches?.('#gIn input:not([type=checkbox]),#gIn textarea')};
+function invList(){if(ieBusy()){if(!ieLate){ieLate=true;setTimeout(ieAfter,250)}return}ieLate=false;keepIn('#iselBar',invDraw)}
+function invDraw(){
+  try{fltUI()}catch(e){}try{vtBadge()}catch(e){}
   const q=fold(isf.q.trim());
   const match=i=>(isf.lang==='all'||i.lang===isf.lang)&&(!q||fold([i.n,i.fr,i.sn,i.sid,i.no,i.pr,i.lab,i.cl,i.note,i.plat].join(' ')).includes(q));
   $('#iMv').innerHTML=USER||isf.mode!=='stock'?'':ESS?essBuyBar():stockTodo();if(ESS)essTabs();
@@ -1821,7 +1849,7 @@ $('#iQ').addEventListener('input',e=>{isf.q=e.target.value;invList()});
 $('#iSort').addEventListener('change',e=>{isf.sort=e.target.value;invList()});
 $('#iAdd').addEventListener('click',()=>{if(ESS&&isf.gk==='gr'){GRF={co:ls.get('grCo','PSA'),n:'',l0:LANG,lang:LANG};grForm();return}setTab('recherche');padMode(true);input='';fresh=false;show();idle()});
 $('#iTot').addEventListener('click',e=>{if(e.target.closest('[data-unr]')){isf.cl='none';isf.st='all';invView()}});
-function delItem(i){inv=inv.filter(x=>x!==i);invDel[i.k]=Date.now();ls.set('invDel',invDel)}
+function delItem(i){inv=inv.filter(x=>x!==i);invDel[i.k]=Date.now();delPut()}
 $('#iList').addEventListener('click',e=>{
   if(e.target.closest('.ie,.isel,.iselBar'))return;
   const row=e.target.closest('[data-k]');if(!row)return;
@@ -1975,9 +2003,10 @@ async function refreshPrices(btn){
   const S=STK();if(refBusy||!S.length)return;refBusy=true;let done=0;
   if(btn)btn.disabled=true;
   const med=(p,s)=>{const xs=['trend','avg7','avg30'].map(k=>p?.[k+s]).filter(x=>x>0).sort((a,b)=>a-b);return xs.length?xs[Math.floor(xs.length/2)]:null};
-  const q=[...S];
-  await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift();
-    const r=await fetchCard(i.id,i.lang);const p=r?.d?.pricing?.cardmarket;
+  const q=S.map(i=>({k:i.k,id:i.id,lang:i.lang}));
+  await Promise.all([0,1,2,3].map(async()=>{while(q.length){const c=q.shift();
+    const r=await fetchCard(c.id,c.lang).catch(()=>null);const p=r?.d?.pricing?.cardmarket;
+    const i=inv.find(x=>x.k===c.k);if(!i)continue; // la synchro a pu remplacer la fiche pendant l'attente
     if(p?.idProduct&&i.pid!==p.idProduct){i.pid=p.idProduct;i.u=Date.now()}
     const pr=/reverse/i.test(i.lab||'')?(med(p,'-holo')||med(p,'')):med(p,'');
     if(pr&&!i.gr)notePrice(i,pr);else if(pr){i.price=Math.round(pr*100)/100;i.pt=Date.now()}
@@ -2024,7 +2053,7 @@ document.addEventListener('click',e=>{
 // Prix calculés chaque nuit par GitHub (prices.json du dépôt privé), lus au plus toutes les 3 h
 async function pullServerPrices(){if(USER)return;
   if(Date.now()-ls.get('prT',0)<3*36e5)return;
-  try{const r=await ghApi('prices.json');if(!r.ok)return;const j=JSON.parse(b64d((await r.json()).content));ls.set('prT',Date.now());ls.set('prU',j.updated||0);ls.set('wishP',j.w||{});
+  try{const r=await ghApi('prices.json',{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok)return;const j=await r.json();ls.set('prT',Date.now());ls.set('prU',j.updated||0);ls.set('wishP',j.w||{});
     let ch=0;for(const i of STK()){const x=j.p?.[i.k];if(x&&x.t>(i.pt||0)){notePrice(i,x.p,x.t);ch++}}
     if(ch){saveInv();if(tab==='inv')invList();const n=liveMoves().length;if(n)toast(`📊 ${n} prix de ton stock ont bougé : voir Mon stock`)}
   }catch(e){}
@@ -2100,9 +2129,13 @@ async function syncNow(){if(USER)return;
       const r=await ghApi('stock.json');
       if(r.status===401||r.status===403)throw new Error('Clé refusée par GitHub : vérifie-la ou recrée-la.');
       if(r.status===404){const rr=await fetch('https://api.github.com/repos/'+sync.repo,{headers:{'Authorization':'Bearer '+sync.token}});if(!rr.ok)throw new Error('Dépôt '+sync.repo+' introuvable avec cette clé.')}
-      else if(r.ok){const j=await r.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content))}catch(e){}}
+      else if(r.ok){const j=await r.json();sha=j.sha;let t='';
+        if(j.content)t=b64d(j.content);
+        else if(j.size){const x=await ghApi('stock.json',{headers:{Accept:'application/vnd.github.raw'}});if(!x.ok)throw new Error('GitHub ne répond pas ('+x.status+')');t=await x.text()} // au-delà de 1 Mo, GitHub renvoie le contenu à part
+        // une sauvegarde illisible n'est JAMAIS remplacée par le stock de cet appareil seul
+        if(t.trim())try{remote=JSON.parse(t)}catch(e){throw new Error('Sauvegarde en ligne illisible : rien n\'a été remplacé, nouvel essai plus tard.')}}
       else throw new Error('GitHub ne répond pas ('+r.status+')');
-      const m=mergeInv(remote);
+      invMix();const m=mergeInv(remote);
       if(!sync.ntfy&&remote.cfg?.ntfy){sync.ntfy=remote.cfg.ntfy;ls.set('sync',sync)}
       // rachat à distance : une seule clé pour tous tes appareils (la première créée gagne), demandes et réponses fusionnées
       if(remote.cfg?.rq?.priv){if(RQK?.pub!==remote.cfg.rq.pub){RQK=remote.cfg.rq;ls.set('rqk',RQK)}}else if(!RQK){RQK=await rqKeyNew();ls.set('rqk',RQK)}
@@ -2114,7 +2147,7 @@ async function syncNow(){if(USER)return;
       m.cfg={...(remote.cfg||{}),cmo:CMO,lots:LOTS,wk:WK,vm:vmCfg(),...(sync.ntfy?{ntfy:sync.ntfy}:{}),pro:{cfg:{ref:cfg.ref,pct:cfg.pct,rnd:cfg.rnd},grid:{v:2,buy:grid.buy,tiers:grid.tiers||[]},brand:{name:brand.name||'',contact:brand.contact||''},rq:{topic:RQK.topic,pub:RQK.pub}},rq:RQK,rqcfg:RQCFG,gcote:GCOTE};
       m.cfg.push=pushMerge(remote.cfg?.push); // appareils qui reçoivent les notifications PokéAlex
       const before=JSON.stringify({inv:remote.inv||[],del:remote.del||{},cfg:remote.cfg||{},reg:remote.reg||[],wish:remote.wish||[],sealed:remote.sealed||[],rqs:remote.rqs||{},rqOut:remote.rqOut||{}}),after=JSON.stringify({inv:m.inv,del:m.del,cfg:m.cfg,reg:m.reg,wish:m.wish,sealed:m.sealed,rqs:m.rqs,rqOut:m.rqOut});
-      inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('inv',inv);ls.set('invDel',invDel);ls.set('reg',reg);ls.set('wish',wish);
+      inv=m.inv;invDel=m.del;reg=m.reg;wish=m.wish;sealed=m.sealed;ls.set('sealed',sealed);ls.set('invDel',invDel);invPut();ls.set('reg',reg);ls.set('wish',wish);
       if(before!==after){
         const body={message:`Stock : ${STK().reduce((a,i)=>a+i.q,0)} cartes (${navigator.platform||'appareil'})`,content:b64e(JSON.stringify({app:'PokeAlex',v:1,date:new Date().toISOString(),...m},null,1))};
         if(sha)body.sha=sha;
@@ -2172,7 +2205,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#syncGo')){syncNow();return}
   if(e.target.closest('#syncOff')){sync.on=false;sync.token='';ls.set('sync',sync);syncUI();toast('Synchronisation désactivée sur cet appareil');return}
 });
-{const n=inv.length,L=grUniq(inv,invDel);if(L.length<n){inv=L;ls.set('inv',inv);ls.set('invDel',invDel)}}
+{const n=inv.length,L=grUniq(inv,invDel);if(L.length<n){inv=L;delPut();invPut()}}
 // synchronise au démarrage, au retour sur l'app, et 2,5 s après chaque modification du stock
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 window.addEventListener('focus',()=>{if(Date.now()-(sync.last||0)>15000)syncNow()});
@@ -2477,7 +2510,7 @@ function iselBar(){if(!isel.size)return '';
   <label>Payé<div class="ibp"><select id="ibPm"><option value="each">chacune</option><option value="lot">pour tout le lot</option></select><div class="eu"><input id="ibPaid" inputmode="decimal" autocomplete="off" placeholder="ne pas changer"><span>€</span></div></div></label></div>
   <div class="small" id="ibHint">« Pour tout le lot » : le total est réparti entre les cartes selon leur cote (une carte qui vaut 2 fois plus reçoit 2 fois plus).</div>
   <button class="addInv" id="ibGo">Appliquer à ${isel.size} carte${isel.size>1?'s':''}</button></div>`}
-function iselRefresh(){const b=$('#iselBar');const h=iselBar();if(b){if(h)b.outerHTML=h;else b.remove()}else if(h)$('#iList').insertAdjacentHTML('beforeend',h);
+function iselRefresh(){const b=$('#iselBar');const h=iselBar();if(b){if(h)keepIn('#iselBar',()=>{b.outerHTML=h});else b.remove()}else if(h)$('#iList').insertAdjacentHTML('beforeend',h);
   const all=$('#iList [data-iselall]');if(all){const ks=lastInvIt.map(i=>i.k);all.checked=ks.length&&ks.every(k=>isel.has(k))}}
 function iselApply(){const ks=[...isel].filter(k=>inv.some(x=>x.k===k&&x.st!=='vendu'));if(!ks.length)return;
   const et=$('#ibEt').value,st=$('#ibSt').value,pv=parseEur($('#ibPaid').value),pm=$('#ibPm').value,its=ks.map(k=>inv.find(x=>x.k===k));
@@ -3739,7 +3772,7 @@ function trDone(){
   saveInv();TR={g:[],r:[],cash:'',pc:TR.pc};trSave();tradeView();toast('🔄 Échange enregistré, stock à jour')}
 function trUndo(){const L=trLog(),u=L[0]?.u;if(!u)return;
   if(u.del.some(k=>!inv.some(i=>i.k===k&&i.st!=='vendu'))){toast('Impossible : une carte reçue a déjà été vendue ou retirée');return}
-  for(const k of u.del)delItem(inv.find(i=>i.k===k));for(const o of u.put){inv=inv.filter(i=>i.k!==o.k);inv.unshift({...o,u:Date.now()+1});delete invDel[o.k]}ls.set('invDel',invDel);
+  for(const k of u.del)delItem(inv.find(i=>i.k===k));for(const o of u.put){inv=inv.filter(i=>i.k!==o.k);inv.unshift({...o,u:Date.now()+1});delete invDel[o.k]}delPut();
   L.shift();ls.set('trades',L);saveInv();tradeView();toast('Échange annulé, stock remis comme avant')}
 /* ---------- Analyse du stock : courbe, hausses / baisses, répartition ---------- */
 let anaR=30,anaSeq=0;
@@ -4614,8 +4647,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#wOk')){const it=$('#gIn')._wit,k=$('#gIn').dataset.wk,t=parseEur($('#wT').value);if(!it)return;
     const ex=wish.find(w=>w.k===k);
     if(ex)Object.assign(ex,{target:t,u:Date.now()});else wish.unshift({k,id:it.id,lang:it.lang,n:it.n,fr:it.fr,sid:it.sid,sn:it.sn,no:it.no,pr:it.pr,lab:it.lab,img:it.img,pid:it.pid,price:it.price,target:t,t:Date.now(),u:Date.now()});
-    delete invDel[k];ls.set('invDel',invDel);saveWish();gClose();toast('🎯 Ajoutée à ta liste de recherche (Marché › Recherchées)');return}
-  if(e.target.closest('#wDel')){const k=$('#gIn').dataset.wk;wish=wish.filter(w=>w.k!==k);invDel[k]=Date.now();ls.set('invDel',invDel);saveWish();gClose();toast('Retirée de ta liste');if(tab==='wish'){wishList();msegUI()}}
+    delete invDel[k];delPut();saveWish();gClose();toast('🎯 Ajoutée à ta liste de recherche (Marché › Recherchées)');return}
+  if(e.target.closest('#wDel')){const k=$('#gIn').dataset.wk;wish=wish.filter(w=>w.k!==k);invDel[k]=Date.now();delPut();saveWish();gClose();toast('Retirée de ta liste');if(tab==='wish'){wishList();msegUI()}}
 });
 function wishList(){
   const W=ls.get('wishP',{});
@@ -4636,7 +4669,7 @@ document.addEventListener('click',e=>{
   const r=e.target.closest('[data-wk]');if(!r||!e.target.closest('#wList'))return;
   const w=wish.find(x=>x.k===r.dataset.wk);if(!w)return;
   if(e.target.closest('[data-wedit]')){const t=prompt('Ton prix cible pour '+(w.fr||w.n)+' (€) — vide = retirer de la liste',w.target!=null?String(w.target).replace('.',','):'');if(t===null)return;
-    if(!t.trim()){wish=wish.filter(x=>x!==w);invDel[w.k]=Date.now();ls.set('invDel',invDel)}else{w.target=parseEur(t);w.u=Date.now()}saveWish();wishList();msegUI();return}
+    if(!t.trim()){wish=wish.filter(x=>x!==w);invDel[w.k]=Date.now();delPut()}else{w.target=parseEur(t);w.u=Date.now()}saveWish();wishList();msegUI();return}
   if(e.target.closest('[data-wopen]'))showCard(w.id,w.lang);
 },true);
 
@@ -5899,7 +5932,8 @@ async function rqPoll(force){
     if(n){saveRqs();const a=news[news.length-1],r=RQS[a.id];toast(a.k==='req'?`📥 Nouvelle demande de rachat : ${r.name} · ${r.items.reduce((s,x)=>s+x.q,0)} cartes · ${eur(r.total)}`:a.k==='ship'?`📦 ${r.name} a envoyé son colis`:a.k==='answer'?`💬 ${r.name} a répondu à la vérification`:`↩ ${r.name} a annulé sa demande`);rqRefresh()}
   }finally{rqBusy=false}
 }
-function rqRefresh(){if(tab==='inv')invView();else if(tab==='recherche'&&!RES)idle();const id=$('#gIn')?.dataset.rqid;if(id&&!$('#gSheet').hidden)rqSheet(id)}
+function rqRefresh(){if(gTyping()){clearTimeout(rqRefT);rqRefT=setTimeout(rqRefresh,1500);return}if(tab==='inv')invView();else if(tab==='recherche'&&!RES)idle();const id=$('#gIn')?.dataset.rqid;if(id&&!$('#gSheet').hidden)keepIn('#gIn',()=>rqSheet(id))}
+let rqRefT;
 async function rqSend(r){ // état complet → client (notification + boîte durable)
   const st={k:'st',id:r.id,status:r.status,at:Date.now(),note:r.note||'',offers:r.items.map(x=>x.gone?null:[x.off2??x.offer,x.et2||x.et]),total:r.acc??r.total,
     mr:['accepted','shipped','check','received','paid'].includes(r.status)?RQCFG.mr:null,by:r.by||0,shipMax:RQCFG.shipMax,fin:r.fin||null};
@@ -6078,14 +6112,14 @@ function saleSheet(id,just){
 let salesBusy=false;
 async function salesPoll(){
   if(!USER||salesBusy)return;if(!proRq()&&SALES.some(s=>s.out?.length))await proLoad();const open=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(s.st?.status)&&!s.cancel);
-  for(const s of SALES)if(s.out?.length&&await saleFlush(s)){toast(`📤 Demande ${s.id} envoyée à ${brandName()}`);if($('#gIn')?.dataset.sale===s.id&&!$('#gSheet').hidden)saleSheet(s.id)}
+  for(const s of SALES)if(s.out?.length&&await saleFlush(s)){toast(`📤 Demande ${s.id} envoyée à ${brandName()}`);if($('#gIn')?.dataset.sale===s.id&&!$('#gSheet').hidden)keepIn('#gIn',()=>saleSheet(s.id))}
   if(!open.length)return;salesBusy=true;
   try{
     const blobs=rqJoin(await ntfyPoll(open.map(s=>s.ctopic)).catch(()=>[])).map(g=>({t:g.topic,b:g.blob}));
     try{const r=await fetch(MB_RAW+'?t='+Math.floor(Date.now()/6e4),{cache:'no-store'});if(r.ok){const M=(await r.json()).out||{};for(const s of open){const v=M[await mbKey(s.ctopic)];if(v)blobs.push({t:s.ctopic,b:v.b})}}}catch(e){}
     let ch=null;
     for(const x of blobs){const s=open.find(y=>y.ctopic===x.t);if(!s)continue;try{const st=await unseal(s.kp.priv,x.b);if(st.id===s.id&&(!s.st||st.at>s.st.at)){s.st=st;if(st.status!=='check')delete s.ans;ch=s}}catch(e){}}
-    if(ch){saveSales();toast(`📬 ${brandName()} a répondu : vente ${ch.id} · ${SST[saleStatus(ch)]}`);const id=$('#gIn')?.dataset.sale;if(id&&!$('#gSheet').hidden)saleSheet(id);if(tab==='recherche'&&!RES)idle()}
+    if(ch){saveSales();toast(`📬 ${brandName()} a répondu : vente ${ch.id} · ${SST[saleStatus(ch)]}`);const id=$('#gIn')?.dataset.sale;if(id&&!$('#gSheet').hidden)keepIn('#gIn',()=>saleSheet(id));if(tab==='recherche'&&!RES)idle()}
   }finally{salesBusy=false}
 }
 function salesHB(){if(LITE||!USER||!SALES.length)return '';const todo=SALES.filter(s=>['accepted','check'].includes(saleStatus(s))).length,o=SALES.filter(s=>!['paid','returned','refused','cancelled'].includes(saleStatus(s))).length;return `<button class="hb${todo?' hot':''}" data-sales="1"><span class="k">Mes ventes</span><b class="${todo?'o':''}">${o}</b><span class="hs">${todo?todo+' action'+(todo>1?'s':'')+' à faire ›':'en cours ›'}</span></button>`}

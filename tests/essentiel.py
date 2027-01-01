@@ -22,8 +22,9 @@ with sync_playwright() as p:
         # --- Lot acheté : 30 € pour les 3 cartes sans prix (2 × 8 € + 12 €)
         go('inv'); ok(nm + ' cartes sans prix signalées', '2 cartes' in pg.inner_text('.essBar[data-esslot]'), pg.inner_text('.essBar[data-esslot]')); pg.click('[data-esslot=buy]')
         for k in ('sv03.5-006', 'sv03.5-151'): pg.click(f'[data-elk="fr|{k}|"]')
-        pg.fill('#elP', '30'); pg.click('#elOk'); pg.wait_for_timeout(300)
-        P = {i['id']: i['paid'] for i in inv()}; ok(nm + ' achat réparti selon la cote', abs(P['sv03.5-006'] * 2 + P['sv03.5-151'] - 30) < .005 and P['sv03.5-151'] > P['sv03.5-006'] and P['sv03.5-003'] == 30, P)
+        cote = lambda: {i['id']: i['price'] for i in inv()}; C0 = cote() # la cote peut se mettre à jour juste avant ou juste après : on compare à la vraie, pas à un ordre supposé
+        pg.fill('#elP', '30'); pg.click('#elOk'); pg.wait_for_timeout(300); C1 = cote()
+        P = {i['id']: i['paid'] for i in inv()}; ok(nm + ' achat réparti selon la cote', abs(P['sv03.5-006'] * 2 + P['sv03.5-151'] - 30) < .005 and any(abs(P['sv03.5-151'] / P['sv03.5-006'] - C['sv03.5-151'] / C['sv03.5-006']) < .01 for C in (C0, C1)) and P['sv03.5-003'] == 30, P)
         # --- Lot vendu 55,55 € : Florizarre + Mew
         go('ventes'); pg.click('[data-essm="vm:on"]'); pg.click('[data-esslot=sell]')
         for k in ('sv03.5-003', 'sv03.5-151'): pg.click(f'[data-elk="fr|{k}|"]')

@@ -95,6 +95,7 @@ with sync_playwright() as pw:
             except Exception: pass
             try: pg.wait_for_function("!document.querySelector('#splash')||document.querySelector('#splash').classList.contains('out')", timeout=20000)
             except Exception: pass
+        cartes = lambda j: sorted((i['k'], i['q'], i.get('paid')) for i in json.loads(j or '[]')) # même stock ; la cote, elle, peut bouger pendant le test
         # Vue client = exactement l'appli publique (un seul code : le code créateur pour revenir)
         pg.locator('[data-client-toggle]').filter(visible=True).first.click(); reboot()
         ok(nm + ' vue client = appli publique', pg.evaluate("document.documentElement.hasAttribute('data-lite')") and pg.locator('#pinIn').count() == 0)
@@ -107,7 +108,7 @@ with sync_playwright() as pw:
         ok(nm + ' vue client : un simple appui ne suffit pas', pg.evaluate("document.documentElement.hasAttribute('data-viewcli')"))
         bx = btn.bounding_box(); pg.mouse.move(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1300); pg.mouse.up()  # appui long 1 s
         reboot()
-        ok(nm + ' sortie vue client', pg.locator('#nav [data-t=inv]').is_visible() and inv0 == pg.evaluate("localStorage.getItem('inv')"))
+        ok(nm + ' sortie vue client', pg.locator('#nav [data-t=inv]').is_visible() and cartes(inv0) == cartes(pg.evaluate("localStorage.getItem('inv')")), pg.locator('#nav [data-t=inv]').is_visible())
         # Bon de rachat (en face du vendeur) depuis le lot
         pg.evaluate("localStorage.setItem('lotMode','true')"); pg.reload(); reboot()  # mode lot (achat en face du vendeur)
         pg.evaluate("document.querySelector('#nav button[data-t=recherche]').click()"); pg.wait_for_timeout(300)

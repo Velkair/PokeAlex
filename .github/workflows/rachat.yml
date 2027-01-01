@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: rachat
@@ -30,12 +31,22 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           STOCK_REPO: Velkair/pokealex-stock
           OUT: mailbox
-        run: node scripts/inbox.mjs
+        id: boite
+        continue-on-error: ${{ github.event_name == 'schedule' }}   # panne passagère (ntfy, GitHub) : les messages restent 12 h, le passage suivant les prend
+        run: bash scripts/essais.sh 3 15 node scripts/inbox.mjs
       - name: Met à jour la branche mailbox (seulement si ça a changé)
+        id: envoi
+        if: steps.boite.outcome == 'success'
+        continue-on-error: ${{ github.event_name == 'schedule' }}
         run: |
           cd mailbox
           if [ ! -f .changed ]; then echo "Rien de nouveau"; exit 0; fi
           rm .changed
           git init -q -b mailbox && git add -A
           git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Rachat à distance : boîte aux lettres"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mailbox
+          bash ../scripts/essais.sh 3 10 git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mailbox
+      - name: Panne
+        if: steps.boite.outcome == 'failure' || steps.envoi.outcome == 'failure'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/panne.mjs rachat.yml 3

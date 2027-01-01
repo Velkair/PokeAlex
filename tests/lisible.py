@@ -20,10 +20,12 @@ with sync_playwright() as p:
         for skin in ('ca', 'classic'):
             for th in ('light', 'dark'):
                 c = b.new_context(service_workers='block', viewport={'width': vp[0], 'height': vp[1]}); c.add_init_script(f"if(!localStorage.getItem('z')){{localStorage.setItem('z','1');localStorage.setItem('admH',JSON.stringify('{H}'));localStorage.setItem('skin','\"{skin}\"');localStorage.setItem('theme','\"{th}\"');localStorage.setItem('inv',{json.dumps(json.dumps(INV))})}}")
-                g = c.new_page(); g.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200])); g.goto(URL); g.wait_for_function('window.__vt', timeout=60000); g.wait_for_timeout(700)
+                g = c.new_page(); g.on('pageerror', lambda e: 'access control' in str(e) or E.append(str(e)[:200])); g.goto(URL); g.wait_for_function("window.__vt&&!document.querySelector('#splash')", timeout=60000)
                 def vu(n):
                     global KO
-                    g.wait_for_timeout(350); L = g.evaluate(JS)
+                    g.wait_for_timeout(150)
+                    # on mesure l'écran posé, jamais un fondu en cours (les animations sans fin ne comptent pas)
+                    g.wait_for_function("document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().endTime===Infinity)", timeout=20000); L = g.evaluate(JS)
                     if SH and n == 'à faire': g.screenshot(path=f'{SH}/lis-{nm}-{skin}-{th}.png')
                     if L: KO += len(L); print('KO', nm, skin, th, n, L[:6])
                 vu('recherche'); T = lambda t: g.click(f'#nav button[data-t={t}]')

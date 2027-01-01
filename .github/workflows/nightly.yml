@@ -1,10 +1,17 @@
 name: Calcul de nuit et mise en ligne
 
+# Deux chemins bien séparés :
+#  • horaire (prix du jour) : calcul → contrôle des données → contrôle rapide du site → mise en ligne. Le code n'a pas changé : ses tests ne sont pas relancés.
+#    Une panne passagère (serveur de prix, GitHub…) garde les prix de la veille et réessaie au passage suivant ; rouge seulement si ça dure (scripts/panne.mjs).
+#  • envoi de code : tous les tests dans l'environnement figé (tests/tout.sh : prix, internet et horloge fixes), puis mise en ligne.
 on:
   schedule:
     - cron: "41 5 * * *"   # 6 h 41 heure de Paris (hiver) : calcul ~10 min, notification vers 7 h
-    - cron: "29 6 * * *"   # secours si GitHub a sauté l'horaire précédent (7 h 29)
-    - cron: "47 7 * * *"   # second secours (8 h 47)
+    - cron: "29 6 * * *"   # passages de secours (GitHub saute ou retarde parfois un horaire) : s'arrêtent en 20 s si les prix du jour sont déjà en ligne
+    - cron: "47 7 * * *"
+    - cron: "37 9 * * *"
+    - cron: "23 12 * * *"
+    - cron: "53 16 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -13,25 +20,46 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: nightly
   cancel-in-progress: false
 
+env:
+  CODE: ${{ github.event_name == 'push' && '1' || '' }}
+  E: bash scripts/essais.sh
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      go: ${{ steps.pret.outputs.go }}
     steps:
       - uses: actions/checkout@v5
-      - name: Récupère l'état de la nuit précédente (branche data)
+      - name: Déjà en ligne aujourd'hui ?
+        id: fait
         run: |
-          if git fetch origin data --depth=1; then git worktree add -B data state FETCH_HEAD; else git worktree add --orphan -b data state; fi
+          [ "$GITHUB_EVENT_NAME" = schedule ] || exit 0
+          L=$(curl -sf -m 20 --retry 3 "https://velkair.github.io/PokeAlex/version.json?t=$(date +%s)" || echo '{}'); echo "$L"
+          if [ "$(echo "$L" | jq -r '.d // ""')" = "$(TZ=Europe/Paris date +%F)" ] && [[ "$(echo "$L" | jq -r '.v // ""')" == "${GITHUB_SHA::7}"-* ]]; then echo "ok=1" >> "$GITHUB_OUTPUT"; echo "Prix du jour déjà en ligne : rien à faire."; fi
+
+      # ---------- Données ----------
+      - name: Récupère l'état de la nuit précédente (branche data)
+        id: etat
+        if: steps.fait.outputs.ok != '1'
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        run: $E 4 10 git fetch origin data --depth=1 && git worktree add -B data state FETCH_HEAD && cp -r state/public "$RUNNER_TEMP/veille"
       - uses: actions/setup-node@v5
+        if: steps.fait.outputs.ok != '1'
         with:
           node-version: 22
       - name: Calcul (prix, tendances, stock)
-        if: github.event_name != 'push'
+        id: calcul
+        if: steps.fait.outputs.ok != '1' && github.event_name != 'push' && steps.etat.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 60
         env:
           STATE_DIR: state
           OUT_DIR: state/public
@@ -41,60 +69,102 @@ jobs:
           STOCK_REPO: Velkair/pokealex-stock
           ONCE_PER_DAY: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: node scripts/nightly.mjs
-      - name: Sauvegarde l'état (branche data)
-        if: github.event_name != 'push'
+      - name: Contrôle les données, garde celles de la veille si besoin, sauvegarde (branche data)
+        id: donnees
+        if: steps.fait.outputs.ok != '1' && github.event_name != 'push' && steps.etat.outcome == 'success'
+        continue-on-error: true
         run: |
           cd state
+          if [ "${{ steps.calcul.outcome }}" != success ]; then echo "::warning::Calcul interrompu : données de la veille gardées"; git checkout -q -- . && git clean -fdq; exit 0; fi
+          node ../scripts/checkdata.mjs public "$RUNNER_TEMP/veille"
           git config user.name "pokealex-bot"
           git config user.email "pokealex-bot@users.noreply.github.com"
           git checkout -q --orphan data-new
           git add -A
           git commit -qm "Données du $(date -u +%F)"
-          git push -f origin data-new:data
+          bash ../scripts/essais.sh 4 10 git push -f origin data-new:data
+
+      # ---------- Site ----------
       - name: Assemble le site
+        id: site
+        if: steps.fait.outputs.ok != '1' && steps.etat.outcome == 'success'
         run: |
           mkdir -p _site/data
           cp -r app/. _site/
           V="${GITHUB_SHA::7}-$(date -u +%m%d%H%M)"
           sed -i "s/__APP_V__/$V/g" _site/index.html _site/app.js _site/app.css _site/sw.js
-          echo "{\"v\":\"$V\"}" > _site/version.json
-          cp state/public/*.json state/public/*.bin _site/data/ 2>/dev/null || echo "pas encore de données"
+          # d : jour du dernier calcul COMPLET (un calcul incomplet est refait par le passage suivant)
+          echo "{\"v\":\"$V\",\"d\":\"$(jq -r 'if .partial then "" else .day // "" end' state/w-lastrun.json 2>/dev/null)\"}" | tee _site/version.json
+          cp state/public/*.json state/public/*.bin _site/data/
           node scripts/fixnames.mjs _site/data
           touch _site/.nojekyll
-      - name: "Compresse le code et le style (espaces retirés, noms gardés, le dépôt reste lisible)"
-        run: |
+          # Compresse le code et le style (espaces retirés, noms gardés, le dépôt reste lisible) ; en cas de souci, le fichier d'origine est gardé
           for f in app.js app.css; do
-            npx -y esbuild@0.24.2 "_site/$f" --minify-whitespace --minify-syntax --allow-overwrite --outfile="_site/$f" || echo "::warning::$f non compressé (gardé tel quel)"
+            if bash scripts/essais.sh 3 10 npx -y esbuild@0.24.2 "_site/$f" --minify-whitespace --minify-syntax --outfile="$RUNNER_TEMP/$f" && [ -s "$RUNNER_TEMP/$f" ]; then mv "$RUNNER_TEMP/$f" "_site/$f"; else echo "::notice::$f non compressé (gardé tel quel)"; fi
           done
+          node --check _site/app.js && node --check _site/sw.js
           ls -la _site/app.js _site/app.css
+      - name: Navigateur de test
+        id: nav
+        if: steps.site.outcome == 'success'
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        run: |
+          $E 4 15 pip install -q playwright==1.63.0 pillow
+          $E 4 20 python -m playwright install --with-deps chromium > /dev/null
+          (python3 -m http.server 8090 -d _site > /dev/null 2>&1 &) ; sleep 1
       - name: Index visuel des cartes (reconnaissance au scan, seules les nouvelles cartes sont calculées)
+        if: steps.nav.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 45
         run: |
-          pip install -q playwright pillow
-          python -m playwright install --with-deps chromium > /dev/null
-          cd _site && (python3 -m http.server 8091 > /dev/null 2>&1 &) && cd ..
-          sleep 1
-          VIS_MINUTES=40 python3 scripts/visindex.py http://localhost:8091/ state/public _site/data || echo "Index visuel non mis à jour : on garde l'ancien"
+          VIS_MINUTES=40 python3 scripts/visindex.py http://localhost:8090/ state/public _site/data || echo "Index visuel non mis à jour : on garde l'ancien"
           cd state && git add -A public/vis* && (git diff --cached --quiet || (git -c user.name="pokealex-bot" -c user.email="pokealex-bot@users.noreply.github.com" commit -qm "Index visuel" && git push -qf origin HEAD:data)) || echo "sauvegarde de l'index : nouvel essai au prochain passage"
-      - name: Test du chiffrement des notifications (exemple officiel RFC 8291)
-        run: node tests/webpush.mjs
-      - name: Test du contrôle des fiches Cardmarket (attaques)
-        run: node tests/cmlinks.mjs && node tests/vintedmails.mjs
-      - name: Tests de l'appli (iPhone + Mac) — la mise en ligne est bloquée en cas d'échec
+
+      # ---------- Tests du code : seulement quand le code change ----------
+      - name: Données figées des tests
+        if: env.CODE == '1'
+        run: $E 4 10 git fetch origin test-data --depth=1 && git worktree add --detach fige FETCH_HEAD
+      # Images des cartes lues par les tests : gardées dans le cache de GitHub (pas republiées dans le dépôt) ; une image absente est redemandée (3 essais)
+      - uses: actions/cache@v4
+        if: env.CODE == '1'
+        continue-on-error: true
+        with:
+          path: fige/net
+          key: images-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: images-tests-
+      - name: Tests du code (environnement figé)
+        if: env.CODE == '1'
         run: |
-          cd _site && (python3 -m http.server 8090 > /dev/null 2>&1 &) && cd ..
-          sleep 1
-          export APP_URL=http://localhost:8090/
-          # chaque série de tests a jusqu'à 3 essais : un souci de réseau passager (TCGdex, Cardmarket…) ne bloque plus la mise en ligne
-          essai() { for n in 1 2 3; do "$@" && return 0; [ $n -lt 3 ] && echo "::warning::Essai $n en échec ($*) : nouvel essai dans 30 s" && sleep 30; done; echo "::error::Échec après 3 essais : $*"; return 1; }
-          # les 4 séries d'écran tournent en même temps (chacune dans son navigateur), l'audit des prix ensuite
-          mkdir -p tlog; pids=""
-          for t in e2e features ppt stockedit vinted galerie gradees doubles photodur idees essentiel sauvegarde achats lots semaine prixvente gradation finalisees lisible; do (essai python3 tests/$t.py > tlog/$t.log 2>&1 && echo 0 > tlog/$t.rc || echo 1 > tlog/$t.rc) & pids="$pids $!"; done
-          wait $pids
-          ko=0; for t in e2e features ppt stockedit vinted galerie gradees doubles photodur idees essentiel sauvegarde achats lots semaine prixvente gradation finalisees lisible; do echo "::group::Tests $t (code $(cat tlog/$t.rc))"; cat tlog/$t.log; echo "::endgroup::"; [ "$(cat tlog/$t.rc)" = 0 ] || { echo "::error::Tests $t en échec"; ko=1; }; done
-          [ $ko = 0 ]
-          export AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1
-          essai python3 tests/audit.py
-      - name: Alerte si quelque chose a échoué
+          node tests/webpush.mjs && node tests/cmlinks.mjs && node tests/vintedmails.mjs
+          tests/tout.sh _site fige
+
+      # ---------- Contrôle du site avec les vraies données : à chaque mise en ligne ----------
+      - name: Contrôle rapide et audit des prix (vraies données)
+        id: controle
+        if: steps.nav.outcome == 'success'
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        run: |
+          export APP_URL=http://localhost:8090/ AUDIT_N=400 AUDIT_NP=40 AUDIT_UI=20 AUDIT_SOFT_PRICE=1
+          $E 3 20 python3 tests/fumee.py
+          $E 3 30 python3 tests/audit.py
+
+      - uses: actions/upload-pages-artifact@v3
+        id: paquet
+        if: steps.controle.outcome == 'success'
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        with:
+          path: _site
+      - name: Prêt ?
+        id: pret
+        if: steps.paquet.outcome == 'success'
+        run: echo "go=1" >> "$GITHUB_OUTPUT"
+      # Passage horaire qui n'a pas abouti : passager → réessayé au passage suivant, sans mail ; si ça dure → rouge + notification PokéAlex
+      - name: Panne
+        if: github.event_name == 'schedule' && steps.fait.outputs.ok != '1' && (steps.calcul.outcome != 'success' || steps.pret.outputs.go != '1')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/panne.mjs nightly.yml 4
+      - name: Alerte si la panne dure
         if: failure() && github.event_name != 'push'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -102,17 +172,28 @@ jobs:
           STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
           STOCK_REPO: Velkair/pokealex-stock
         run: |
-          node scripts/notify-cli.mjs "⚠ Calcul de nuit en échec" "Le calcul de nuit ou les tests ont échoué : les prix affichés sont ceux de la veille. Claude peut regarder le détail sur GitHub."
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+          node scripts/notify-cli.mjs "⚠ Prix pas à jour" "Le calcul des prix échoue depuis plusieurs passages : ceux affichés datent de la dernière réussite. Claude peut regarder le détail sur GitHub."
 
   deploy:
     needs: build
+    if: needs.build.outputs.go == '1'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
+      url: ${{ steps.d3.outputs.page_url || steps.d2.outputs.page_url || steps.d1.outputs.page_url }}
     steps:
-      - id: d
+      # GitHub Pages a parfois un raté : 3 essais
+      - id: d1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d1.outcome == 'failure'
+        run: sleep 60
+      - id: d2
+        if: steps.d1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d2.outcome == 'failure'
+        run: sleep 240
+      - id: d3
+        if: steps.d2.outcome == 'failure'
         uses: actions/deploy-pages@v4

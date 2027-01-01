@@ -35,6 +35,11 @@ with sync_playwright() as p:
             ok('mac prix de vente modifié', get(k0, 'vp') == 20, get(k0, 'vp'))
             f = pg.locator(f'#iList tr[data-k="{k0}"] [data-ie=vp]'); f.fill(''); f.press('Tab'); pg.wait_for_timeout(200)
             ok('mac prix de vente vidé = auto', get(k0, 'vp') is None, get(k0, 'vp'))
+            # une mise à jour arrive pendant la frappe (prix, synchro) : ce qui est tapé reste, puis la liste se met à jour
+            f = pg.locator(f'#iList tr[data-k="{k0}"] [data-ie=vp]'); f.click(); pg.keyboard.type('33'); pg.evaluate("__vt.invList()"); pg.keyboard.type(',5')
+            ok('mac saisie gardée pendant une mise à jour', f.input_value() == '33,5', f.input_value()); pg.evaluate("document.querySelector('#iList').firstElementChild.dataset.vieux='1'")
+            pg.mouse.click(*pg.evaluate("(()=>{const r=document.querySelector('#iTot .hk').getBoundingClientRect();return [r.x+3,r.y+3]})()")); pg.wait_for_function("!document.querySelector('#iList [data-vieux]')", timeout=5000); ok('mac saisie enregistrée puis liste redessinée', get(k0, 'vp') == 33.5 and not pg.locator('#iList [data-vieux]').count(), get(k0, 'vp'))
+            f = pg.locator(f'#iList tr[data-k="{k0}"] [data-ie=vp]'); f.fill(''); f.press('Tab'); pg.wait_for_timeout(200)
             f = pg.locator(f'#iList tr[data-k="{k0}"] [data-ie=paid]'); f.fill('abc'); f.press('Tab'); pg.wait_for_timeout(200)
             ok('mac prix invalide refusé', get(k0, 'paid') == 12.4, get(k0, 'paid'))
             pg.locator('#iList tr[data-k] td.cc').first.click(); pg.wait_for_timeout(300)
@@ -44,7 +49,10 @@ with sync_playwright() as p:
             pg.locator('#iList [data-isel]').nth(1).check(); pg.locator('#iList [data-isel]').nth(2).check(); pg.wait_for_timeout(200)
             ks = pg.evaluate("[...document.querySelectorAll('#iList [data-isel]:checked')].map(x=>x.dataset.isel)")
             ok('mac barre de sélection', '2 cartes' in pg.locator('#iselBar').inner_text())
-            pg.select_option('#ibEt', 'PL'); pg.select_option('#ibSt', 'vente'); pg.fill('#ibPaid', '3'); pg.click('#ibGo'); pg.wait_for_timeout(400)
+            pg.select_option('#ibEt', 'PL'); pg.select_option('#ibSt', 'vente'); pg.fill('#ibPaid', '3')
+            # mise à jour en arrière-plan, puis carte cochée et décochée : les choix restent
+            pg.evaluate("__vt.invList()"); C = lambda: pg.evaluate("['ibEt','ibSt','ibPaid'].map(x=>document.getElementById(x).value)"); c1 = C(); pg.locator('#iList [data-isel]').nth(0).check(); c2 = C(); pg.locator('#iList [data-isel]').nth(0).uncheck()
+            ok('mac choix en série gardés pendant une mise à jour', c1 == c2 == C() == ['PL', 'vente', '3'], [c1, c2, C()]); pg.click('#ibGo'); pg.wait_for_timeout(400)
             ok('mac état en série', all(get(k, 'et') == 'PL' for k in ks), [get(k, 'et') for k in ks])
             ok('mac statut en série (photos facultatives)', all(get(k, 'st') == 'vente' for k in ks), [get(k, 'st') for k in ks])
             ok('mac payé chacune', all(get(k, 'paid') == 3 for k in ks), [get(k, 'paid') for k in ks])
